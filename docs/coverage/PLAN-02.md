@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Shared draft editors (#426)
+
+In both themes at 390 and 1280 px, `test_empty_draft_transitions` removes
+the only Workout by keyboard. The count returns to zero, “Build your
+rotation” reappears and focus moves to Undo. Schedule & recovery scrolls
+clear of the bar. Undo restores one Workout, hides the prompt and focuses
+the summary. `test_edit_program` also exercises removal and undo on an
+existing Program.
+
 `test_dashboard_trains_across_two_programs` previews Barbell equipment, dismisses the sheet by clicking outside and checks that focus returns to Equipment. Reopening shows the previously saved setup.
 
 `test_program_rotation_and_schedule` reassigns a weekday after removal, undoes a conflicting assignment, changes roles and reopens the saved rotation.

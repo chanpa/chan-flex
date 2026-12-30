@@ -81,7 +81,6 @@
 
   function showRows() {
     summary();
-    form.querySelector(".draft-empty").hidden = rows.length !== 0;
     if (byId("archive-note"))
       byId("archive-note").hidden =
         rows.filter((row) => row.existing).length === initialCount;

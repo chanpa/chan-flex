@@ -136,6 +136,7 @@ def registrations(registry, files, owners, template_references):
         "ledger",
         "component",
         "rollout",
+        "provenance",
         "dialog",
         "duplicates",
     }

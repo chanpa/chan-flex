@@ -463,12 +463,12 @@ def heavier_fields(tmp_path_factory):
     )
 
 
-def build_probe(tmp_path_factory, original, replacement):
+def build_probe(tmp_path_factory, original, replacement, stylesheet="base.css"):
     root = Path(__file__).resolve().parents[1]
     build = tmp_path_factory.mktemp("probe")
     shutil.copytree(root / "app/frontend", build / "frontend")
     (build / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
-    source = build / "frontend/base.css"
+    source = build / "frontend" / stylesheet
     source.write_text(source.read_text().replace(original, replacement, 1))
     subprocess.run(
         [
@@ -710,3 +710,73 @@ async def test_shared_field_change(ui_page, heavier_fields, theme, width):
     await check_width("7px")
     await page.unroute(pattern)
     await check_width("1px")
+
+
+@pytest.fixture(scope="module")
+def larger_draft_title(tmp_path_factory):
+    return build_probe(
+        tmp_path_factory,
+        ".draft-empty strong { display:block; font-size:18px;",
+        ".draft-empty strong { display:block; font-size:26px;",
+        "editors.css",
+    )
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_shared_empty_draft_change(ui_page, larger_draft_title, theme, width):
+    page = ui_page
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    library = page.locator(".library-empty")
+    library_url = "/workouts?search=absent-workout"
+    await page.goto(library_url)
+    await expect(library).to_contain_text("No matches")
+    original = await library.screenshot()
+
+    async def check(size):
+        for path, title in (
+            ("/programs/new", "Build your rotation"),
+            ("/workouts/new", "Choose your first exercise"),
+        ):
+            await page.goto(path)
+            prompt = page.locator(".draft-empty")
+            await expect(prompt.get_by_text(title, exact=True)).to_be_visible()
+            await expect(prompt.locator("strong")).to_have_css("font-size", size)
+            await expect(prompt).to_have_css("border-radius", "12px")
+        await page.goto(library_url)
+        assert await library.screenshot() == original
+
+    await check("18px")
+    pattern = "**/static/styles.css*"
+    await page.route(pattern, lambda route: route.fulfill(path=larger_draft_title))
+    await check("26px")
+    await page.unroute(pattern)
+    await check("18px")
+
+
+@pytest.fixture(scope="module")
+def wider_draft_focus(tmp_path_factory):
+    return build_probe(
+        tmp_path_factory,
+        ".input-field:focus { outline:2px solid var(--accent); outline-offset:0; }",
+        ".input-field:focus { outline:6px solid var(--accent); outline-offset:0; }",
+        "editors.css",
+    )
+
+
+async def test_shared_draft_focus(ui_page, wider_draft_focus):
+    page = ui_page
+    await page.route(
+        "**/static/styles.css*", lambda route: route.fulfill(path=wider_draft_focus)
+    )
+    for section, label, multiline in (
+        ("programs", "Program name", "Description"),
+        ("workouts", "Workout name", "Notes"),
+    ):
+        await page.goto(f"/{section}/new")
+        await page.keyboard.press("Tab")
+        for field in (label, multiline):
+            control = page.get_by_label(field).first
+            await control.focus()
+            await expect(control).to_have_css("outline-width", "6px", timeout=1500)

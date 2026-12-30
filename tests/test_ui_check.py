@@ -762,3 +762,113 @@ def test_migrated_controls_cannot_add_parent_overrides():
         Path("app/frontend/base.css"), ".btn-ghost-accent", ".page .btn-ghost-accent"
     )
     assert "override" in check().stderr
+
+
+def test_interleaved_migration_preserves_whole_lines_in_one_range():
+    css = Path("app/frontend/cards.css")
+    before = ".before { color:red }"
+    after = ".after { color:blue }"
+    last = ".last { color:green }"
+    add_source("cards.css", f"{before}\n.old {{ padding:1px }}\n{after}\n{last}")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-3" = "#428 Cards"\n"4-4" = "#428 Cards"')
+    git("add", ".")
+    git("commit", "-qm", "legacy cards")
+    replace(
+        REGISTRY, '"1-3" = "#428 Cards"\n"4-4" = "#428 Cards"', '"1-2" = "#428 Cards"'
+    )
+    css.write_text(f"{before}\n{after}")
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    for changed in (
+        [before, after[:-1]],
+        [before, ".after { color:red }"],
+        [".extra {}", after],
+        [before, before],
+        [after, before],
+        [before, last],
+    ):
+        css.write_text("\n".join(changed))
+        result = check()
+        assert result.returncode and "changed migration exception" in result.stderr
+
+    replace(REGISTRY, '"1-2" = "#428 Cards"', '"1-3" = "#428 Cards"')
+    css.write_text(f"{before}\n.extra {{}}\n{after}")
+    assert "changed migration exception" in check().stderr
+
+
+def test_only_retired_layout_selectors_transfer_once_to_their_owner():
+    add_source("cards.css", "body:has(.badge) { margin:0 }")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"')
+    git("add", ".")
+    git("commit", "-qm", "legacy layout")
+    replace(REGISTRY, "#428 Layout", "@badge")
+    css = Path("app/frontend/cards.css")
+    shared = "body:has(.badge) { margin:1px }"
+    css.write_text(shared)
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    for extra in (shared, ".local .badge { padding:0 }"):
+        css.write_text(shared + extra)
+        assert "override" in check().stderr
+    css.write_text("body:has(.badge) { margin:0 }\n" + shared)
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"\n"2-2" = "@badge"')
+    assert "override" in check().stderr
+
+
+def test_shared_layout_can_consolidate_existing_control_states():
+    old = ".row .badge {} #private .badge {} #private .badge:focus {}"
+    add_source("cards.css", old)
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"')
+    git("add", ".")
+    git("commit", "-qm", "legacy field")
+    replace(REGISTRY, "#428 Layout", "@badge")
+    css = Path("app/frontend/cards.css")
+    shared = ".row .badge {} .row .badge:focus {}"
+    css.write_text(shared)
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    for extra in (
+        shared,
+        "#private .badge:focus {}",
+        ".page .badge {}",
+        ".row .badge:hover {}",
+    ):
+        css.write_text(shared + extra)
+        assert "override" in check().stderr
+
+
+def test_reassign_only_residual_work_of_a_retired_issue():
+    replace(REGISTRY, '428 = "Shell"', '428 = "Shell"\n429 = "Library"')
+    git("add", ".")
+    git("commit", "-qm", "two rollout issues")
+    replace(REGISTRY, "#428 Heading", "#429 Library heading")
+    with REGISTRY.open("a") as out:
+        print('[provenance]\n"#429 Library heading" = "#428 Heading"', file=out)
+    generate()
+    assert check().returncode
+    replace(REGISTRY, '428 = "Shell"', "")
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    replace(PAGE, "<p>Old</p>", "<p>Replacement</p>")
+    assert "changed migration exception" in check().stderr
+    replace(PAGE, "<p>Replacement</p>", "<p>Old</p>")
+    git("add", ".")
+    git("commit", "-qm", "retired shell")
+    replace(REGISTRY, "#429 Library heading", "#429 Unrelated")
+    generate()
+    assert check().returncode
+
+
+def test_retired_viewport_selector_cannot_be_claimed_through_metadata():
+    add_source("cards.css", "body:has(.other) { margin:0 }")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"')
+    git("add", ".")
+    git("commit", "-qm", "legacy layout")
+    replace(REGISTRY, "#428 Layout", "@badge")
+    replace(REGISTRY, 'scope = "Shared"', 'scope = "Shared"\nselector = ".other"')
+    generate()
+    assert "override" in check().stderr

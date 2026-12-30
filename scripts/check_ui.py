@@ -79,6 +79,38 @@ def ranges(registry, files):
             sys.exit(f"{path}:{expected}: register uncovered source in {REGISTRY}.")
 
 
+def frozen_labels(previous, registry):
+    """Keep the original source identity when an issue leaves the rollout."""
+    prior = previous.get("provenance", {})
+    current = registry.get("provenance", {})
+    active = {
+        label
+        for spans in registry["ledger"].values()
+        for label in spans.values()
+        if label.startswith("#")
+    }
+    retired = previous["rollout"].keys() - registry["rollout"].keys()
+    if current.keys() - active or len(set(current.values())) != len(current):
+        raise ValueError("remove stale or duplicate migration provenance")
+    for label in active:
+        if label in prior:
+            if current.get(label) != prior[label]:
+                raise ValueError(f"{label}: preserve migration provenance")
+        elif label in current:
+            source = current[label]
+            issue = label.split()[0][1:]
+            if (
+                source.split()[0][1:] not in retired
+                or issue not in previous["rollout"]
+                or issue not in registry["rollout"]
+                or not re.fullmatch(r"#\d+ \S.*", label)
+            ):
+                raise ValueError(f"{label}: reassign only retired migration work")
+            yield label, source
+        if label.split()[0][1:] in retired:
+            raise ValueError(f"{label}: register remaining work before retiring issue")
+
+
 def validate(base):
     previous, original = base_sources(base)
     registry = tomllib.loads(REGISTRY.read_text())
@@ -86,19 +118,21 @@ def validate(base):
     for path in files.keys() - registry["ledger"].keys():
         sys.exit(f"{path}: register this source in {REGISTRY}.")
     original_regions = list(ranges(previous, original))
-    # Match each exception at most once, in source order. A remaining
-    # contiguous slice can move down when earlier ranges gain lines.
+    # Consume each old range at most once, in source order. Retirements
+    # may remove whole lines anywhere inside it.
     legacy = defaultdict(list)
     for path, _, label, lines in original_regions:
         if label.startswith("#"):
-            legacy[path].append((label, "\n".join(lines)))
+            legacy[path].append((label, lines))
+    reassigned = dict(frozen_labels(previous, registry))
     owners = {}
     for path, first, label, lines in ranges(registry, files):
         if label.startswith("#"):
-            block = "\n" + "\n".join(lines) + "\n"
+            frozen = reassigned.get(label, label)
             while legacy[path]:
-                old_label, original_block = legacy[path].pop(0)
-                if old_label == label and block in "\n" + original_block + "\n":
+                old_label, original_lines = legacy[path].pop(0)
+                remaining = iter(original_lines)
+                if old_label == frozen and all(line in remaining for line in lines):
                     break
             else:
                 raise ValueError(

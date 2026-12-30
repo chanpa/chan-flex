@@ -56,40 +56,8 @@
             </header>
             {% from "components/forms.html" import workout_basics %}
             {{ workout_basics(form, program or nested) }}
-            <section class="panel">
-                <div class="exercise-order-heading">
-                    <h2 class="display text-2xl">
-                        Exercises
-                        <span class="text-muted" id="exercise-count">0</span>
-                    </h2>
-                    <button
-                        id="toggle-targets"
-                        type="button"
-                        hidden
-                        class="accent-text"
-                        aria-label="Collapse targets"
-                    >
-                        {{ icon("list",20) }}
-                    </button>
-                    <button
-                        class="btn-primary"
-                        type="button"
-                        id="add-choice"
-                        disabled
-                    >
-                        {{ icon("plus",17) }} Add exercises
-                    </button>
-                </div>
-                <div class="draft-empty">
-                    {{ icon("lift",28) }}<strong
-                        >Choose your first exercise</strong
-                    >
-                    <p class="text-muted">
-                        Mix strength, timed holds and cardio in training order.
-                    </p>
-                </div>
-                <div id="positions"></div>
-            </section>
+            {% from "components/draft_actions.html" import draft_items %}
+            {{ draft_items("workout") }}
         </form>
         {% if program and not editing %}
             <aside
@@ -167,28 +135,7 @@
             </aside>
         {% endif %}
 
-        {% call draft_actions() %}
-            <p role="alert" id="draft-error">
-                {{ errors.name if errors else '' }}
-            </p>
-            <button type="button" id="undo" class="accent-text" hidden>
-                {{ icon("repeat",17) }} Undo removal
-            </button>
-            {% if nested %}
-                <small>Save the program to keep changes</small>
-                <button id="cancel-draft" type="button" class="btn-ghost">
-                    Cancel
-                </button>
-            {% else %}
-                <a class="btn-ghost" href="{{ parent }}">Cancel</a>
-            {% endif %}
-            <button class="btn-primary" type="submit" form="workout-draft">
-                <span id="draft-submit"
-                    >{{ "Add to program" if nested else "Save changes" if editing else "Create workout" }}</span
-                >
-                {{ icon("check") }}
-            </button>
-        {% endcall %}
+        {{ draft_actions("workout", "Add to program" if nested else "Save changes" if editing else "Create workout", none if nested else parent, errors.name if errors else "") }}
     </div>
     {% with plans=false %}{% include "components/template_picker.html" %}{% endwith %}
     {% set kind="Exercises" %}

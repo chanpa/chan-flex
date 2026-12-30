@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Shared draft editors (#426)
+
+In light and dark at 390 and 1280 px, `test_empty_draft_transitions`
+checks both editors keep Undo in view and the last empty-state content
+clear of the footer. `test_draft_actions_stay_clear_of_scrollable_fields`
+checks scroll clearance on 320 and 390 px phones, including Exercise
+creation. Both draft footers keep empty alerts out of layout.
+`test_ui_screenshots_training` compares the Workout editor
+with the four existing baselines with updates disabled.
+
 ### Shared form controls (#425)
 
 At 390 and 1280 px in both themes, `test_shared_form_controls` checks

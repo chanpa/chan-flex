@@ -2,6 +2,18 @@
 
 ## Current browser evidence
 
+### Shared draft editors (#426)
+
+In `test_shared_empty_draft_change` a disposable Tailwind build changes
+the prompt title from 18 to 26 px. Both editors show 18, 26 and 18 px
+before, during and after the change at 390 and 1280 px in both themes.
+The Library Workouts no-match screenshot stays identical. The initial
+probe exposed a Program override that kept its title at 18 px. The
+restored build passes `test_ui_screenshots_training` without updates.
+In `test_shared_draft_focus` a disposable six-pixel outline reaches both
+names and both multiline controls with keyboard focus. Before removing
+the Program override its name kept a two-pixel outline.
+
 ### Shared form controls (#425)
 
 `test_gallery_form_actions` exercises
@@ -286,6 +298,23 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+### Shared draft ownership (#426)
+
+`make check-ui` passed against the reviewed revision and the integration
+base. The index lists 879 remaining ranges and 36 registrations. Of the
+14 remaining #426 ranges, mobile tools moved to draft-tools. The other
+13 retain their source identity under the picker (#432), Workout (#434)
+and Program (#435) tickets. `test_migration_totals_and_duplicates`
+reconciles counts and checks that no #426 entry remains in the index.
+
+`test_interleaved_migration_preserves_whole_lines_in_one_range` rejects
+partial lines, edits, insertion, duplication, reversal and range crossing.
+`test_reassign_only_residual_work_of_a_retired_issue` rejects changing
+an active label or replacing the source during reassignment.
+`test_only_retired_layout_selectors_transfer_once_to_their_owner` and
+`test_shared_layout_can_consolidate_existing_control_states` reject extra
+copies, new parent selectors and new states.
 
 ### Shared form controls (#425)
 

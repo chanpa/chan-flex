@@ -390,31 +390,7 @@
                     />
                 </div>
             </div>
-            {% call draft_actions() %}
-                {% if picker %}
-                    <button
-                        class="btn-ghost"
-                        type="button"
-                        onclick="cancelExercise()"
-                    >
-                        Cancel
-                    </button>
-                {% else %}
-                    <a
-                        class="btn-ghost"
-                        href="/exercises{{ collection_suffix }}"
-                        >Cancel</a
-                    >
-                {% endif %}
-                {% if picker %}
-                    <p role="alert" hidden data-save-error>
-                        Unable to save. Please retry.
-                    </p>
-                {% endif %}
-                <button class="btn-primary" type="submit">
-                    Create exercise {{ icon("check") }}
-                </button>
-            {% endcall %}
+            {{ draft_actions("exercise", "Create exercise", none if picker else "/exercises" ~ collection_suffix) }}
         </form>
     </div>
     <script data-colors="{{ role_colors | tojson | forceescape }}">

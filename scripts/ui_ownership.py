@@ -1,6 +1,7 @@
 """Constrain what a registered range can own outside its implementation."""
 
 import re
+from collections import Counter, defaultdict
 from html.parser import HTMLParser
 
 from ui_registry import JS_TOKENS, html_attributes, location
@@ -216,9 +217,39 @@ CONTROL_STYLES = {
 }
 
 
+def legacy_selectors(regions):
+    selectors = defaultdict(Counter)
+    for path, _, owner, lines in regions:
+        if path.endswith(".css") and owner.startswith("#"):
+            selectors[path].update(css_selectors("\n".join(lines)))
+    return selectors
+
+
+def retired_layout_selectors(retired, root):
+    # A viewport rule tied to the component can transfer only when removed
+    # from the ledger in this same file, and only once per occurrence.
+    for selector in retired.elements():
+        if f":has({root})" in selector:
+            yield selector
+
+    # Consolidate form-specific states only onto an existing shared
+    # class and control pair. Ambiguous parents cannot inherit a rule.
+    pair = re.compile(r"\.[\w-]+ " + re.escape(root))
+    shared = [selector for selector in retired if pair.fullmatch(selector)]
+    if len(shared) == 1:
+        state = re.compile(r"(#[\w-]+ " + re.escape(root) + r")(::?[\w-]+)?")
+        for selector in retired.elements():
+            match = state.fullmatch(selector)
+            if match and match[1] in retired:
+                yield shared[0] + (match[2] or "")
+
+
 def validate_regions(registry, files, regions, original_regions):
     components = registry["component"]
     fixed = list(foundation_blocks(original_regions))
+    regions = list(regions)
+    previous = legacy_selectors(original_regions)
+    current = legacy_selectors(regions)
     known_selectors = {}
     for path, first, label, lines in regions:
         if not label.startswith("@"):
@@ -245,6 +276,11 @@ def validate_regions(registry, files, regions, original_regions):
                     and (owner == label or CONTROL_STYLES.get(owner) == label)
                     for selector in css_selectors("\n".join(block))
                 ]
+                # Only the component's own class, never an arbitrary selector.
+                root = "." + entry["consumer"].removesuffix("(").replace("_", "-")
+                known_selectors[path, label].extend(
+                    retired_layout_selectors(previous[path] - current[path], root)
+                )
             existing = known_selectors[path, label]
             if path == "base.css" and key in {
                 "theme",
@@ -313,8 +349,6 @@ def stylesheet(entry, text, existing):
 
 
 def check_deprecated(previous, original, registry, files):
-    from collections import Counter
-
     for key, entry in registry["component"].items():
         old = previous["component"].get(key, {})
         if "deprecated" not in (entry["status"], old.get("status")):

@@ -24,12 +24,25 @@ The source ledger uses inclusive line numbers under `app/frontend`.
 An `@id` assigns a range to a registration. A numbered item describes
 existing work for that rollout issue. It can describe an existing shared
 implementation awaiting registration. Keep it in place if it works.
-Migrate whole ranges or leave one contiguous slice of each old range.
-Keep its filename, label, order and remaining lines unchanged.
-Move migrated lines to their owners, adjust shifted boundaries and remove
-obsolete entries. Never add a new exception or cover a page with one range.
-A component can own several ranges. Totals count outstanding ranges, so two
-copies of the same design remain visible until both migrate.
+Migrate whole ranges or remove individual whole lines. Keep each remaining
+line unchanged, once and in source order within its original file and range.
+Adjust shifted boundaries and remove obsolete entries. Never add a new
+exception or cover a page with one range. A component can own several
+ranges. Totals count outstanding ranges, so two copies of the same design
+remain visible until both migrate.
+
+Keep the label frozen. When retiring an issue from the rollout leaves
+unrelated work in a range, give it the specific purpose and existing rollout
+ticket that will finish it. Record the original label as the value under the
+new label in `[provenance]`. This preserves the source identity across the
+migration. Both labels stay frozen afterward. Remove the mapping with the
+last remaining range. Historical labels do not count as outstanding work.
+
+When moving layout rules, remove their legacy copies in the same change.
+An existing viewport selector using `:has()` with the component's class
+can transfer once per occurrence. Form-specific field states can consolidate
+under one existing shared parent class only when the corresponding base
+control rules retire too. New parent selectors and extra copies fail.
 
 ## Check ownership
 
@@ -95,8 +108,22 @@ guidance and a native POST. For larger forms use select-field, entry-field
 or choice-group. A radio group has one selected value and a legend.
 Checkboxes can have multiple independent values. Program and Workout
 basics compose different field sets. Both reuse entry-field for names
-and multiline input. Legacy editor-specific spacing and focus rules
-remain under #426, #434 and #435.
+and multiline input. The shared editor layout
+applies one input-field spacing and focus treatment to both forms.
+
+Use [draft-items](ui.md#draft-items) for the item count, add controls and
+[draft-empty](ui.md#draft-empty) prompt. Its adjacent list controls prompt
+visibility as rows change. Library empty states offer different navigation
+and search actions. Use [draft-actions](ui.md#draft-actions) for the sticky
+footer with Undo, validation feedback, a save label and a Cancel destination
+or embedded dismissal. Exercise creation shares the footer without Undo.
+The remaining picker setup belongs to #432. Editor layout and ordering
+continue in #434 and #435.
+
+Run `test_shared_empty_draft_change` in `e2e/test_ui_regressions.py` to
+rebuild with a larger title, check both editors and a Library no-match
+result, then compare the restored design. Run `test_empty_draft_transitions`
+in `e2e/test_workout_creation.py` for focus, count and restoration.
 
 Use [feedback](ui.md#feedback) for a status or an alert.
 Keep the action label while saving. A native save uses data-save-once.

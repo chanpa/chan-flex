@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Shared draft editors (#426)
+
+At 390 and 1280 px in both themes, `test_empty_draft_transitions` checks
+“Choose your first exercise”, counts 0 → 1 → 0 → 1 and focus on the
+chosen Exercise, Undo and restored summary. Undoing a template replacement
+restores the same populated draft, cover and name with focus on the name.
+`test_empty_workout_recovery` retains cover and draft ID after rejection.
+`test_cancel_workout_keeps_saved_exercise` cancels embedded creation,
+returns to the picker and saves a private Exercise on a second attempt.
+
 ### Shared form controls (#425)
 
 At 390 and 1280 px in both themes, `test_shared_form_controls` moves

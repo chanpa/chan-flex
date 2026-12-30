@@ -153,3 +153,17 @@ function guardNativeSave() {
   });
 }
 guardNativeSave();
+
+function observeDraftActions() {
+  document.addEventListener("DOMContentLoaded", () => {
+    const bar = document.querySelector(".draft-actions");
+    if (!bar) return;
+    new ResizeObserver(() => {
+      document.body.style.setProperty("--draft-height", bar.offsetHeight + "px");
+    }).observe(bar);
+    const cancel = bar.querySelector("#cancel-draft");
+    if (cancel && typeof cancelExercise === "function")
+      cancel.onclick = cancelExercise;
+  });
+}
+observeDraftActions();
