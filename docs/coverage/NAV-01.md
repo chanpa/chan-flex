@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Collection results (#429)
+
+`test_all_library_views_keep_search_and_fit` checks the search and clear
+actions in each collection view. `test_collection_card_propagation` uses
+the keyboard to select Grid and List in all twelve Library views and the
+three catalogs. `test_program_filters_keep_multiple_goals_and_equipment`
+checks the previous selection after Escape. `test_library_layout_and_saved_search`
+checks the saved layout and focused result on return.
+
 ### Collection headings (#455)
 
 In both themes at 390 and 1280 px, `test_collection_heading_propagation`

@@ -1,40 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Saved Workouts — ChanFlex{% endblock %}
 {% block content %}
-    {% from "components/catalog_card.html" import tile, workout_label, remove_bookmark, workout_summary, catalog_cover %}
+    {% from "components/library_cards.html" import saved_grid, preview_host with context %}
     {% from "components/collections.html" import empty_library, library_search %}
     {% set destination = 'Saved' %}
     {% set content_type = 'Workouts' %}
-    {% include "programs/_navigation.html" %}
+    {% from "programs/_navigation.html" import library_navigation %}
+    {{ library_navigation(destination,content_type,archived,query_suffix) }}
     {{ library_search(request, "Workouts", workouts|length) }}
     {% if workouts %}
-        <div class="library-grid">
-            {% for listing in workouts %}
-                <article>
-                    {% set workout=published_workouts(listing.snapshot)[0] %}
-                    {% set source="Community" if listing.author_id else "Official" %}
-                    {% set label=workout_label(listing,workout) %}
-                    {% if listing.withdrawn %}
-                        <div class="tile-link">
-                            {{ tile(workout.name,"Unavailable","By " ~ listing.snapshot.display_name,"Withdrawal leaves private copies unchanged.",cover=catalog_cover(listing),launch=false) }}
-                        </div>
-                    {% else %}
-                        <a
-                            class="tile-link"
-                            data-preview-link
-                            id="item-{{ listing.id }}"
-                            href="/discover/workouts/{{ listing.id }}?from_saved=true{{ library_append }}"
-                        >
-                            <span class="sr-only">View Workout</span>
-                            {{ tile(workout.name,source,label,workout_summary(workout),cover=catalog_cover(listing),author=listing.snapshot.display_name) }}
-                        </a>
-                    {% endif %}
-                    {{ remove_bookmark("workouts",listing.id,workout.name,library_append) }}
-                </article>
-            {% endfor %}
-        </div>
+        {{ saved_grid("Workouts",workouts) }}
     {% else %}
         {{ empty_library("Workouts", "Saved", library_term) }}
     {% endif %}
-    {% include "components/preview.html" %}
+    {{ preview_host() }}
 {% endblock %}

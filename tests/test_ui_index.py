@@ -104,6 +104,7 @@ def test_migration_totals_and_duplicates():
         assert f"| {issue} | {count} |" in index
     assert "programs/new.html" in index and "workouts/new.html" in index
     assert "draft-empty" in index and "#426" not in index
+    assert "#429" not in gaps and "429" not in registry["rollout"]
 
 
 def test_reproduce_component_index():
@@ -144,7 +145,7 @@ def test_find_styles_by_rollout():
         ("base.css", "body.training", "[surfaces]"),
         ("catalog.css", "#preview .workout-sheet .top-container", "#430"),
         ("catalog.css", ".preview-banner", "#430"),
-        ("catalog.css", ".catalog-fields", "#429"),
+        ("catalog.css", ".catalog-fields", "[catalog-filters]"),
         ("catalog.css", ".collection-heading", "[collection-heading]"),
         ("dashboard.css", ".reminder-row", "#439"),
         ("dashboard.css", "details[open] > .reminder-toggle svg", "#439"),
@@ -232,7 +233,7 @@ def test_find_form_components_and_consumers():
         ("entry-field", "multiline", "components/forms.html"),
         ("input-field", "focus", "components/forms.html"),
         ("choice-group", "radio", "components/forms.html"),
-        ("checkbox", "checkbox", "programs/discover.html"),
+        ("checkbox", "checkbox", "components/catalog_filters.html"),
         ("feedback", "retry", "components/forms.html"),
         ("select-form", "select", "settings.html"),
         ("program-basics", "Program", "programs/new.html"),
@@ -269,3 +270,47 @@ def test_registered_site_shell():
     ):
         section = index.split(f"### {component}\n")[1].split("\n###")[0]
         assert caller in section.split("**Consumers**")[1], component
+
+
+def test_find_dynamic_collection_results():
+    index = generate()
+    for owner, source, state in (
+        ("collection-paging", "static/results.js", "retry"),
+        ("collection-layout", "static/results.js", "List"),
+        ("filter-chips", "static/discovery.js", "remove"),
+    ):
+        entry = index.split("### " + owner + "\n")[1].split("\n###")[0]
+        assert source in entry and state in entry
+
+
+def test_find_shared_collection_controls():
+    index = generate()
+    for key in (
+        "collection-tabs",
+        "collection-search",
+        "result-count",
+        "library-empty",
+    ):
+        entry = index.split("### " + key + "\n")[1].split("\n###")[0]
+        assert "Library" in entry and "Discover" in entry
+        assert "components/collections.html" in entry
+
+
+def test_trace_collection_tile_and_wrappers():
+    index = generate()
+    for key, callers in (
+        ("collection-tile", ("components/catalog_card.html", "personal")),
+        (
+            "published-tile",
+            ("programs/published", "workouts/published", "components/library_cards"),
+        ),
+        ("saved-grid", ("programs/saved", "workouts/saved", "exercises/collection")),
+        (
+            "catalog-grid",
+            ("programs/discover", "workouts/discover", "exercises/discover"),
+        ),
+        ("personal-grid", ("programs/list", "workouts/list", "exercises/list")),
+    ):
+        entry = index.split("### " + key + "\n")[1].split("\n###")[0]
+        for caller in callers:
+            assert caller in entry

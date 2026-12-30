@@ -1,45 +1,12 @@
-{% extends "components/discovery.html" %}
-{% from "components/catalog_card.html" import card, workout_label, workout_summary with context %}
-{% set catalog="Workouts" %}
-{% set count=workouts|length %}
-{% block fields %}
-    <label
-        >Source<select class="input-field block" name="source">
-            <option value="">All</option>
-            {% for value in ['official','community'] %}
-                <option
-                    value="{{ value }}"
-                    {% if filters.source == value %}selected{% endif %}
-                >
-                    {{ value|title }}
-                </option>
-            {% endfor %}
-        </select></label
-    >
-    <label
-        >Equipment setup<select class="input-field block" name="setup">
-            <option value="">All</option>
-            {% for key,label in setups.items() %}
-                <option
-                    value="{{ key }}"
-                    {% if filters.setup == key %}selected{% endif %}
-                >
-                    {{ label }}
-                </option>
-            {% endfor %}
-        </select></label
-    >
-{% endblock %}
-{% block cards %}
-    {% for listing in workouts %}
-        {% set workout=published_workouts(listing.snapshot)[0] %}
-        {% set label=workout_label(listing,workout) %}
-        {{ card(listing,workout.name,"Community" if listing.author_id else "Official",listing.snapshot.display_name,suffix,label,workout_summary(workout)) }}
-    {% endfor %}
-{% endblock %}
-
-{% block empty %}
-    <p>
-        {{ 'No matching Workouts.' if filters else 'No published Workouts yet.' }}
-    </p>
+{% extends "base.html" %}
+{% block title %}Discover Workouts — ChanFlex{% endblock %}
+{% block content %}
+    {% from "components/collections.html" import discover, results %}
+    {% from "components/discovery.html" import catalog_filters, catalog_grid with context %}
+    {% set catalog="Workouts" %}
+    {% set count=workouts|length %}
+    {{ discover(catalog,suffix) }}
+    {{ catalog_filters(catalog,filters,count) }}
+    {{ results(catalog,count) }}
+    {{ catalog_grid(catalog,workouts,suffix) }}
 {% endblock %}

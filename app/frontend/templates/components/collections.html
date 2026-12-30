@@ -1,8 +1,13 @@
-{% from "components/icon.html" import icon %}
 {% macro tabs(name, destinations, current, segmented=false) %}
-    {% set primary = "progress-tabs library-tabs" if destinations|length == 4 else "progress-tabs" %}
     <nav
-        class="{{ 'library-views' if segmented else primary }}"
+        data-collection-tabs
+        class="{% if segmented %}
+            library-views
+        {% elif destinations|length == 4 %}
+            progress-tabs library-tabs
+        {% else %}
+            progress-tabs
+        {% endif %}"
         aria-label="{{ name }}"
     >
         {% for label, href in destinations %}
@@ -14,20 +19,16 @@
             >
         {% endfor %}
     </nav>
-    <script>
-        {
-            const tabs = document.currentScript.previousElementSibling;
-            const active = tabs.querySelector('[aria-current="page"]');
-            if (active && tabs.scrollWidth > tabs.clientWidth)
-                tabs.scrollLeft =
-                    active.offsetLeft -
-                    tabs.offsetLeft -
-                    (tabs.clientWidth - active.offsetWidth) / 2;
-        }
-    </script>
+    {% if not segmented %}
+        <script
+            defer
+            src="/static/results.js?v={{ asset_versions['results.js'] }}"
+        ></script>
+    {% endif %}
 {% endmacro %}
 
 {% macro collection_heading(section, root=none, trail=[], variant="page", action=none, href=none, label=none, query_suffix="") %}
+    {% from "components/icon.html" import icon %}
     {% from "components/shell.html" import breadcrumbs %}
     <div
         class="collection-heading"
@@ -75,61 +76,82 @@
     </div>
 {% endmacro %}
 
-{% macro library_breadcrumb(collection, destination, name) %}
-    <nav class="breadcrumbs wrap-anywhere" aria-label="Breadcrumb">
-        / <a href="/programs">Library</a> /
-        <a href="{{ destination }}">{{ collection }}</a> /
-        <span class="breadcrumb-active" aria-current="page">{{ name }}</span>
-    </nav>
-{% endmacro %}
-
 {% macro plan_breadcrumb(program, label, workout_parent=none, suffix="") %}
-    <nav class="breadcrumbs min-w-0 wrap-anywhere" aria-label="Breadcrumb">
-        / <a href="/programs">Library</a> /
-        {% if program %}
-            {% set view = "archived" if program.is_archived else "mine" %}
-            <a href="/programs/{{ view }}{{ suffix }}">Programs</a> /
-        {% endif %}
-        {% if workout_parent %}
-            {% set parent_label = program.name if program else "Workouts" %}
-            <a href="{{ workout_parent }}">{{ parent_label }}</a> /
-        {% endif %}
-        <span class="breadcrumb-active">{{ label }}</span>
-    </nav>
+    {% from "components/shell.html" import breadcrumbs %}
+    {% set trail = [("Library", "/programs")] %}
+    {% if program %}
+        {% set view = "archived" if program.is_archived else "mine" %}
+        {% set trail = trail + [("Programs", "/programs/" ~ view ~ suffix)] %}
+    {% endif %}
+    {% if workout_parent %}
+        {% set trail = trail + [(program.name if program else "Workouts", workout_parent)] %}
+    {% endif %}
+    {{ breadcrumbs(trail + [(label, none)], collection=true) }}
 {% endmacro %}
-
-{% set catalogs = [('Programs', '/discover/programs'), ('Workouts','/discover/workouts'),('Exercises', '/discover/exercises')] %}
 
 {% macro discover(destination, query_suffix="") %}
+    {% set catalogs = [('Programs', '/discover/programs'), ('Workouts','/discover/workouts'),('Exercises', '/discover/exercises')] %}
     {{ collection_heading("Discover", "/discover", [(destination, none)], action="new", query_suffix=query_suffix) }}
 
     {{ tabs("Discover destinations", catalogs, destination) }}
 {% endmacro %}
 
-{% macro empty_library(collection, view, term="") %}
+{% macro empty_library(collection, view, term="", discover=false, query_suffix="") %}
+    {% from "components/icon.html" import icon %}
     <div class="library-empty">
-        {% if term %}
+        {% if discover or term %}
             {{ icon("search", 32) }}
             <h2>No matches</h2>
-            <p>Try another exercise, workout or program.</p>
-            <form class="mt-4">
-                <button class="btn-primary">
-                    {{ icon("close") }} Clear search
-                </button>
-            </form>
+            {% if discover %}
+                {% if collection=="Exercises" %}
+                    <div>
+                        <p>No exercises found</p>
+                        <a
+                            href="/exercises/new{{ query_suffix }}"
+                            class="accent-text"
+                            >{{ icon("plus",16) }} Add Exercise</a
+                        >
+                    </div>
+                {% elif collection=="Programs" %}
+                    <p>No Programs match your filters.</p>
+                {% else %}
+                    <p>
+                        {{ "No matching Workouts." if term else "No published Workouts yet." }}
+                    </p>
+                {% endif %}
+                <div class="mt-4">
+                    <button
+                        class="btn-primary"
+                        type="button"
+                        id="clear-filters"
+                    >
+                        Clear filters {{ icon("arrow") }}
+                    </button>
+                </div>
+            {% else %}
+                <p>Try another exercise, workout or program.</p>
+                <form class="mt-4">
+                    <button class="btn-primary">
+                        {{ icon("close") }} Clear search
+                    </button>
+                </form>
+            {% endif %}
         {% else %}
             {{ icon("book", 32) }}
             <h2>No {{ view|lower }} {{ collection }} yet.</h2>
         {% endif %}
-        <a
-            class="{{ 'btn-ghost' if term else 'btn-primary' }}"
-            href="/discover/{{ collection|lower }}"
-            >Discover {{ collection }} {{ icon("arrow") }}</a
-        >
+        {% if not discover %}
+            <a
+                class="{{ 'btn-ghost' if term else 'btn-primary' }}"
+                href="/discover/{{ collection|lower }}"
+                >Discover {{ collection }} {{ icon("arrow") }}</a
+            >
+        {% endif %}
     </div>
 {% endmacro %}
 
 {% macro results(collection, count, library=false) %}
+    {% from "components/icon.html" import icon %}
     <div class="{{ 'library-results' if library else 'catalog-results' }}">
         <p role="status">
             <strong>{{ count }}</strong>
@@ -153,29 +175,32 @@
     </div>
 {% endmacro %}
 
+{% macro collection_search(collection, term, clear_url=none) %}
+    {% from "components/icon.html" import icon %}
+    <button type="submit" aria-label="Search">
+        {{ icon("search",20 if clear_url else 21) }}
+    </button>
+    <input
+        type="search"
+        aria-label="Search {{ 'Library ' if clear_url }}{{ collection }}"
+        name="{{ 'q' if not clear_url and collection=='Workouts' else 'search' }}"
+        value="{{ term }}"
+        placeholder="Search {{ collection|lower }}…"
+    />
+    {% if term and clear_url %}
+        <a href="{{ clear_url }}" aria-label="Clear search"
+            >{{ icon("close") }}</a
+        >
+    {% endif %}
+{% endmacro %}
+
 {% macro library_search(request, collection, count) %}
     {% set term = request.query_params.get("search", "") %}
-    <script
-        defer
-        src="/static/results.js?v={{ asset_versions['results.js'] }}"
-    ></script>
     <form class="library-search" role="search">
         {% for name, value in request.query_params.items() if name in ("type","muscle","activity_type","equipment","category","limit") %}
             <input type="hidden" name="{{ name }}" value="{{ value }}" />
         {% endfor %}
-        <button aria-label="Search">{{ icon("search",20) }}</button>
-        <input
-            type="search"
-            aria-label="Search Library {{ collection }}"
-            name="search"
-            value="{{ term }}"
-            placeholder="Search {{ collection|lower }}…"
-        />
-        {% if term %}
-            <a href="{{ request.url.path }}" aria-label="Clear search"
-                >{{ icon("close") }}</a
-            >
-        {% endif %}
+        {{ collection_search(collection, term, request.url.path) }}
     </form>
     {{ results(collection, count, library=true) }}
 {% endmacro %}

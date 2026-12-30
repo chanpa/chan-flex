@@ -6,7 +6,8 @@
     {% from "components/collections.html" import empty_library, library_search %}
     {% set destination = 'Published' %}
     {% set content_type = 'Workouts' %}
-    {% include "programs/_navigation.html" %}
+    {% from "programs/_navigation.html" import library_navigation %}
+    {{ library_navigation(destination,content_type,archived,query_suffix) }}
     {{ library_search(request, "Workouts", workouts|length) }}
     {% if workouts %}
         <div class="library-grid">

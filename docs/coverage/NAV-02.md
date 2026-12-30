@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Collection results (#429)
+
+At 390 and 1280 px in both themes, `test_collection_card_propagation`
+checks visible, nonzero title dimensions and different computed fonts in
+Grid and List. Restoring the template reproduces the original text, font,
+opacity and dimensions. `test_library_tabs_stay_put_with_long_names`
+exercises long labels and `test_collection_card_hover_and_list_art`
+checks hover and compact artwork.
+
 ### Collection headings (#455)
 
 At 390 and 1280 px in both themes, `test_collection_heading_propagation`

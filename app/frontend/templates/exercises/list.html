@@ -2,37 +2,22 @@
 {% block title %}Exercises — ChanFlex{% endblock %}
 
 {% block content %}
+    {% from "components/library_cards.html" import personal_grid, clear_exercise_filters with context %}
     {% from "components/collections.html" import empty_library, library_search %}
     {% from "exercises/_navigation.html" import query_suffix with context %}
-    {% from "components/catalog_card.html" import tile, exercise_art, exercise_focus, exercise_facts %}
     {% set destination = "Exercises" %}
     {% with query_suffix="" if archived else query_suffix %}
-        {% include "programs/_navigation.html" %}
+        {% from "programs/_navigation.html" import library_navigation %}
+        {{ library_navigation(destination,content_type,archived,query_suffix) }}
     {% endwith %}
     {{ library_search(request, "Exercises", total) }}
     {% if filters.muscle or filters.equipment or filters.category or filters.type or filters.activity_type %}
-        <a
-            class="inline-block text-muted mb-4 underline"
-            href="/exercises{% if archived %}/archived{% endif %}"
-            >Clear filters</a
-        >
+        {{ clear_exercise_filters(archived) }}
     {% endif %}
     {% if exercises %}
-        <div class="library-grid">
-            {% for exercise in exercises %}
-                {% set badge = "Archived" if archived else "Published" if exercise.id in published_ids else "Personal" %}
-                <a
-                    class="tile-link"
-                    id="item-{{ exercise.id }}"
-                    href="/exercises/{{ exercise.id }}{{ query_suffix }}"
-                    {% if exercise.description %}title="{{ exercise.description }}"{% endif %}
-                >
-                    {{ tile(exercise.name,badge,exercise_focus(exercise),exercise_facts(exercise),art=exercise_art(exercise,muscle_palette)) }}
-                </a>
-            {% endfor %}
-        </div>
-
-        {% include "exercises/_pagination.html" %}
+        {{ personal_grid("Exercises",exercises,archived,query_suffix) }}
+        {% from "exercises/_pagination.html" import exercise_pages with context %}
+        {{ exercise_pages(filters) }}
     {% else %}
         {{ empty_library("Exercises", "Archived" if archived else "Unarchived", library_term) }}
     {% endif %}

@@ -1,5 +1,5 @@
-{# Official guidance belongs to the source. Counts belong to this copy. #}
 {% macro facts(program, workouts) %}
+    {# Official guidance belongs to the source. Counts belong to this copy. #}
     {% set guidance = official_training(program.source_listing_id) %}
     {% if guidance %}
         {% set goals, level, frequency = guidance %}
