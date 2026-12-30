@@ -1,4 +1,5 @@
 [component.primary-action]
+gallery = ["Ready", "Disabled", "Busy"]
 purpose = "Emphasize the primary action · submit, save, follow a link or open a disclosure"
 scope = "Shared CSS · .btn-primary"
 status = "current"
@@ -13,6 +14,7 @@ alternatives = "Secondary action .btn-ghost or .btn-ghost-accent (#425)"
 consumer = "btn-primary"
 
 [component.library-empty]
+gallery = ["Empty", "Filtered"]
 purpose = "Explain an empty state and offer Discover or Clear search"
 scope = "Library collections · empty_library macro"
 status = "current"
@@ -27,6 +29,7 @@ alternatives = "Discover reset (#429), draft empty state (#426), picker-row for 
 consumer = "empty_library("
 
 [component.picker-row]
+gallery = ["Populated", "Empty", "Loading", "Retry", "Success"]
 purpose = "Choose an ordered result in a search-and-select picker · dynamic result row"
 scope = "Program and Workout drafts · draftPicker"
 status = "current"
@@ -42,6 +45,7 @@ alternatives = "Template preview (#432), scalar input dialog (#427)"
 consumer = "draftPicker("
 
 [component.main-navigation]
+gallery = ["Library", "Progress"]
 purpose = "Move between Dashboard, Library, Progress, Sessions and Discover"
 scope = "Signed-in shell · navigation macro"
 status = "current"
@@ -1363,6 +1367,7 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "Account fields" = "Weekly goal appears in Settings and the account sheet (#428). Reuse native fields in #425. Active training also uses the weight and Hold partials."
 
 [component.rest-preview]
+gallery = ["Populated", "Empty", "Validation error"]
 purpose = "Preview the Return date after a Regular Workout · rest days"
 scope = "Program Recovery · supporting content inside the one-line input dialog"
 status = "current"

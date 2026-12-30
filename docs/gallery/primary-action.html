@@ -1,0 +1,5 @@
+<button type="button" class="btn-primary"
+        {% if state in ("Disabled", "Busy") %}disabled{% endif %}
+        {% if state == "Busy" %}aria-busy="true"{% endif %}>
+    {{ "Saving…" if state == "Busy" else "Save workout" }}
+</button>

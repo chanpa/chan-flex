@@ -88,3 +88,10 @@ async def test_archive_links_preserve_filters_and_use_collection_paths(client):
         assert page.status_code == 200
         assert f'href="{path}"' in page.text
         assert "archived=true" not in page.text
+
+
+async def test_gallery_is_local_only(anonymous_client):
+    for path in ("/gallery", "/docs/gallery/picker-row.html", "/static/gallery.html"):
+        response = await anonymous_client.get(path)
+        assert response.status_code == 404, path
+        assert "Sample circuit" not in response.text

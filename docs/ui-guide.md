@@ -105,4 +105,36 @@ Check for indirect use before removing them.
 Line coverage cannot judge whether a label describes the right purpose,
 whether two designs are duplicates, or whether a same-size edit changed
 behavior. Review those decisions and run the [focused journeys](testing.md#focused-checks).
-The local gallery follows in #423.
+
+## Preview registered components
+
+Run `make gallery` and open [the gallery](http://127.0.0.1:8023/).
+Search by purpose or follow a Local gallery link in the index.
+Bookmark [a component](http://127.0.0.1:8023/#rest-preview) by its ID.
+Source, test and index links point to GitHub on main. The live preview
+uses this checkout. Restart after editing templates or the registry.
+For CSS changes run `make css` and reload. Stop with Ctrl+C.
+
+Select light or dark and a 390 or 1280 px frame. Scroll across the frame
+if the desktop example is wider than your window. Tab from Width into the
+preview to inspect focus. In picker-row, select Retry, retry the search,
+choose a Workout and add it. In rest-preview, choose Validation error,
+correct the number and press Escape. Search also finds legacy ranges under
+their own heading. Entries without an example show their metadata only.
+
+To add a live example, include `gallery = ["Ready", "Disabled"]` with
+appropriate state names in the component registration. Add
+`docs/gallery/<id>.html` with the production call and deterministic inputs
+selected by the Jinja variable `state`. Use a native element for CSS-only
+controls. Import the app macro, include a real partial or call the real
+JavaScript with a synthetic loader. See [picker-row](gallery/picker-row.html)
+and [Program Recovery](gallery/rest-preview.html). Keep scenario data
+outside the app. Never use account data, credentials or live endpoints.
+The loopback server only serves the gallery and production static assets.
+Sandboxed previews block outgoing connections and form writes.
+
+Regenerate the index and run `make check-ui` to check registration and render
+every state with strict Jinja variables. Run
+`uv run --locked pytest -q e2e/test_ui_gallery.py` for script errors, missing
+resources, keyboard and interaction checks. Add a focused journey for new
+behavior. The generic render check cannot tell whether the result makes sense.

@@ -586,3 +586,54 @@ def test_new_renderer_inside_existing_source():
     replace(BADGE, "{{ label }}", '<script>document.createElement("a")</script>')
     result = check()
     assert result.returncode and "badge.html" in result.stderr
+
+
+def prepare_gallery():
+    for path in ("pyproject.toml", ".python-version", "uv.lock", "docs/gallery.html"):
+        shutil.copy(ROOT / path, path)
+
+
+def test_registered_gallery_example():
+    prepare_gallery()
+    REGISTRY.write_text(
+        REGISTRY.read_text().replace(
+            "[component.badge]", '[component.badge]\ngallery = ["Visible"]'
+        )
+    )
+    generate()
+    result = check()
+    assert result.returncode and "gallery/badge.html" in result.stderr
+    example = Path("docs/gallery/badge.html")
+    example.parent.mkdir()
+    example.write_text('{% from "badge.html" import badge %}{{ badge("Trial") }}')
+    assert check().returncode == 0
+    assert "127.0.0.1:8023/#badge" in INDEX.read_text()
+    example.write_text("   ")
+    result = check()
+    assert result.returncode and "gallery/badge.html" in result.stderr
+
+
+def test_broken_gallery_state_identifies_component():
+    prepare_gallery()
+    REGISTRY.write_text(
+        REGISTRY.read_text().replace(
+            "[component.badge]", '[component.badge]\ngallery = ["Visible", "Pending"]'
+        )
+    )
+    generate()
+    example = Path("docs/gallery/badge.html")
+    example.parent.mkdir()
+    example.write_text("""{% from "badge.html" import badge %}
+    {% if state == 'Visible' %}{{ badge("Trial") }}{% else %}{{ missing() }}{% endif %}""")
+    result = check()
+    assert result.returncode
+    assert "gallery/badge.html" in result.stderr
+    assert "Pending" in result.stderr and "missing" in result.stderr
+
+
+def test_orphan_gallery_example():
+    example = Path("docs/gallery/unlisted.html")
+    example.parent.mkdir()
+    example.write_text("<button>Unknown</button>")
+    result = check()
+    assert result.returncode and "gallery/unlisted.html" in result.stderr

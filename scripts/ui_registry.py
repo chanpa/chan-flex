@@ -130,6 +130,11 @@ def registrations(registry, files, owners):
     for (path, line), key in owners.items():
         if key not in registry["component"]:
             raise ValueError(f"{path}:{line}: register missing component ID {key}")
+    for path in Path("docs/gallery").glob("*.html"):
+        if "gallery" not in registry["component"].get(path.stem, {}):
+            raise ValueError(
+                f"{path}: register its gallery states or remove the example"
+            )
     tokens = {}
     for key, entry in registry["component"].items():
         if not re.fullmatch("[a-z][a-z0-9-]*", key):
@@ -151,7 +156,23 @@ def registrations(registry, files, owners):
             raise ValueError(f"{key}: fix fragment reference {entry['fragment']}")
         if "selector" in entry and not re.fullmatch(r"[.#][\w-]+", entry["selector"]):
             raise ValueError(f"{key}: declare one root selector")
-        extras = entry.keys() - set(FIELDS) - {"definition", "fragment", "selector"}
+        extras = (
+            entry.keys()
+            - set(FIELDS)
+            - {"definition", "fragment", "selector", "gallery"}
+        )
+        if "gallery" in entry:
+            states = entry["gallery"]
+            if not (
+                isinstance(states, list)
+                and states
+                and all(isinstance(s, str) and s.strip() for s in states)
+                and len(states) == len(set(states))
+            ):
+                raise ValueError(f"{key}: supply distinct gallery state names")
+            scenario = Path(f"docs/gallery/{key}.html")
+            if not scenario.is_file() or not scenario.read_text().strip():
+                raise ValueError(f"{key}: add an example to {scenario}")
         if extras:
             raise ValueError(f"{key}: remove unsupported fields {sorted(extras)}")
         if entry["status"] not in {"current", "deprecated", "migrating"}:

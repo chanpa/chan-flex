@@ -157,3 +157,11 @@ def test_find_styles_by_rollout():
                 int(start) <= line <= int(end) and issue in label
                 for start, end, label in ranges
             ), (filename, line, selector, issue)
+
+
+def test_gallery_links():
+    index = generate()
+    action = index.split("### primary-action")[1].split("\n###")[0]
+    assert "http://127.0.0.1:8023/#primary-action" in action
+    assert "gallery/primary-action.html" in action
+    assert "Legacy" in index.split("## Source ledger")[1]

@@ -245,3 +245,7 @@ verify-focused:
 
 verify-local: check-uv check-node
 	sh scripts/verify-local.sh
+
+.PHONY: gallery
+gallery: check-uv
+	uv run --locked python scripts/gallery.py

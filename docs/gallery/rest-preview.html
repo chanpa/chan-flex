@@ -1,0 +1,16 @@
+{% from "components/icon.html" import icon %}
+{% set days = {"Populated": 2, "Empty": none, "Validation error": -1}[state] %}
+{% set program = dict(id="demo", rest_days=days, progression="", is_archived=false) %}
+{% with archived_workouts=[], workouts=[], status=dict(training_open=false),
+        setup="", setup_labels={}, setup_previews={}, last_regular=none, today="2026-06-01" %}
+    {% include "programs/_preferences.html" %}
+{% endwith %}
+<script src="/static/program-detail.js"></script>
+<script>
+  const recovery = document.querySelector('[data-preference="rest"]');
+  recovery.focus();
+  recovery.click();
+  {% if state == "Validation error" %}
+    document.querySelector("#rest input").reportValidity();
+  {% endif %}
+</script>
