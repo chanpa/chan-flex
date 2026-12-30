@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Previews and bookmarks (#430)
+
+`test_official_program_discovery_from_programs` checks the Official
+destinations. `test_program_preview_alternatives` expands the Workout
+sequence, muscle focus and vertically ordered alternatives.
+
 ### Collection results (#429)
 
 `test_official_program_discovery_from_programs` checks all eleven visible
@@ -59,6 +65,12 @@ The remaining 20 combinations check cards only before filtering. Every case sear
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
 ## Other evidence and remaining checks
+
+### Previews and bookmarks (#430)
+
+`test_official_preview_keeps_repeated_cardio_occurrences_and_notes`
+checks repeated positions and notes. `test_tendon_program_preview` covers
+the Supplementary-only sequence.
 
 `test_official_guidance_from_discovery_to_follow` checks that the preview says No rest delay when the Official Program has no required wait between workouts.
 

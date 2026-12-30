@@ -88,6 +88,21 @@ def template(path, key, entry, text, source, components):
         {% endif %}"""
             if text.strip() == expected:
                 return
+    if (path, key) == ("templates/components/preview.html", "preview-dialog"):
+        if (
+            components["preview-navigation"]["source"].split(":")[0]
+            == "static/preview.js"
+        ):
+            text = text.removesuffix(
+                """<script src="/static/preview.js?v={{ asset_versions['preview.js'] }}"></script>"""
+            )
+    if (path, key) == ("templates/base.html", "library-return"):
+        # Export the three search suffixes with their return helper.
+        text = re.sub(
+            r"^(?: *{% set (?:library_term|library_suffix|library_append) = [^<>{}]+ %}\n){3}",
+            "",
+            text,
+        )
     # Only the owning macro can load its versioned external renderer.
     asset = {
         ("templates/components/collections.html", "collection-tabs"): (
@@ -119,7 +134,7 @@ def template(path, key, entry, text, source, components):
     # Inheriting pages supply title data and direct component calls only.
     text = re.sub(
         r'^\s*{% extends "base\.html" %}\s*{% block title %}'
-        r"(?:{{ (?:status_code|destination) }})?[^<>{}]*{% endblock %}\s*{% block content %}",
+        r"(?:{{ (?:status_code|destination|listing\.name|exercise\.name|snapshot\.workouts\[0\]\.name) }})?[^<>{}]*{% endblock %}\s*{% block content %}",
         "",
         text,
         count=1,
@@ -343,6 +358,15 @@ COLLECTION_STYLES = {
     "#429 Filter fields and selection disclosures": "catalog-filters",
     "#429 Mobile filter spacing": "catalog-filters",
     "#429 Mobile filter grid": "catalog-filters",
+    "#430 Exercise preview sheet and anatomy": "preview-sheet",
+    "#430 Exercise preview actions": "preview-sheet",
+    "#430 Bookmark states on tiles and previews": "bookmark-button",
+    "#430 Modal lock, backdrop and preview header shared with filters #429": "preview-sheet preview-banner",
+    "#430 Sticky preview actions and start": "preview-sheet workout-start",
+    "#430 Preview summary and cover": "preview-banner preview-credit preview-sheet program-summary workout-overview workout-links",
+    "#430 Progression, sequence and muscles": "program-overview preview-sequence preview-muscles",
+    "#430 Positions, guidance and responsive preview": "preview-position workout-overview preview-banner preview-sheet",
+    "#430 Responsive preview links, actions and positions": "preview-sheet workout-start workout-overview preview-banner workout-links preview-muscles preview-position",
 }
 
 
@@ -397,6 +421,7 @@ def validate_regions(registry, files, regions, original_regions):
         entry["selector"] for entry in components.values() if "selector" in entry
     }
     stylesheets = {}
+    macro_definitions = set()
     for path, first, label, lines in regions:
         if not label.startswith("@"):
             continue
@@ -411,6 +436,10 @@ def validate_regions(registry, files, regions, original_regions):
             problem = "replace arbitrary markup and style inputs with named variants"
         elif path.startswith("templates/"):
             problem = template(path, key, entry, text, source, components)
+            if not problem and re.search(r"{%[- ]*macro\b", text):
+                if key in macro_definitions:
+                    problem = "remove duplicate macro and use its registered definition"
+                macro_definitions.add(key)
         elif path.endswith(".css"):
             # A second file can override a private component even with the
             # same selector and ledger label as the shared implementation.

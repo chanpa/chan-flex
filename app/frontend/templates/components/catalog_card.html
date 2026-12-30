@@ -189,32 +189,18 @@
     {% if saved %}
         {{ remove_bookmark(catalog|lower,item.id,name,library_append) }}
     {% elif item.id in saved_ids or (item.author_id != current_user.id and item.created_by != current_user.id) %}
-        <button
-            type="button"
-            class="catalog-save"
-            aria-label="Bookmark {{ name }}"
-            aria-pressed="{{ 'true' if item.id in saved_ids else 'false' }}"
-        >
-            {{ icon("save") }}
-        </button>
+        {% from "components/bookmark.html" import bookmark_button %}
+        {{ bookmark_button("Bookmark " ~ name,item.id in saved_ids,card=true) }}
     {% endif %}
 {% endmacro %}
 
 {% macro remove_bookmark(collection,id,name,suffix) %}
-    {% from "components/icon.html" import icon %}
+    {% from "components/bookmark.html" import bookmark_button %}
     {% set origin="return_to=saved" if collection=="programs" else "from_saved=true" %}
     <form
         method="post"
         action="/discover/{{ collection }}/{{ id }}/unsave?{{ origin }}{{ suffix }}"
     >
-        <button
-            class="preview-bookmark"
-            aria-label="Remove bookmark for {{ name }}"
-            title="Remove bookmark"
-            aria-pressed="true"
-            type="submit"
-        >
-            {{ icon("save") }}
-        </button>
+        {{ bookmark_button("Remove bookmark for " ~ name,true,"Remove bookmark") }}
     </form>
 {% endmacro %}

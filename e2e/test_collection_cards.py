@@ -186,3 +186,17 @@ async def test_collection_card_propagation(
                     "★ " + card["title"] for card in cards
                 ], path
     assert await compare() == baseline
+
+    # Withdrawn listings remain removable even though no preview can open.
+    for collection in ("programs", "workouts", "exercises"):
+        await reader.goto(f"{base}/{collection}/saved")
+        await reader.reload()
+        name = f"Retired {collection}"
+        retired = reader.get_by_text(name, exact=True)
+        await expect(retired).to_be_visible()
+        await expect(reader.get_by_role("link", name=name)).to_have_count(0)
+        label = "Remove" if collection == "programs" else f"Remove bookmark for {name}"
+        await reader.get_by_role("button", name=label, exact=True).click()
+        await expect(retired).to_have_count(0)
+        await reader.reload()
+        await expect(retired).to_have_count(0)

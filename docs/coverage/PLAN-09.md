@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Previews and bookmarks (#430)
+
+`test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop`
+opens the restored personal copy. `test_catalog_workout_actions` checks
+the separate copy, Program placement and independent training paths.
+
 `test_discover_and_train_with_setup` verifies the preselected Bench Press in the personal copy’s equipment dialog, explores a Bodyweight setup and closes without changing the saved selection. It then verifies the prescription and active Exercise against the original setup.
 
 For #388, `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` and `test_catalog_workout_actions` compare the image in the Discover preview with the image on the new personal Program or Workout. `test_tendon_health` checks the six routine thumbnails in order after Follow. These checks passed in Chromium at 390 and 1280 px.

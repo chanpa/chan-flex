@@ -1,9 +1,19 @@
-// Enhance ordinary detail links. Reloads and modified clicks keep the full page.
-{
+function previewNavigation() {
   const dialog = document.querySelector("#preview");
   const stack = [];
   let depth = 0;
   let request;
+  bindBookmarks(dialog, stack, () => depth);
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-preview-focus]");
+    if (link) {
+      event.preventDefault();
+      document.getElementById(link.hash.slice(1)).focus();
+    }
+    const archive = event.target.closest("[data-preview-archive]");
+    if (archive)
+      archive.closest(".preview-actions").querySelector("dialog").showModal();
+  });
 
   function showPreview(entry, focus) {
     dialog.replaceChildren(entry.content);
@@ -84,6 +94,38 @@
       } else location.assign(link.href);
     }
   });
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    history.back();
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target.closest("[data-close]")) {
+      event.preventDefault();
+      history.back();
+    }
+  });
+  addEventListener("popstate", (event) => {
+    request?.abort();
+    // A multi-step jump can reopen both dialogs in one history traversal.
+    restoreTemplate();
+    const next = event.state?.preview || 0;
+    if (next === depth) return;
+    if (next > stack.length) return location.reload();
+    rememberScroll();
+    const focus = next < depth ? stack[next].trigger : null;
+    depth = next;
+    if (depth) {
+      showPreview(stack[depth - 1], focus);
+    } else {
+      dialog.close();
+      dialog.replaceChildren();
+      focus.focus({ preventScroll: true });
+    }
+  });
+}
+previewNavigation();
+
+function bindBookmarks(dialog, stack, currentDepth) {
   // Back detaches the preview but keeps its form available for Forward.
   async function updateBookmark(link, action, submitter) {
     const card = link.parentElement.querySelector(".catalog-save");
@@ -137,46 +179,14 @@
   // Saved removals use the server redirect back to the updated collection.
   dialog.addEventListener("submit", (event) => {
     const form = event.target;
-    const link = stack[depth - 1].trigger;
+    const link = stack[currentDepth() - 1].trigger;
     if (!form.matches("[data-bookmark]") || link.closest(".library-grid"))
       return;
     event.preventDefault();
     updateBookmark(link, form.action, event.submitter);
   });
-  dialog.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    history.back();
-  });
-  dialog.addEventListener("click", (event) => {
-    if (event.target.closest("[data-close]")) {
-      event.preventDefault();
-      history.back();
-    }
-  });
-  addEventListener("popstate", (event) => {
-    request?.abort();
-    // A multi-step jump can reopen both dialogs in one history traversal.
-    restoreTemplate();
-    const next = event.state?.preview || 0;
-    if (next === depth) return;
-    if (next > stack.length) return location.reload();
-    rememberScroll();
-    const focus = next < depth ? stack[next].trigger : null;
-    depth = next;
-    if (depth) {
-      showPreview(stack[depth - 1], focus);
-    } else {
-      dialog.close();
-      dialog.replaceChildren();
-      focus.focus({ preventScroll: true });
-    }
-  });
 }
 
-// Draft templates stay in the picker. Exercise links use the regular preview
-// dialog above it, so returning leaves the expanded template in place.
-// Forward can revisit a template after Back has disposed its close handler.
-// Reopen it so closing the picker still returns to the original builder entry.
 function restoreTemplate() {
   const id = history.state?.template;
   const content = document.getElementById("template-preview");

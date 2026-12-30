@@ -1,0 +1,23 @@
+{% macro preview_bookmark(kind,id,saved,suffix,native=false) %}
+    {% set label = ("Remove bookmark" if saved else "Save for later") if kind=="Workout" else ("Remove from Saved" if saved else "Save " ~ kind) %}
+    <form
+        method="post"
+        {% if not native %}data-bookmark{% endif %}
+        action="/discover/{{ kind|lower }}s/{{ id }}/{{ 'unsave' if saved else 'save' }}{{ suffix }}"
+    >
+        {{ bookmark_button(label,saved,"Follow updates in Saved Workouts" if kind=="Workout" else label) }}
+    </form>
+{% endmacro %}
+
+{% macro bookmark_button(label,saved,title="",card=false) %}
+    {% from "components/icon.html" import icon %}
+    <button
+        class="{{ 'catalog-save' if card else 'preview-bookmark' }}"
+        aria-pressed="{{ 'true' if saved else 'false' }}"
+        aria-label="{{ label }}"
+        {% if title %}title="{{ title }}"{% endif %}
+        type="{{ 'button' if card else 'submit' }}"
+    >
+        {{ icon("save") }}
+    </button>
+{% endmacro %}

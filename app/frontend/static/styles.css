@@ -783,9 +783,6 @@
   .wrap-anywhere {
     overflow-wrap: anywhere;
   }
-  .whitespace-normal {
-    white-space: normal;
-  }
   .whitespace-pre-line {
     white-space: pre-line;
   }
@@ -1110,24 +1107,6 @@
   .lg\:grid-cols-3 {
     @media (width >= 64rem) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  .\@xs\:text-4xl {
-    @container (width >= 20rem) {
-      font-size: var(--text-4xl);
-      line-height: var(--tw-leading, var(--text-4xl--line-height));
-    }
-  }
-  .\@md\:text-5xl {
-    @container (width >= 28rem) {
-      font-size: var(--text-5xl);
-      line-height: var(--tw-leading, var(--text-5xl--line-height));
-    }
-  }
-  .\@xl\:text-6xl {
-    @container (width >= 36rem) {
-      font-size: var(--text-6xl);
-      line-height: var(--tw-leading, var(--text-6xl--line-height));
     }
   }
 }
@@ -2646,6 +2625,47 @@ body.training {
   .workout-basics {
     gap: 12px;
   }
+}
+.display[data-size="cover"] {
+  font-size: var(--text-4xl);
+  line-height: var(--tw-leading, var(--text-4xl--line-height));
+  @media (width >= 40rem) {
+    font-size: var(--text-6xl);
+    line-height: var(--tw-leading, var(--text-6xl--line-height));
+  }
+}
+.display[data-size="compact-cover"] {
+  font-size: var(--text-3xl);
+  line-height: var(--tw-leading, var(--text-3xl--line-height));
+  --tw-leading: 1;
+  line-height: 1;
+  overflow-wrap: break-word;
+  @container (width >= 20rem) {
+    font-size: var(--text-4xl);
+    line-height: var(--tw-leading, var(--text-4xl--line-height));
+  }
+  @container (width >= 28rem) {
+    font-size: var(--text-5xl);
+    line-height: var(--tw-leading, var(--text-5xl--line-height));
+  }
+  @container (width >= 36rem) {
+    font-size: var(--text-6xl);
+    line-height: var(--tw-leading, var(--text-6xl--line-height));
+  }
+}
+.display[data-size="section"] {
+  font-size: var(--text-xl);
+  line-height: var(--tw-leading, var(--text-xl--line-height));
+  --tw-font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-bold);
+}
+.btn-ghost[data-pill] {
+  border-radius: calc(infinity * 1px);
+}
+.btn-ghost[data-wrap] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 .home-heading, .home-counts, .home-links > a, .training-totals {
   display: flex;

@@ -1,0 +1,91 @@
+{% macro program_overview() %}
+    {% from "components/icon.html" import icon %}
+    {% include "programs/_preview_summary.html" %}
+    {% if listing.community and listing.community.source_catalog_listing_id %}
+        <p>
+            Variation based on {{ listing.snapshot.source_name }} by
+            {{ listing.community.source_author }}
+        </p>
+    {% endif %}
+    {{ revision_notice() }}
+    {% if retired %}
+        <p role="status" class="my-6">
+            {{ retired }} is retired. Following and adopting updates are
+            unavailable until the author replaces it or the Exercise returns.
+        </p>
+    {% endif %}
+    {% if not retired and not actions.is_author and not actions.followed_copy and (setup in setup_labels or listing.is_tendon_health) %}
+        {% include "programs/_setup.html" %}
+        {% if listing.is_tendon_health %}
+            {% include "programs/_routine_selection.html" %}
+        {% endif %}
+    {% endif %}
+    {{ archived_copies() }}
+    {% include "programs/_preview_workouts.html" %}
+    {% if snapshot.progression %}
+        <section class="preview-progression">
+            <h2>Progression</h2>
+            <p class="whitespace-pre-line">{{- snapshot.progression -}}</p>
+        </section>
+    {% endif %}
+
+    {% if listing.community and not actions.is_author %}
+        {% from "components/publication.html" import report %}
+        {{ report("Program", "/discover/programs/" ~ listing.id ~ "/report" ~ query_suffix, listing.revision, reported) }}
+    {% endif %}
+{% endmacro %}
+
+{% macro revision_notice() %}
+    {% if comparison %}
+        <section aria-label="Publication changes" class="my-6 wrap-anywhere">
+            <div class="panel">
+                <div class="space-y-3">
+                    <h2 class="display" data-size="section">
+                        Update available: revision
+                        {{ comparison.from_revision ~ " to " if comparison.from_revision else "" }}{{ comparison.to_revision }}
+                    </h2>
+                    <p class="text-muted">
+                        Your copy stays unchanged. Review this update when you
+                        restart your Program.
+                    </p>
+                    {% with lines = comparison.lines %}
+                        {% include "programs/_revision_changes.html" %}
+                    {% endwith %}
+                </div>
+            </div>
+        </section>
+    {% endif %}
+{% endmacro %}
+
+{% macro archived_copies() %}
+    {% from "components/icon.html" import icon %}
+    {% if actions.archived_copies %}
+        <div class="mb-2">
+            <h2 class="display" data-size="section">Your archived copies</h2>
+        </div>
+        <ul class="space-y-3 mb-4">
+            {% for copy, ended_run in actions.archived_copies %}
+                <li class="flex flex-wrap items-center gap-2">
+                    <a class="btn-ghost" href="/programs/{{ copy.id }}"
+                        >Copy {{ loop.revindex }} ·
+                        {{ copy.created_at.strftime('%d %b %Y') }}</a
+                    >
+                    <form
+                        method="post"
+                        action="/programs/{{ copy.id }}/restore{% if ended_run %}?ended_run={{ ended_run }}{% endif %}"
+                    >
+                        <input
+                            type="hidden"
+                            name="listing_id"
+                            value="{{ listing.id }}"
+                        />
+                        <button class="btn-ghost" type="submit">
+                            {{ icon("plus",16) }} Restore copy
+                            {{ loop.revindex }}
+                        </button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endmacro %}

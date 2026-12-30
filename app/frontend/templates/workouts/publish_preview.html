@@ -25,10 +25,8 @@
                 Review what people will see in Discover. Your training history
                 and schedule stay private.
             </p>
-            {% from "workouts/_summary.html" import summary with context %}
-            {% call summary(workout, "Community", workout.positions|length) %}
-                <p class="mt-3 font-bold">By {{ snapshot.display_name }}</p>
-            {% endcall %}
+            {% from "workouts/_summary.html" import workout_cover with context %}
+            {{ workout_cover(workout) }}
         </header>
         {% include "workouts/_publication_info.html" %}
         {% set reviewing = true %}

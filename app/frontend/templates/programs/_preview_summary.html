@@ -1,19 +1,11 @@
-{% from "components/catalog_card.html" import catalog_cover, program_facts %}
-{% from "components/icon.html" import icon %}
+{% from "components/catalog_card.html" import program_facts %}
+{% from "components/preview_banner.html" import preview_banner, preview_credit with context %}
+{% from "components/bookmark.html" import preview_bookmark %}
 <header class="program-intro wrap-anywhere">
-    <div
-        class="preview-banner"
-        style="--art:var(--cover-{{ catalog_cover(listing) }})"
-    >
-        <h1 class="display text-4xl sm:text-6xl">{{ listing.name }}</h1>
-    </div>
+    {{ preview_banner(listing,listing.name) }}
     <div class="preview-author">
-        <span class="preview-credit">
-            {{ icon("pulse" if listing.community else "medal",16) }}
-            {{ "Community" if listing.community else "Official" }}
-            · {{ listing.author }} · Revision {{ listing.revision }}
-        </span>
-        {% if catalog_preview %}{% include "programs/_save_action.html" %}{% endif %}
+        {{ preview_credit("Program",listing.community,listing.author,listing.revision) }}
+        {% if catalog_preview %}{{ preview_bookmark("Program",listing.id,saved,query_suffix,from_saved) }}{% endif %}
     </div>
     <p class="preview-meta">
         {{ program_facts(listing) }}

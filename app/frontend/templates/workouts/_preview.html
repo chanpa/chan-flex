@@ -1,0 +1,91 @@
+{% macro workout_overview() %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/preview_banner.html" import preview_banner with context %}
+    {% from "components/catalog_card.html" import workout_summary %}
+    <header class="preview-overview">
+        <div class="workout-intro">
+            {{ preview_banner(listing,workout.name,workout=true) }}
+            <p class="preview-meta">{{ workout_summary(workout) }}</p>
+            {% if workout.notes %}
+                <p class="whitespace-pre-line">{{- workout.notes -}}</p>
+            {% endif %}
+            {% if filters.setup in setups %}
+                <p class="text-sm font-bold mt-2">
+                    {{ 'Fits' if fits else 'Cannot confirm fit for' }}
+                    {{ setups[filters.setup] }}
+                </p>
+            {% endif %}
+            {{ workout_links() }}
+        </div>
+        {% include "workouts/_preview_muscles.html" %}
+    </header>
+    {% include "workouts/_publication_info.html" %}
+    {% for choices in workout.positions %}
+        {% set position = loop.index %}
+        {% include "workouts/_preview_position.html" %}
+    {% endfor %}
+    {% include "workouts/_catalog_actions.html" %}
+    {% if can_report %}
+        {% from "components/publication.html" import report %}
+        {{ report("Workout", "/discover/workouts/" ~ listing.id ~ "/report" ~ suffix, listing.revision, reported) }}
+    {% endif %}
+{% endmacro %}
+
+{% macro workout_links() %}
+    {% from "components/icon.html" import icon %}
+    <div class="preview-links">
+        {% if programs and not retired %}
+            <a href="#destination-program" data-preview-focus
+                >{{ icon("plus",16) }} Add to program</a
+            >
+        {% elif not retired %}
+            <a href="/programs/new">{{ icon("plus",16) }} Create program</a>
+        {% endif %}
+        {% if independent_id %}
+            <a href="/progress/workouts?workout_id={{ independent_id }}"
+                >{{ icon("Progress",16) }} Progress</a
+            >
+        {% elif copies|length == 1 %}
+            <a
+                href="/progress/workouts?workout_id={{ copies[0].id }}&amp;return_to=%2Fworkouts%2F{{ copies[0].id }}"
+                >{{ icon("Progress",16) }} Progress</a
+            >
+        {% elif copies %}
+            <a href="#copy-progress" data-preview-focus
+                >{{ icon("Progress",16) }} Progress by copy</a
+            >
+        {% else %}
+            <a href="/progress/workouts">{{ icon("Progress",16) }} Progress</a>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro workout_start() %}
+    {% from "components/icon.html" import icon %}
+    {% if not own_listing and not retired %}
+        <button
+            class="btn-ghost"
+            form="personal-copy"
+            aria-label="Create personal copy"
+        >
+            {{ icon("plus") }} Copy to Library
+        </button>
+    {% endif %}
+    {% if workout.positions and not retired %}
+        <form class="workout-start" method="post" action="{{ path }}/start">
+            <input
+                type="hidden"
+                name="revision"
+                value="{{ listing.revision }}"
+            />
+            <div>
+                <h2>Independent session</h2>
+                <p>Your Program schedule stays the same.</p>
+            </div>
+            <button class="btn-primary">
+                {{ icon('play') }}
+                {{ 'Train independently' if matches else 'Start workout' }}
+            </button>
+        </form>
+    {% endif %}
+{% endmacro %}

@@ -1,27 +1,25 @@
-<div class="preview-actions">
-    {% if actions.is_author %}
-        {% if listing.community.original_program_id %}
-            <a
-                class="btn-primary"
-                href="/programs/{{ listing.community.original_program_id }}"
-                >{{ icon("Library") }} Open your Program</a
-            >
-        {% endif %}
-    {% elif actions.followed_copy %}
-        <a class="btn-primary" href="/programs/{{ actions.followed_copy.id }}"
-            >{{ icon("Library") }} Already following · Open your Program</a
+{% from "components/icon.html" import icon %}
+{% if actions.is_author %}
+    {% if listing.community.original_program_id %}
+        <a
+            class="btn-primary"
+            href="/programs/{{ listing.community.original_program_id }}"
+            >{{ icon("Library") }} Open your Program</a
         >
-    {% elif not retired %}
-        <form
-            id="setup-form"
-            method="post"
-            action="/discover/programs/{{ listing.id }}/follow"
-        >
-            <button type="submit" class="btn-primary">
-                {{ icon("plus") }}
-                {{ "Start fresh" if actions.archived_copies else "Follow Program" }}
-            </button>
-        </form>
     {% endif %}
-    <button type="button" data-close>Back</button>
-</div>
+{% elif actions.followed_copy %}
+    <a class="btn-primary" href="/programs/{{ actions.followed_copy.id }}"
+        >{{ icon("Library") }} Already following · Open your Program</a
+    >
+{% elif not retired %}
+    <form
+        id="setup-form"
+        method="post"
+        action="/discover/programs/{{ listing.id }}/follow"
+    >
+        <button type="submit" class="btn-primary">
+            {{ icon("plus") }}
+            {{ "Start fresh" if actions.archived_copies else "Follow Program" }}
+        </button>
+    </form>
+{% endif %}

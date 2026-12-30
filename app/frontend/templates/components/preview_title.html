@@ -1,0 +1,14 @@
+{% macro preview_title(name, variant) %}
+    {% set title %}{{ name }}{% endset %}
+    {% if variant == "cover" %}
+        <h1 class="display" data-size="cover">{{ title }}</h1>
+    {% elif variant == "dialog" %}
+        <strong role="heading" aria-level="1" id="preview-dialog-title"
+            >{{ title }}</strong
+        >
+    {% elif variant == "private" %}
+        <h1 id="preview-title">{{ title }}</h1>
+    {% else %}
+        <h1 class="font-bold" id="preview-title">{{ title }}</h1>
+    {% endif %}
+{% endmacro %}

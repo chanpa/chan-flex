@@ -1,0 +1,49 @@
+{% macro preview_banner(listing,name,workout=false) %}
+    {% from "components/catalog_card.html" import catalog_cover %}
+    {% from "components/preview_title.html" import preview_title %}
+    <div
+        class="preview-banner"
+        style="--art:var(--cover-{{ [5,[0,catalog_cover(listing)|int]|max]|min }})"
+    >
+        {% if workout %}
+            {{ preview_credit("Workout",listing.author_id, snapshot.display_name, listing.revision) }}
+            {% if not own_listing or saved %}
+                {% from "components/bookmark.html" import preview_bookmark %}
+                {{ preview_bookmark("Workout",listing.id,saved,suffix) }}
+            {% endif %}
+        {% endif %}
+        {{ preview_title(name,"cover") }}
+    </div>
+{% endmacro %}
+
+{% macro preview_credit(kind,community,author,revision) %}
+    {% from "components/icon.html" import icon %}
+    {% set source = "Community" if community else "Official" %}
+    {% if kind == "Exercise" %}
+        <div class="preview-credit">
+            {{ icon("pulse" if community else "medal",16) }}
+            <div>
+                <span>{{ source }}</span>
+                {% if author and revision %}
+                    <p class="text-muted">
+                        By {{ author }} · Revision {{ revision }}
+                    </p>
+                {% elif author %}
+                    · {{ author }}
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <span class="preview-credit">
+            {{ icon("pulse" if community else "medal",16) }}
+            {% if kind=="Workout" %}
+                <span>{{ source }}</span> · By
+            {% else %}
+                {{ source }}
+                ·
+            {% endif %}
+            {{ author }}
+            · Revision {{ revision }}
+        </span>
+    {% endif %}
+{% endmacro %}

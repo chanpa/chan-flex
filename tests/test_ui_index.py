@@ -139,12 +139,12 @@ def test_find_styles_by_rollout():
         ("base.css", ".exercise-search-wrapper", "#437"),
         ("base.css", ".exercise-results-dropdown", "#437"),
         ("base.css", ".progress-stat", "#442"),
-        ("base.css", ".workout-badge", "#430"),
+        ("base.css", ".workout-badge", "[workout-badge]"),
         ("base.css", ".dashboard-program-header", "#438"),
         ("base.css", ".ui-icon", "[icon]"),
         ("base.css", "body.training", "[surfaces]"),
-        ("catalog.css", "#preview .workout-sheet .top-container", "#430"),
-        ("catalog.css", ".preview-banner", "#430"),
+        ("catalog.css", "#preview .workout-sheet .top-container", "[preview-sheet]"),
+        ("catalog.css", ".preview-banner", "[preview-banner]"),
         ("catalog.css", ".catalog-fields", "[catalog-filters]"),
         ("catalog.css", ".collection-heading", "[collection-heading]"),
         ("dashboard.css", ".reminder-row", "#439"),
@@ -314,3 +314,35 @@ def test_trace_collection_tile_and_wrappers():
         entry = index.split("### " + key + "\n")[1].split("\n###")[0]
         for caller in callers:
             assert caller in entry
+
+
+def test_trace_preview_owners():
+    index = generate()
+    for key, callers in (
+        (
+            "preview-sheet",
+            ("programs/preview", "workouts/publication", "exercises/detail"),
+        ),
+        ("preview-title", ("components/preview_sheet", "components/preview_banner")),
+        (
+            "preview-bookmark",
+            (
+                "programs/_preview_summary",
+                "components/preview_banner",
+                "exercises/_preview",
+            ),
+        ),
+        ("bookmark-button", ("components/catalog_card", "components/bookmark")),
+        (
+            "preview-position",
+            (
+                "programs/_preview_workouts",
+                "workouts/_preview.html",
+                "workouts/_template",
+            ),
+        ),
+    ):
+        entry = index.split("### " + key + "\n")[1].split("\n###")[0]
+        for caller in callers:
+            assert caller in entry
+    assert "| #430 |" not in index
