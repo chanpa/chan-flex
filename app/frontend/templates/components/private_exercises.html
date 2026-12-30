@@ -1,0 +1,80 @@
+{% macro exercise_consent(parent, drafts) %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/publication.html" import public_author %}
+    <form
+        method="post"
+        action="{{ parent }}/publish/preview{{ publication_suffix|default("") }}"
+        class="publication-panel"
+    >
+        <h2 class="display" data-size="panel">Publish together</h2>
+        {{ public_author(details.display_name if library_id else "") }}
+        {% if library_id %}
+            {% for field in ['usage','frequency'] %}
+                <input
+                    type="hidden"
+                    name="{{ field }}"
+                    value="{{ details[field] }}"
+                />
+            {% endfor %}
+        {% endif %}
+        {% for release in drafts %}
+            <label
+                class="flex items-start gap-3 cursor-pointer border-t border-subtle pt-4"
+                ><input
+                    class="mt-1 shrink-0 accent-[var(--accent)]"
+                    type="checkbox"
+                    required
+                    name="publish_exercise"
+                    value="{{ release.draft.id }}"
+                />
+                {{ release.action }} {{ release.draft.name }} in Discover with
+                this {{ "Workout" if library_id else "Program" }}</label
+            >
+        {% endfor %}
+        <div class="publication-actions">
+            <button class="btn-primary">
+                {{ icon("eye",17) }} Preview all publications
+            </button>
+        </div>
+    </form>
+{% endmacro %}
+
+{% macro exercise_replacements(choices, program_id) %}
+    {% from "components/icon.html" import icon %}
+    {% from "exercises/_source.html" import exercise_label %}
+    <section class="publication-panel" data-replacement>
+        <h2 class="display" data-size="panel">Replace Exercises</h2>
+        <p class="text-muted text-sm">
+            Choose a catalog Exercise to keep a movement private.
+        </p>
+        <ul class="flex flex-col items-start gap-3">
+            {% for workout_id, option_id, name, author in choices %}
+                <li>
+                    <a
+                        class="btn-ghost"
+                        data-replacement
+                        href="{% if program_id %}/programs/{{ program_id }}{% endif %}/workouts/{{ workout_id }}?edit_id={{ option_id }}#exercise-editor"
+                        >{{ icon("swap",17) }}
+                        {{ "Replace " ~ exercise_label(name, author) }}</a
+                    >
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endmacro %}
+
+{% macro private_decisions(parent, error) %}
+    <div class="publication-review">
+        {% if error.drafts %}{{ exercise_consent(parent,error.drafts) }}{% endif %}
+        {{ exercise_replacements(error.choices,none if library_id else program_id) }}
+    </div>
+    <div class="mt-6">
+        <div class="publication-actions">
+            <a
+                class="btn-ghost"
+                href="{{ '/workouts/published' if publication_suffix else parent }}"
+                >Cancel</a
+            >
+        </div>
+    </div>
+{% endmacro %}

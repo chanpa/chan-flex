@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Publication review (#431)
+
+At 390 and 1280 px in both themes, `test_publication_propagation` compares
+the original, edited and restored designs. The reader sees a single published comparison and three private restart
+sections, then cancels back to the same personal copy. Keep my copy returns
+from a Workout source comparison without adopting changes.
+`test_community_revision_withdraw_and_republish_on_phone_and_desktop`
+checks the private name, notes and schedule through Keep, then explicitly
+adopts the reviewed version.
+
 ### Previews and bookmarks (#430)
 
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop`
@@ -25,6 +35,12 @@ For #367, `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop
 For #373, `test_discover_and_train_with_setup` opens the placement after following, verifies its preferred alternative and returns to start the same choice. `test_past_programs` checks the previous Run remains selectable after restoration.
 
 ## Other evidence and remaining checks
+
+### Publication review (#431)
+
+`test_adoption_retries_preserve_finished_session_and_old_workout` checks
+history retention. `test_review_adopts_alternative_in_one_program_with_schedule_choice_and_history`
+checks selective adoption on a copied Workout.
 
 For #388, `test_official_covers_follow_the_preview` checks the Program and day covers for Push / Pull / Legs and Tendon Health, including the wrap from cover 5 to 0 and independent copies of Legs and Knee. `test_official_cover_defaults_respect_explicit_zero` verifies that a published Workout cover of 0 survives Follow and Copy and that repeating Follow keeps a personal Program cover of 0. `test_official_upgrade_review_preserves_history` checks that the default cover causes no reported edit, Keep retains it and Adopt preserves a privately changed cover. These checks use HTTP and SQLite.
 

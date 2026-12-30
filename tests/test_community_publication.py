@@ -1752,7 +1752,7 @@ async def test_private_alternative_blocks_preview_and_confirmation(
     confirmation = publication_data_with_preview_digest((await client.get(url)).text)
     await add_private_alternative(client, workout_with_exercise)
     for response in (await client.get(url), await client.post(url, data=confirmation)):
-        breadcrumb = response.text.split('aria-label="Breadcrumb">')[1].split("</nav>")[
+        breadcrumb = response.text.split('aria-label="Breadcrumb"')[1].split("</nav>")[
             0
         ]
         assert 'href="/programs">Library' in breadcrumb
@@ -1774,7 +1774,7 @@ async def test_private_alternative_before_first_publication(
     await add_private_alternative(client, workout_with_exercise)
     for response in (await client.get(url), await client.post(url, data=confirmation)):
         assert response.status_code == 409
-        breadcrumb = response.text.split('aria-label="Breadcrumb">')[1].split("</nav>")[
+        breadcrumb = response.text.split('aria-label="Breadcrumb"')[1].split("</nav>")[
             0
         ]
         assert 'href="/programs">Library' in breadcrumb

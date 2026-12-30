@@ -3,6 +3,7 @@ from browser_helpers import signed_in_page
 from jinja2 import ChoiceLoader, DictLoader
 from playwright.async_api import expect
 from test_published_cards import publish
+from ui_probe import check_credits, credit_probe as credit_probe
 
 from app.frontend import templates
 
@@ -11,7 +12,9 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize("width", [390, 1280])
-async def test_preview_propagation(browser, browser_app, theme, width, monkeypatch):
+async def test_preview_propagation(
+    browser, browser_app, theme, width, monkeypatch, outlined_credits
+):
     page = await signed_in_page(browser, browser_app, width)
     await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
     page.set_default_timeout(4000)
@@ -44,6 +47,7 @@ async def test_preview_propagation(browser, browser_app, theme, width, monkeypat
             title = dialog.get_by_role("heading", level=1)
             await expect(title).to_have_text(prefix + name)
             await expect(title).to_be_visible()
+            await check_credits(dialog, bool(prefix))
             direct = page.url
             await page.keyboard.press("Escape")
             await expect(link).to_be_focused()
@@ -52,6 +56,7 @@ async def test_preview_propagation(browser, browser_app, theme, width, monkeypat
             title = page.get_by_role("heading", level=1)
             await expect(title).to_have_text(prefix + name)
             await expect(title).to_be_visible()
+            await check_credits(page, bool(prefix))
             views.append((name, direct, await title.inner_text()))
         await page.goto(base + "/exercises")
         await page.get_by_role("link", name="Sample exercises").click()
@@ -65,6 +70,7 @@ async def test_preview_propagation(browser, browser_app, theme, width, monkeypat
         await expect(
             page.get_by_role("dialog").get_by_role("heading", level=1)
         ).to_have_text(prefix + "Beginner 5×5")
+        await check_credits(page, bool(prefix))
         await page.get_by_text("Workout 01", exact=True).click()
         nested = page.get_by_role("link", name="Goblet Squat", exact=True)
         await nested.press("Enter")
@@ -83,9 +89,13 @@ async def test_preview_propagation(browser, browser_app, theme, width, monkeypat
     with monkeypatch.context() as patch:
         edited = ChoiceLoader([DictLoader({owner: probe}), loader])
         patch.setattr(templates, "env", templates.env.overlay(loader=edited))
+        await page.route(
+            "**/static/styles.css*", lambda route: route.fulfill(path=outlined_credits)
+        )
         assert await compare("★ ") == [
             (name, url, "★ " + title) for name, url, title in baseline
         ]
+        await page.unroute("**/static/styles.css*")
     assert await compare() == baseline
 
 

@@ -1,20 +1,17 @@
-{% from "components/icon.html" import icon %}
-{% macro heading(kind, title, description) %}
-    <header class="mb-6 sm:mb-8 wrap-anywhere">
-        <p class="publication-kind tag accent-text mb-2">
+{% macro publication_heading(kind, title, description) %}
+    {% from "components/icon.html" import icon %}
+    <header class="my-6 sm:my-8 wrap-anywhere">
+        <p class="publication-kind">
             {{ icon({"Program":"book", "Workout":"lift", "Exercise":"pulse"}[kind],16) }}
             {{ kind ~ " · Community" }}
         </p>
-        <h1
-            class="display font-extrabold text-3xl sm:text-5xl uppercase leading-tight"
-        >
-            {{ title }}
-        </h1>
+        <h1 class="display" data-size="publication">{{ title }}</h1>
         <p class="text-muted mt-3 max-w-2xl">{{ description }}</p>
     </header>
 {% endmacro %}
 
-{% macro actions(label, cancel, symbol="check") %}
+{% macro publication_actions(label, cancel, symbol="check") %}
+    {% from "components/icon.html" import icon %}
     <div class="publication-actions">
         <button type="submit" class="btn-primary">
             {{ icon(symbol,17) }} {{ label }}
@@ -23,7 +20,7 @@
     </div>
 {% endmacro %}
 
-{% macro report(kind, action, revision, reported) %}
+{% macro private_report(kind, action, revision, reported) %}
     {% if reported %}
         <p role="status" class="mt-6 accent-text">
             {{ "Report received" if kind == "Exercise" else "Report submitted. Thank you." }}
@@ -46,7 +43,8 @@
                 <label class="publication-field"
                     >Reason
                     <textarea
-                        class="input-field block resize-y"
+                        class="input-field"
+                        data-reason
                         rows="4"
                         name="reason"
                         required
@@ -54,10 +52,127 @@
                         placeholder="Describe what concerns you about this {{ kind|lower }}."
                     ></textarea>
                 </label>
-                <button class="btn-ghost w-full sm:w-auto" type="submit">
+                <button class="btn-ghost" data-report type="submit">
                     {{ "Submit private report" if kind == "Exercise" else "Submit report" }}
                 </button>
             </form>
         </details>
     {% endif %}
+{% endmacro %}
+
+{% macro withdraw_listing(url, revision, exercise=false) %}
+    {% from "components/icon.html" import icon %}
+    <form method="post" action="{{ url }}">
+        <input type="hidden" name="revision" value="{{ revision }}" />
+        <button class="btn-ghost" type="submit">
+            {{ icon("minus" if exercise else "close",16) }}
+            {{ "Withdraw Exercise" if exercise else "Withdraw" }}
+        </button>
+    </form>
+{% endmacro %}
+
+{% macro published_plans(items, workout=false) %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/catalog_card.html" import published_tile, workout_summary %}
+    <div class="library-grid">
+        {% for item in items %}
+            {% set listing, archived = item if workout else (item,false) %}
+            {% set path = "/discover/workouts/" if workout else "/discover/programs/" %}
+            {% set public_url = path ~ listing.id ~ "?from_published=true" ~ library_append if not listing.withdrawn else none %}
+            {% set author = listing.snapshot.display_name if workout else listing.display_name %}
+            {% set label = "By " ~ author ~ " · Revision " ~ listing.revision %}
+            <article>
+                {% if workout %}
+                    {% set source_url = "/workouts/" ~ listing.source_workout_id %}
+                    {% set management_url = source_url if archived else source_url ~ "/publish?from_published=true" ~ library_append %}
+                    {% set plan = published_workouts(listing.snapshot)[0] %}
+                    {% set facts = workout_summary(plan) %}
+                    {% set withdraw = "/discover/workouts/" %}
+                {% else %}
+                    {% set management_url = "/programs/" ~ listing.source_program_id ~ "/publish" ~ library_suffix if listing.source_program_id else none %}
+                    {% set plan = listing.snapshot %}
+                    {% set withdraw = "/programs/published/" %}
+                    {% set facts %}
+                        {{ listing.saves_count }}
+                        {{ 'save' if listing.saves_count == 1 else 'saves' }}
+                        · {{ listing.followers_count }} current
+                        {{ 'follower' if listing.followers_count == 1 else 'followers' }}
+                    {% endset %}
+                {% endif %}
+                {{ published_tile(listing.id,plan.name if workout else listing.name,label,facts,public_url,management_url,cover=plan.cover) }}
+                <div class="library-actions">
+                    {% if archived %}
+                        <p>
+                            Restore the archived Workout to update or republish
+                            this listing.
+                        </p>
+                        <a class="btn-primary" href="{{ management_url }}"
+                            >{{ icon("up",16) }}View archived Workout</a
+                        >
+                    {% elif management_url %}
+                        <a class="btn-primary" href="{{ management_url }}"
+                            >{{ icon("eye",16) }}{{ 'Review and republish' if listing.withdrawn else 'Preview update' }}</a
+                        >
+                    {% endif %}
+                    {% if public_url %}
+                        <a class="btn-ghost" href="{{ public_url }}"
+                            >{{ icon("up",16) }}View public listing</a
+                        >
+                        {{ withdraw_listing(withdraw ~ listing.id ~ "/withdraw",listing.revision) }}
+                    {% endif %}
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% macro public_author(name, program=false, readonly=false, error="", inline=false) %}
+    <div
+        {% if inline %}class="flex-1 min-w-[min(100%,14rem)] text-sm text-muted"{% endif %}
+    >
+        <label class="publication-field" for="display-name"
+            >Public author name
+            <input
+                id="display-name"
+                class="input-field"
+                data-publication
+                {% if program %}aria-describedby="author-name-help"{% else %}maxlength="100"{% endif %}
+                {% if readonly %}readonly{% endif %}
+                name="display_name"
+                value="{{ name }}"
+                required
+            />
+        </label>
+        {% if program %}
+            <p id="author-name-help" class="mt-2 text-sm text-muted">
+                This name will appear alongside your published programs. You can
+                use a nickname.
+            </p>
+        {% endif %}
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    </div>
+{% endmacro %}
+
+{% macro variation_credit(name, author) %}
+    <p>Variation based on {{ name }} by {{ author }}</p>
+{% endmacro %}
+
+{% macro exercise_releases(releases) %}
+    {% if releases %}
+        <div class="space-y-4 mt-6">
+            <h2 class="display" data-size="releases">Exercise publications</h2>
+            {% for release in releases %}{% include "exercises/_release.html" %}{% endfor %}
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{% macro publication_proof(preview) %}
+    <input type="hidden" name="preview_digest" value="{{ preview.digest }}" />
+    {% for release in preview.releases %}
+        <input
+            type="hidden"
+            name="publish_exercise"
+            value="{{ release.draft.id }}"
+        />
+    {% endfor %}
 {% endmacro %}

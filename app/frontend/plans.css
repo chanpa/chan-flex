@@ -693,15 +693,10 @@ body > main:has(> .plan-cover) {
     .next-targets, .targets-sheet { --target-pad: 14px; }
 }
 
-/* Publishing and reviewing a draft */
-.publication-kind, .publication-actions > *, .template-actions .btn-primary, .publication-panel .btn-ghost {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
+.publication-kind {
+    @apply inline-flex items-center justify-center gap-2 font-bold uppercase mb-2;
+    color: var(--accent);
+    font-size: 13px;
+    letter-spacing: 1.5px;
 }
-.publication-kind { font-size: 13px; letter-spacing: 1.5px; }
-.publication-panel { background: var(--card); border-color: var(--line); box-shadow: var(--panel-shadow); }
-.publication-panel :is(.input-field,.select-field) { background: var(--field); }
-.publication-panel .display { font: 700 22px/1.2 Barlow,sans-serif; text-transform: none; }
-.publication-actions > * { min-height: 46px; }
+.template-actions button:last-child { @apply inline-flex items-center justify-center gap-2; }

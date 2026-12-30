@@ -1,10 +1,8 @@
 {% if snapshot.origin or snapshot.usage or snapshot.frequency %}
     <div class="mb-6 space-y-2 wrap-anywhere text-muted">
         {% if snapshot.origin %}
-            <p>
-                Variation based on {{ snapshot.origin.name }} by
-                {{ snapshot.origin.author }}
-            </p>
+            {% from "components/publication.html" import variation_credit %}
+            {{ variation_credit(snapshot.origin.name,snapshot.origin.author) }}
         {% endif %}
         {% if snapshot.usage %}
             <p>Recommended usage · {{ snapshot.usage }}</p>

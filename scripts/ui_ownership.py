@@ -134,7 +134,7 @@ def template(path, key, entry, text, source, components):
     # Inheriting pages supply title data and direct component calls only.
     text = re.sub(
         r'^\s*{% extends "base\.html" %}\s*{% block title %}'
-        r"(?:{{ (?:status_code|destination|listing\.name|exercise\.name|snapshot\.workouts\[0\]\.name) }})?[^<>{}]*{% endblock %}\s*{% block content %}",
+        r"(?:{{ (?:status_code|review_title|destination|listing\.name|exercise\.name|snapshot\.workouts\[0\]\.name) }})?[^<>{}]*{% endblock %}\s*{% block content %}",
         "",
         text,
         count=1,
@@ -363,6 +363,7 @@ COLLECTION_STYLES = {
     "#430 Bookmark states on tiles and previews": "bookmark-button",
     "#430 Modal lock, backdrop and preview header shared with filters #429": "preview-sheet preview-banner",
     "#430 Sticky preview actions and start": "preview-sheet workout-start",
+    "#431 Tile and preview credit": "preview-credit",
     "#430 Preview summary and cover": "preview-banner preview-credit preview-sheet program-summary workout-overview workout-links",
     "#430 Progression, sequence and muscles": "program-overview preview-sequence preview-muscles",
     "#430 Positions, guidance and responsive preview": "preview-position workout-overview preview-banner preview-sheet",

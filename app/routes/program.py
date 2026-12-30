@@ -611,6 +611,13 @@ def render_publication_preview(
         {
             "preview": preview,
             "publication": preview.listing,
+            "review_title": (
+                "Review before republishing"
+                if preview.listing and preview.listing.withdrawn
+                else "Preview Program update"
+                if preview.listing
+                else "Preview publication"
+            ),
             "goals": GOALS,
             "experience": EXPERIENCE,
             "errors": errors or {},

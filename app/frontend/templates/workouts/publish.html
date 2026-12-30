@@ -1,55 +1,7 @@
 {% extends "base.html" %}
-{% from "components/publication.html" import heading, actions %}
 {% block title %}Publish Workout — ChanFlex{% endblock %}
 {% block content %}
-    <nav class="breadcrumbs mb-6 sm:mb-8" aria-label="Breadcrumb">
-        / <a href="/programs">Library</a> /
-        {% if publication_suffix %}
-            <a href="/workouts/published{{ library_suffix }}"
-                >Published Workouts</a
-            >
-        {% else %}
-            <a href="/workouts">Workouts</a>
-        {% endif %}
-        /
-        <span class="breadcrumb-active" aria-current="page">Publish</span>
-    </nav>
-    <div class="max-w-3xl">
-        {{ heading("Workout", "Publish " ~ workout.name, "Choose the name others will see in Discover. You can review the full Workout before publishing.") }}
-        <form
-            action="/workouts/{{ workout.id }}/publish/preview{{ publication_suffix }}"
-            method="post"
-            class="publication-panel space-y-5"
-        >
-            <label class="publication-field"
-                >Public author name
-                <input
-                    class="input-field"
-                    required
-                    maxlength="100"
-                    name="display_name"
-                    value="{{ details.display_name }}"
-                />
-            </label>
-            <label class="publication-field"
-                >Recommended usage (optional)
-                <input
-                    class="input-field"
-                    name="usage"
-                    value="{{ details.usage }}"
-                    placeholder="e.g. After a light warm-up"
-                />
-            </label>
-            <label class="publication-field"
-                >Recommended frequency (optional)
-                <input
-                    class="input-field"
-                    name="frequency"
-                    value="{{ details.frequency }}"
-                    placeholder="e.g. Twice a week"
-                />
-            </label>
-            {{ actions("Preview publication", "/workouts/published" if publication_suffix else "/workouts/" ~ workout.id, "eye") }}
-        </form>
-    </div>
+    {% from "workouts/_publication.html" import workout_trail, workout_advice_form with context %}
+    {{ workout_trail() }}
+    {{ workout_advice_form(workout,details,publication_suffix) }}
 {% endblock %}

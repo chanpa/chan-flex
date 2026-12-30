@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Publication review (#431)
+
+At 390 and 1280 px in both themes, `test_publication_propagation` compares
+the original, edited and restored designs. The public name appears in all three workflows. An unchecked private
+alternative blocks confirmation and receives focus. Approval reveals the
+reviewed instructions with source credit. Cancel returns to the draft.
+Live cards offer revision-bound withdrawal and withdrawn cards offer review.
+`test_publish_preview_journey_on_phone_and_desktop` checks correction of
+invalid goals without losing experience or frequency.
+
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop`
 creates Day One with a note through New Workout at both widths. The test
 checks the saved note on the Workout and then checks that the follower’s
@@ -16,6 +26,14 @@ update preview compares it with the author’s revision three note. The restored
 `e2e/test_catalog_journeys.py::test_publish_preview_journey_on_phone_and_desktop` checks the author sees zero recommended rest days in the preview and can publish at 390px and 1280px. `test_update_withdraw_and_republish_community_listing_on_phone_and_desktop` opens the original without creating another Current entry and checks the stable public URL at both widths. In a second tab it follows the conflict links from a stale withdrawal to Published and from a stale update to the republish preview. The author sees that the Program will return to Discover and selects Republish Program. The Official follow journey and author listing journey check that Save and the primary preview action share a row. `test_community_revision_withdraw_and_republish_on_phone_and_desktop` covers two accounts at both widths: Save and follow, revision 1 → 3 comparison after skipping revision 2, withdrawn direct preview denial, unavailable Saved without content, a still accessible personal copy, and republishing revision 4 under the same bookmark/listing without replacing private edits. The test seeds the viewer’s private Program name through SQLite because current plan UI has no edit control.
 
 ## Other evidence and remaining checks
+
+### Publication review (#431)
+
+`test_publication_excludes_personal_selections_and_training` checks the
+snapshot boundary. `test_published_statistics_count_distinct_saves_and_current_copies`
+checks aggregate counts. `test_update_and_withdraw_require_current_review`
+rejects stale changes. `test_private_workout_alternative_requires_current_consent`
+checks substituted or changed choices.
 
 `tests/test_community_publication.py::test_publication_preview_is_snapshot_and_published_is_owner_only` checks snapshot contents, absent source credit on originals, stale rejection, metadata and owner-scoped Published results across accounts. `test_publish_followed_variation` opens Publish from each followed Community and Official copy, checks source and author credit in preview, storage and Discover, and confirms each on the first attempt. Changing a shared note returns 409 and preserves revision 1. The credited 422 preview keeps the same digest. Correcting only the frequency publishes the reviewed note as revision 2. In Chromium, the Official copy’s Publish link opened a preview crediting Full Body A/B by Chan Flex at 390px and 1280px. Publication on mobile and the update on desktop both reached Published. Community variation credit and invalid frequency recovery have HTTP coverage only. `test_community_follow_creates_one_independent_copy` checks repeat follows create one personal copy. Hosted PostgreSQL migration remains unverified. `test_publication_preserves_choices_until_follower_starts_fresh` verifies the preview and publication of updated alternatives. `test_concurrent_metadata_updates_keep_reviewed_revision` races two author tabs changing only display name and frequency. Both commit orders give one redirect and one 409. Published shows the winning name and revision. A fresh confirmation keeps both earlier snapshots and their metadata. `test_update_and_withdraw_require_current_review` checks both commit orders against withdrawal and reloads the history, revision and visibility on a fresh connection. It checks the conflict links and confirms that an invalid frequency preserves the republish warning, action and digest. The races use separate SQLite connections over HTTP. The browser tabs submit in sequence. Concurrent PostgreSQL writes remain unverified. `test_author_can_review_a_withdrawn_listing` checks that after withdrawal on a second SQLite connection, Published links to Review and republish without a public link and the author’s preview offers Republish Program. This cross-connection check has HTTP coverage only. `test_publication_preview_displays_cardio_alternative_units` checks 20:00, 5 km and average heart rate in bpm. `test_cardio_choices_match_across_previews_and_follow` verifies that publication keeps missing distance units unspecified. Older personal copies with null unit metadata remain indistinguishable from newly planned targets. `test_editing_followed_walk_adds_only_new_target_units` checks the confirmation after an edit shows 5 km for a new distance, preserves saved miles and leaves an unknown distance unit unspecified. `test_publication_changes_rollback_and_retry` interrupts each commit and checks revision history and withdrawal through a fresh SQLite connection. Update and withdrawal persist if redirect delivery fails. `test_published_statistics_count_distinct_saves_and_current_copies` checks the separate Published request rolls back both counts on failure and persists them on retry. PostgreSQL failure injection remains untested.
 

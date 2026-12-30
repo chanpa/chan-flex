@@ -72,55 +72,5 @@
         </form>
     </details>
 </section>
-<section
-    aria-labelledby="publication-title"
-    class="mt-3 border-t border-theme pt-3 space-y-2"
->
-    <h2 class="font-bold" id="publication-title">Community publication</h2>
-    {% if listing %}
-        <p class="text-sm text-muted">
-            Revision {{ listing.revisions|length }} ·
-            {{ 'Withdrawn' if listing.is_archived else 'Published' }}
-        </p>
-        {% if not listing.is_archived %}
-            <div class="flex flex-wrap gap-3">
-                <a
-                    class="btn-ghost"
-                    href="/discover/exercises/{{ listing.id }}{{ "?from_published=true" if from_published else "" }}"
-                    >{{ icon("eye",17) }} View listing</a
-                >
-                <form
-                    action="/exercises/{{ exercise.id }}/withdraw"
-                    method="post"
-                >
-                    <input
-                        type="hidden"
-                        name="revision"
-                        value="{{ listing.revisions|length }}"
-                    /><button class="btn-ghost">
-                        {{ icon("minus",16) }} Withdraw Exercise
-                    </button>
-                </form>
-            </div>
-        {% endif %}
-    {% endif %}
-
-    <form
-        action="/exercises/{{ exercise.id }}/publish/preview{{ query_suffix }}"
-        method="post"
-        class="flex flex-wrap gap-4 items-end"
-    >
-        <label
-            class="flex flex-col gap-2 text-sm text-muted flex-1 min-w-[min(100%,14rem)]"
-            >Public author name<input
-                class="input-field text-base"
-                name="display_name"
-                maxlength="100"
-                required
-                value="{{ listing.public_author if listing else '' }}"
-        /></label>
-        <button class="btn-ghost">
-            {{ icon("eye",17) }} Preview publication
-        </button>
-    </form>
-</section>
+{% from "exercises/_publication.html" import exercise_publication %}
+{{ exercise_publication(exercise.id,listing,from_published,query_suffix) }}

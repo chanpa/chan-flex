@@ -1,61 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Published Workouts — ChanFlex{% endblock %}
 {% block content %}
-    {% from "components/catalog_card.html" import published_tile, workout_summary %}
-    {% from "components/icon.html" import icon %}
-    {% from "components/collections.html" import empty_library, library_search %}
-    {% set destination = 'Published' %}
-    {% set content_type = 'Workouts' %}
     {% from "programs/_navigation.html" import library_navigation %}
-    {{ library_navigation(destination,content_type,archived,query_suffix) }}
+    {% from "components/collections.html" import empty_library, library_search %}
+    {% from "components/library_cards.html" import preview_host %}
+    {% from "components/publication.html" import published_plans with context %}
+    {{ library_navigation("Published","Workouts",archived,query_suffix) }}
     {{ library_search(request, "Workouts", workouts|length) }}
     {% if workouts %}
-        <div class="library-grid">
-            {% for listing, archived in workouts %}
-                <article>
-                    {% set workout=published_workouts(listing.snapshot)[0] %}
-                    {% set label = "By " ~ listing.snapshot.display_name ~ " · Revision " ~ listing.revision %}
-                    {% set public_url = "/discover/workouts/" ~ listing.id ~ "?from_published=true" ~ library_append if not listing.withdrawn else none %}
-                    {% set source_url = "/workouts/" ~ listing.source_workout_id %}
-                    {% set management_url = source_url if archived else source_url ~ "/publish?from_published=true" ~ library_append %}
-                    {{ published_tile(listing.id,workout.name,label,workout_summary(workout),public_url,management_url,cover=workout.cover) }}
-                    <div class="library-actions">
-                        {% if archived %}
-                            <p>
-                                Restore the archived Workout to update or
-                                republish this listing.
-                            </p>
-                            <a class="btn-primary" href="{{ management_url }}"
-                                >{{ icon("up",16) }}View archived Workout</a
-                            >
-                        {% else %}
-                            <a class="btn-primary" href="{{ management_url }}"
-                                >{{ icon("eye",16) }}{{ 'Review and republish'  if listing.withdrawn else 'Preview update' }}</a
-                            >
-                        {% endif %}
-                        {% if public_url %}
-                            <a class="btn-ghost" href="{{ public_url }}"
-                                >{{ icon("up",16) }}View public listing</a
-                            >
-                            <form
-                                method="post"
-                                action="/discover/workouts/{{ listing.id }}/withdraw"
-                            >
-                                <input
-                                    type="hidden"
-                                    name="revision"
-                                    value="{{ listing.revision }}"
-                                /><button class="btn-ghost">
-                                    {{ icon("close",16) }} Withdraw
-                                </button>
-                            </form>
-                        {% endif %}
-                    </div>
-                </article>
-            {% endfor %}
-        </div>
+        {{ published_plans(workouts,workout=true) }}
     {% else %}
         {{ empty_library("Workouts", "Published", library_term) }}
     {% endif %}
-    {% include "components/preview.html" %}
+    {{ preview_host() }}
 {% endblock %}

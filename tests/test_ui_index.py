@@ -151,7 +151,7 @@ def test_find_styles_by_rollout():
         ("dashboard.css", "details[open] > .reminder-toggle svg", "#439"),
         ("editors.css", ".order-picker::backdrop", "#432"),
         ("plans.css", ".workout-builder .draft-hero .tag", "#434"),
-        ("plans.css", ".publication-panel", "#431"),
+        ("base.css", ".publication-panel", "[publication-panel]"),
         ("progress.css", ".training-calendar", "#441"),
         ("sessions.css", ".history-search", "#440"),
         ("sessions.css", ".cardio-clock", "#445"),
@@ -302,7 +302,7 @@ def test_trace_collection_tile_and_wrappers():
         ("collection-tile", ("components/catalog_card.html", "personal")),
         (
             "published-tile",
-            ("programs/published", "workouts/published", "components/library_cards"),
+            ("components/publication", "components/library_cards"),
         ),
         ("saved-grid", ("programs/saved", "workouts/saved", "exercises/collection")),
         (
@@ -346,3 +346,55 @@ def test_trace_preview_owners():
         for caller in callers:
             assert caller in entry
     assert "| #430 |" not in index
+
+
+def test_trace_publication_owners():
+    index = generate()
+    for key, callers in (
+        (
+            "private-report",
+            ("programs/_preview", "workouts/_preview", "exercises/_preview"),
+        ),
+        ("withdraw-listing", ("components/publication", "exercises/_publication")),
+        ("published-plans", ("programs/published", "workouts/published")),
+        (
+            "public-author",
+            (
+                "programs/_publication",
+                "workouts/_publication",
+                "exercises/_publication",
+                "components/private_exercises",
+            ),
+        ),
+        (
+            "publication-actions",
+            (
+                "programs/_publication",
+                "workouts/_publication",
+                "exercises/_publication",
+            ),
+        ),
+        ("exercise-release", ("components/publication", "exercises/_publication")),
+        (
+            "variation-credit",
+            (
+                "programs/_preview",
+                "programs/_publication",
+                "workouts/_publication_info",
+            ),
+        ),
+        ("revision-changes", ("programs/_preview", "programs/_comparison")),
+        (
+            "publication-action-row",
+            (
+                "programs/restart",
+                "workouts/review",
+                "components/private_exercises",
+                "components/publication",
+            ),
+        ),
+    ):
+        entry = index.split("### " + key + "\n")[1].split("\n###")[0]
+        for caller in callers:
+            assert caller in entry
+    assert "| #431 |" not in index

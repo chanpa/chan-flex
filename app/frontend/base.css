@@ -404,11 +404,11 @@ main:focus { outline:none; }
     }
     .card-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     .publication-panel {
-        @apply min-w-0 wrap-anywhere rounded-2xl border p-4 sm:p-6;
-        border-color: var(--border);
-        background: var(--bg-surface);
+        @apply min-w-0 wrap-anywhere rounded-2xl border p-4 sm:p-6 space-y-5;
+        border-color: var(--line);
+        background: var(--card);
+        box-shadow: var(--panel-shadow);
     }
-    .publication-panel :is(.input-field, .select-field) { background: var(--bg); font-weight: 400; }
     .publication-panel [role="alert"] { @apply mt-2 text-sm font-semibold; color: var(--accent); }
     .publication-field { @apply flex flex-col gap-2 font-semibold min-w-0; }
     .revision-changes li {
@@ -422,7 +422,7 @@ main:focus { outline:none; }
         @apply flex flex-wrap items-center gap-3 pt-5 border-t;
         border-color: var(--border-subtle);
     }
-    .publication-actions > * { @apply text-center; }
+    .publication-actions > * { @apply text-center inline-flex items-center justify-center gap-2; min-height: 46px; }
     @media (width < 30rem) {
         .publication-actions > * { width: 100%; }
     }
@@ -940,3 +940,12 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
 
 .btn-ghost[data-pill] { @apply rounded-full; }
 .btn-ghost[data-wrap] { white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.btn-ghost[data-report] { @apply w-full sm:w-auto; }
+.display[data-size="publication"] { @apply text-3xl sm:text-5xl leading-tight; }
+.display[data-size="panel"] { font: 700 22px/1.2 Barlow,sans-serif; text-transform: none; }
+.display[data-size="releases"] { @apply text-2xl font-bold; }
+.panel[data-comparison] { @apply min-w-0 last:md:col-span-2; }
+.publication-panel[data-replacement] { @apply space-y-4; }
+.btn-ghost[data-replacement] { @apply inline-flex items-center justify-center gap-2; }
+.input-field[data-publication] { font-weight: 400; }
+.input-field[data-reason] { @apply block resize-y; }

@@ -1,0 +1,39 @@
+{% macro revision_review(update, stale) %}
+    {% if update %}
+        <h2 class="display" data-size="section">
+            Review revision {{ update.revision }} by {{ update.display_name }}
+        </h2>
+        {% if stale %}
+            <p
+                role="alert"
+                class="rounded-xl p-4 bg-[var(--gold-soft)] text-[var(--gold)]"
+            >
+                The comparison changed. Check it again before confirming.
+            </p>
+        {% endif %}
+        <div class="grid md:grid-cols-2 gap-4">
+            {% for title, lines in update.sections %}
+                <section
+                    class="panel"
+                    data-comparison
+                    aria-labelledby="change-{{ loop.index }}"
+                >
+                    <h3
+                        class="font-bold text-lg mb-2"
+                        id="change-{{ loop.index }}"
+                    >
+                        {{ title }}
+                    </h3>
+                    {% include "programs/_revision_changes.html" %}
+                </section>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p
+            role="alert"
+            class="rounded-xl p-4 bg-[var(--gold-soft)] text-[var(--gold)]"
+        >
+            The update is unavailable. You can still restart with your own plan.
+        </p>
+    {% endif %}
+{% endmacro %}

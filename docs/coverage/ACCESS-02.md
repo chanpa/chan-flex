@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Publication review (#431)
+
+At 390 and 1280 px in both themes, `test_publication_propagation` compares
+the original, edited and restored designs. A reader submits a confidential report for each kind of listing. The
+author cannot see the reason or the report form on any of the three pages.
+
 ### Previews and bookmarks (#430)
 
 `test_publish_workout_variation_on_phone` checks a second account gets 404
@@ -37,6 +43,14 @@ accessible name while saving.
 `test_local_sign_in_sign_out_navigation_and_theme` opens Settings and switches themes from the account menu at 1280 and 390 px. After logout at 390 px, Sign In reappears, the main navigation disappears and `/programs` returns HTTP 403 with a sign-in link to `/auth/login`. `test_exercise_bookmark_and_filtered_return` checks signed-out Exercise details return 403 at both widths.
 
 ## Other evidence and remaining checks
+
+### Publication review (#431)
+
+`test_publication_preview_is_snapshot_and_published_is_owner_only` checks
+the Published boundary and private account information.
+`test_exercise_bookmarks_and_reports` rejects a reader’s withdrawal and
+denies the author access to that reader’s Workout. `test_reports_have_no_author_or_ordinary_account_read_routes`
+checks that neither account can read private reports.
 
 ### Previews and bookmarks (#430)
 

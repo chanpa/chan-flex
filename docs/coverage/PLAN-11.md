@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Publication review (#431)
+
+At 390 and 1280 px in both themes, `test_publication_propagation` compares
+the original, edited and restored designs. A keyboard user opens the report on each direct listing and fetched preview.
+An empty submission focuses Reason. Each successful submission returns a
+receipt without the reason. `test_report_submission_confirmation_on_phone_and_desktop`
+checks retry after storage failure and preservation of the first reason.
+
 ### Previews and bookmarks (#430)
 
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop`
@@ -16,6 +24,13 @@ For #367, `test_community_revision_withdraw_and_republish_on_phone_and_desktop` 
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop` saves and follows, starts fresh, checks two Restore actions without horizontal overflow, restores the first copy and sees the current copy link after republication. `test_update_withdraw_and_republish_community_listing_on_phone_and_desktop` opens the author’s original instead of offering Follow. `test_report_submission_confirmation_on_phone_and_desktop` sees retry guidance without success after a rejected insert at 390px, returns to submit successfully and retries at 1280px with a different reason. One report retains the original reason.
 
 ## Other evidence and remaining checks
+
+### Publication review (#431)
+
+`test_community_report_submission_retry_and_stale` and
+`test_reports_and_copies_across_workout_revisions` verify independent
+revision reports. `test_exercise_bookmarks_and_reports` rejects an obsolete
+Exercise revision and the author’s own report.
 
 ### Previews and bookmarks (#430)
 

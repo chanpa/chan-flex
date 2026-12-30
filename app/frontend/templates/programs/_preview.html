@@ -2,10 +2,8 @@
     {% from "components/icon.html" import icon %}
     {% include "programs/_preview_summary.html" %}
     {% if listing.community and listing.community.source_catalog_listing_id %}
-        <p>
-            Variation based on {{ listing.snapshot.source_name }} by
-            {{ listing.community.source_author }}
-        </p>
+        {% from "components/publication.html" import variation_credit %}
+        {{ variation_credit(listing.snapshot.source_name,listing.community.source_author) }}
     {% endif %}
     {{ revision_notice() }}
     {% if retired %}
@@ -30,8 +28,8 @@
     {% endif %}
 
     {% if listing.community and not actions.is_author %}
-        {% from "components/publication.html" import report %}
-        {{ report("Program", "/discover/programs/" ~ listing.id ~ "/report" ~ query_suffix, listing.revision, reported) }}
+        {% from "components/publication.html" import private_report %}
+        {{ private_report("Program", "/discover/programs/" ~ listing.id ~ "/report" ~ query_suffix, listing.revision, reported) }}
     {% endif %}
 {% endmacro %}
 

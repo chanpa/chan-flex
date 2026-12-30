@@ -991,21 +991,27 @@ def test_collection_tile_inherits_only_retired_selectors_once():
         assert "override" in check().stderr
 
 
-def test_preview_cover_rejects_repeated_or_local_overrides():
-    register("preview-banner", "catalog.css:1", "page.html:1", "preview-banner")
-    replace(PAGE, "<p>Old</p>", '<div class="preview-banner">Title</div>')
-    rule = ".program-intro .preview-banner { align-content: end; }"
-    label = "#430 Preview summary and cover"
+@pytest.mark.parametrize(
+    "component, parent, label",
+    [
+        ("preview-banner", "program-intro", "#430 Preview summary and cover"),
+        ("preview-credit", "workout-intro", "#431 Tile and preview credit"),
+    ],
+)
+def test_preview_cover_rejects_repeated_or_local_overrides(component, parent, label):
+    register(component, "catalog.css:1", "page.html:1", component)
+    replace(PAGE, "<p>Old</p>", f'<div class="{component}">Title</div>')
+    rule = f".{parent} .{component} {{ align-content: end; }}"
     add_source("catalog.css", rule)
     replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
     git("add", ".")
     git("commit", "-qm", "existing preview")
-    replace(REGISTRY, label, "@preview-banner")
+    replace(REGISTRY, label, "@" + component)
     generate()
     assert check().returncode == 0
     git("add", ".")
     git("commit", "-qm", "registered preview")
-    for extra in (rule, ".page .preview-banner {color:red}"):
+    for extra in (rule, f".page .{component} {{color:red}}"):
         Path("app/frontend/catalog.css").write_text(rule + extra)
         assert "override" in check().stderr
 
