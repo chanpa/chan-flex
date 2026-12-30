@@ -213,3 +213,33 @@ function resetInputDialogs() {
   }, true);
 }
 resetInputDialogs();
+
+function setupCollectionLinks() {
+  document.addEventListener("DOMContentLoaded", () => {
+    const edit = document.querySelector('.collection-heading a[href="#edit-exercise"]');
+    edit?.addEventListener("click", () => {
+      document.getElementById("edit-exercise").open = true;
+    });
+
+    const back = document.querySelector("#report-back");
+    if (!back || !document.referrer || history.length <= 1) return;
+    const origin = new URL(document.referrer);
+    if (origin.origin !== location.origin || origin.pathname === location.pathname) return;
+    const label = {
+      progress: "Progress",
+      sessions: "Sessions",
+      programs: "Library",
+      workouts: "Library",
+      "": "Dashboard",
+    }[origin.pathname.split("/")[1]];
+    if (!label) return;
+    back.querySelector("span").textContent = "Back to " + label;
+    back.href = origin.href;
+    back.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  });
+}
+setupCollectionLinks();

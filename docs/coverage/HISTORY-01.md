@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Collection headings (#455)
+
+`test_collection_heading_keyboard` tabs to Progress with visible focus
+and presses Enter to reach /progress on phone and desktop at 150% text.
+`test_filter_session_history_and_return` checks the history return path.
+`test_session_history_shows_more_with_program_search` restores search,
+expanded rows and the selected attempt after Back to Sessions.
+
 `test_session_filters_and_later_record` checks the Programs, Independent, Cardio and Active filters against a mixed history. It checks that 1 hour, 11 minutes and 50 seconds appears as 1h 12m on the matching row.
 
 `test_session_history_shows_more_with_program_search` filters by Program name and Finished at 390 px. The first 16 rows include a month with 18 matches. Show more reports four remaining sessions, reveals all 20 matches and focuses the first new row. Back to Sessions restores the search, expanded results and focus on the last attempt. Changing the search resets the limit.

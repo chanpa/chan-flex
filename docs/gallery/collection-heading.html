@@ -1,0 +1,14 @@
+{% from "components/collections.html" import collection_heading %}
+{% if state == "Current" %}
+    {{ collection_heading("Library", "#", [("Current", none)], action="create") }}
+{% elif state == "Catalog" %}
+    {{ collection_heading("Discover", "#", [("Exercises", none)], action="new") }}
+{% elif state == "Detail" %}
+    {{ collection_heading("Library", "#", [("Programs", "#"), ("Spring", none)], "detail", "edit", "#", "Edit Program") }}
+{% elif state == "Preview" %}
+    {{ collection_heading("Library", "#", [("Saved Workouts", "#"), ("Morning", none)], "preview", "return", "#", "Back to Saved") }}
+{% elif state == "Progress" %}
+    {{ collection_heading("Progress", "#", [("Workouts", none)]) }}
+{% else %}
+    {{ collection_heading("Sessions", action="progress") }}
+{% endif %}

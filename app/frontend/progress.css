@@ -8,7 +8,6 @@
         column-gap: 6px;
     }
     .progress-head .progress-back { grid-area: back; justify-self: start; }
-    .progress-head .collection-heading { grid-area: heading; }
     .progress-head .progress-tabs { grid-area: tabs; }
     .progress-head [data-switch=range] { grid-area: period; align-self: end; margin-bottom: 16px; }
 }

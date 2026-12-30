@@ -192,7 +192,7 @@ def test_foundation_consumers_use_classes():
     typography = (
         index.split("### typography\n")[1].split("**Consumers**")[1].splitlines()[0]
     )
-    assert "components/collections.html#L83" in typography
+    assert "home/dashboard.html#L11" in typography
     assert "sessions/_cardio.html" not in typography
     assert "progress/_efforts.html" not in typography
     assert "active-session.js" not in typography

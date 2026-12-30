@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Collection headings (#455)
+
+At 390 and 1280 px in both themes, `test_collection_heading_propagation`
+compares the restored screenshot and position of every heading and checks
+the compact Workout return link inside loaded dialogs. Dashboard and card
+titles stay unchanged. `test_progress_header_matches_library_and_discover`
+checks title and tab alignment from 320 to 1934 px.
+`test_collection_heading_keyboard` checks visible focus with 150% text.
+
 ### Site shell and account controls (#428)
 
 `test_landing_and_shell_layout` checks light and dark at 390, 780, 781

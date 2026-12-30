@@ -125,14 +125,23 @@ def validate(base):
         if label.startswith("#"):
             legacy[path].append((label, lines))
     reassigned = dict(frozen_labels(previous, registry))
+    # A registered call can replace the middle of a range. Only the
+    # untouched suffix of that same range can follow the new owner.
+    continuation = {}
     owners = {}
     for path, first, label, lines in ranges(registry, files):
         if label.startswith("#"):
             frozen = reassigned.get(label, label)
+            if path in continuation:
+                end, old_label, suffix = continuation.pop(path)
+                # Require at least one retired line between the two pieces.
+                if first > end and old_label == frozen and len(suffix) > 1:
+                    legacy[path].insert(0, (old_label, suffix[1:]))
             while legacy[path]:
                 old_label, original_lines = legacy[path].pop(0)
                 remaining = iter(original_lines)
                 if old_label == frozen and all(line in remaining for line in lines):
+                    continuation[path] = (first + len(lines), frozen, list(remaining))
                     break
             else:
                 raise ValueError(

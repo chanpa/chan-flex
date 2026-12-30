@@ -2,6 +2,18 @@
 
 ## Current browser evidence
 
+### Collection headings (#455)
+
+In both themes at 390 and 1280 px, `test_collection_heading_propagation`
+checks Main and the current breadcrumb on all 38 routes in the
+[heading inventory](../ui-guide.md#collection-headings). Page titles are
+level one. On details only the subject has that level. Escape from all six
+Saved and Published preview dialogs returns focus to the card.
+`test_collection_heading_keyboard` uses Tab and Enter at 150% text to
+open Create, return with Escape and follow New, Edit and Progress actions.
+`test_detail_headers_match_their_collections` also checks an 80-character
+Workout suffix at 320, 390, 781 and 1280 px without horizontal overflow.
+
 ### Site shell and account controls (#428)
 
 `test_main_navigation_propagation` follows all five destinations in order

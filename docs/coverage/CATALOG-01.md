@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Collection headings (#455)
+
+`test_collection_heading_propagation` saves and publishes all three kinds
+of listing. Direct previews retain Library and the item title. Each fetched
+response and dialog carries the changed Library breadcrumb. The dialog
+omits the section label and Escape restores card focus.
+`test_library_layout_and_saved_search` checks the nested Exercise,
+filtered return, selected layout and removal of the Program bookmark.
+
 `test_discover_source_bookmark_and_position` bookmarks the last Official Program and Workout at 390 and 1280 px. It checks that the same card’s Bookmark button stays pressed after reload and is no longer pressed after removal.
 
 `test_author_removes_legacy_bookmark` removes an older bookmark on the author’s own Workout or Exercise from the card after Back and from the open preview at 390px. Neither path shows a retry alert. The card and preview lose both bookmark actions, including after Forward, and Saved omits the listing.

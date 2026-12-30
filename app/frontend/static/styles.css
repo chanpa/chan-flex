@@ -1015,11 +1015,6 @@
       padding-inline: calc(var(--spacing) * 0);
     }
   }
-  .sm\:px-4 {
-    @media (width >= 40rem) {
-      padding-inline: calc(var(--spacing) * 4);
-    }
-  }
   .sm\:px-6 {
     @media (width >= 40rem) {
       padding-inline: calc(var(--spacing) * 6);
@@ -1423,6 +1418,19 @@ main:focus {
     border-color: var(--text-muted);
     color: var(--text);
   }
+  .btn-ghost[data-return] {
+    flex-shrink: 0;
+    padding-inline: calc(var(--spacing) * 3);
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+    @media (width >= 40rem) {
+      padding-inline: calc(var(--spacing) * 4);
+    }
+    @media (width >= 40rem) {
+      font-size: var(--text-sm);
+      line-height: var(--tw-leading, var(--text-sm--line-height));
+    }
+  }
   .btn-ghost-accent {
     cursor: pointer;
     --tw-font-weight: var(--font-weight-bold);
@@ -1573,23 +1581,6 @@ main:focus {
 .chart-axis {
   fill: var(--text-faint);
   font-size: 11px;
-}
-.tab-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-.tab-heading .breadcrumbs {
-  margin-bottom: calc(var(--spacing) * 2);
-  @media (width >= 40rem) {
-    margin-bottom: calc(var(--spacing) * 6);
-  }
-}
-.tab-heading > :is(.btn-primary, details) {
-  margin-top: calc(var(--spacing) * -3);
-  @media (width >= 40rem) {
-    margin-top: calc(var(--spacing) * 0);
-  }
 }
 .progress-tabs {
   display: flex;
@@ -7388,9 +7379,6 @@ body > main:has(#program-draft) {
     grid-area: back;
     justify-self: start;
   }
-  .progress-head .collection-heading {
-    grid-area: heading;
-  }
   .progress-head .progress-tabs {
     grid-area: tabs;
   }
@@ -10459,28 +10447,36 @@ article.personal-movement {
 #catalog .library-empty {
   grid-column: 1 / -1;
 }
-.tab-heading.collection-heading {
+.collection-heading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 0 6px;
   margin-bottom: 12px;
+  justify-content: space-between;
 }
-.collection-heading .breadcrumbs {
+.collection-heading > nav {
   grid-column: 1 / -1;
   margin-bottom: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.collection-heading .progress-heading {
+.collection-heading > h1, .collection-heading > p {
   padding-block: 1px 4px;
   font-size: clamp(42px, 4.3vw, 64px);
   line-height: 1.15;
   letter-spacing: -.015em;
 }
-.collection-heading > :is(.btn-primary, details) {
+.collection-heading > [data-new], .collection-heading > details {
   margin: 0 0 4px;
 }
-.collection-heading > :is(.plan-link, .btn-ghost) {
+.collection-heading > a:not([data-new]) {
   align-self: center;
+}
+@media (width > 780px) {
+  .collection-heading[data-period] {
+    grid-area: heading;
+  }
 }
 .collection-heading .btn-primary, .library-empty :is(a,button), .library-actions :is(a,button) {
   display: inline-flex;
@@ -10489,7 +10485,7 @@ article.personal-movement {
   gap: 7px;
   white-space: nowrap;
 }
-.collection-heading .btn-primary {
+.collection-heading > [data-new], .collection-heading summary {
   min-height: 46px;
   padding: 0 17px;
   font-size: 15px;
@@ -10935,20 +10931,20 @@ article.personal-movement {
   }
 }
 @media (width <= 780px) {
-  .collection-heading .progress-heading {
+  .collection-heading > h1, .collection-heading > p {
     padding-block: 5px 11px;
     line-height: 1.14;
   }
-  .collection-heading > :is(.btn-primary, details) {
+  .collection-heading > [data-new], .collection-heading > details {
     margin-bottom: 13px;
   }
-  .tab-heading.collection-heading {
+  .collection-heading {
     margin-bottom: 5px;
   }
-  .collection-heading .breadcrumbs {
+  .collection-heading > nav {
     margin-bottom: 8px;
   }
-  .collection-heading .btn-primary {
+  .collection-heading > [data-new], .collection-heading summary {
     min-height: 42px;
     font-size: 14px;
     padding-inline: 12px;
@@ -11014,7 +11010,7 @@ article.personal-movement {
   }
 }
 @media (width < 640px) {
-  .library-heading .breadcrumbs {
+  .collection-heading[data-library] > nav {
     text-transform: none;
     letter-spacing: normal;
     gap: 5px;
@@ -11023,7 +11019,7 @@ article.personal-movement {
   }
 }
 @media (width <= 590px) {
-  .collection-heading .progress-heading {
+  .collection-heading > h1, .collection-heading > p {
     font-size: clamp(29px, 9.85vw, 38px);
     min-height: 59px;
     display: flex;
@@ -11056,14 +11052,14 @@ article.personal-movement {
   }
 }
 @media (width <= 365px) {
-  .library-heading .breadcrumbs {
+  .collection-heading[data-library] > nav {
     gap: 3px;
     font-size: 13px;
   }
   .collection-heading + .progress-tabs .progress-tab {
     font-size: 14px;
   }
-  .collection-heading .btn-primary {
+  .collection-heading > [data-new], .collection-heading summary {
     padding-inline: 8px;
     font-size: 13px;
   }

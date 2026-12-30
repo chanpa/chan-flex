@@ -28,22 +28,26 @@ article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24p
 #catalog .library-empty { grid-column: 1 / -1; }
 
 /* Shared Library, Discover, Progress and Sessions headings and navigation. */
-.tab-heading.collection-heading {
+.collection-heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
     gap: 0 6px;
     margin-bottom: 12px;
+    justify-content: space-between;
 }
-.collection-heading .breadcrumbs { grid-column: 1 / -1; margin-bottom: 10px; }
-.collection-heading .progress-heading {
+.collection-heading > nav { grid-column: 1 / -1; margin-bottom: 10px; min-width: 0; overflow-wrap: anywhere; }
+.collection-heading > h1, .collection-heading > p {
     padding-block: 1px 4px;
     font-size: clamp(42px, 4.3vw, 64px);
     line-height: 1.15;
     letter-spacing: -.015em;
 }
-.collection-heading > :is(.btn-primary, details) { margin: 0 0 4px; }
-.collection-heading > :is(.plan-link, .btn-ghost) { align-self: center; }
+.collection-heading > [data-new], .collection-heading > details { margin: 0 0 4px; }
+.collection-heading > a:not([data-new]) { align-self: center; }
+@media (width > 780px) {
+    .collection-heading[data-period] { grid-area: heading; }
+}
 .collection-heading .btn-primary, .library-empty :is(a,button), .library-actions :is(a,button) {
     display: inline-flex;
     align-items: center;
@@ -51,7 +55,7 @@ article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24p
     gap: 7px;
     white-space: nowrap;
 }
-.collection-heading .btn-primary { min-height: 46px; padding: 0 17px; font-size: 15px; }
+.collection-heading > [data-new], .collection-heading summary { min-height: 46px; padding: 0 17px; font-size: 15px; }
 .collection-heading + .progress-tabs {
     gap: 30px;
     margin-bottom: 0;
@@ -355,11 +359,11 @@ article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24p
     #catalog, .library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (width <= 780px) {
-    .collection-heading .progress-heading { padding-block: 5px 11px; line-height: 1.14; }
-    .collection-heading > :is(.btn-primary, details) { margin-bottom: 13px; }
-    .tab-heading.collection-heading { margin-bottom: 5px; }
-    .collection-heading .breadcrumbs { margin-bottom: 8px; }
-    .collection-heading .btn-primary { min-height: 42px; font-size: 14px; padding-inline: 12px; }
+    .collection-heading > h1, .collection-heading > p { padding-block: 5px 11px; line-height: 1.14; }
+    .collection-heading > [data-new], .collection-heading > details { margin-bottom: 13px; }
+    .collection-heading { margin-bottom: 5px; }
+    .collection-heading > nav { margin-bottom: 8px; }
+    .collection-heading > [data-new], .collection-heading summary { min-height: 42px; font-size: 14px; padding-inline: 12px; }
     .collection-heading + .progress-tabs { gap: 22px; }
     .collection-heading + .progress-tabs .progress-tab { font-size: 16px; min-height: 42px; padding: 8px 0 13px; }
     .library-views { margin-top: 17px; }
@@ -379,10 +383,10 @@ article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24p
     .catalog-save, .library-grid .preview-bookmark { top: 11px; right: 11px; }
 }
 @media (width < 640px) {
-    .library-heading .breadcrumbs { text-transform: none; letter-spacing: normal; gap: 5px; font-size: 14px; line-height: 24px; }
+    .collection-heading[data-library] > nav { text-transform: none; letter-spacing: normal; gap: 5px; font-size: 14px; line-height: 24px; }
 }
 @media (width <= 590px) {
-    .collection-heading .progress-heading { font-size: clamp(29px, 9.85vw, 38px); min-height: 59px; display: flex; align-items: center; }
+    .collection-heading > h1, .collection-heading > p { font-size: clamp(29px, 9.85vw, 38px); min-height: 59px; display: flex; align-items: center; }
     .collection-heading + .progress-tabs { gap: 12px; justify-content: space-between; }
     .collection-heading + .progress-tabs .progress-tab { font-size: 15px; }
     .library-views { width: 100%; gap: 0; }
@@ -392,9 +396,9 @@ article.personal-movement { background:var(--card); padding:clamp(10px,2.5vw,24p
     .tile-copy h2 { font-size: 24px; }
 }
 @media (width <= 365px) {
-    .library-heading .breadcrumbs { gap: 3px; font-size: 13px; }
+    .collection-heading[data-library] > nav { gap: 3px; font-size: 13px; }
     .collection-heading + .progress-tabs .progress-tab { font-size: 14px; }
-    .collection-heading .btn-primary { padding-inline: 8px; font-size: 13px; }
+    .collection-heading > [data-new], .collection-heading summary { padding-inline: 8px; font-size: 13px; }
     .library-view { padding-inline: 6px; }
     .catalog-scopes button { padding-inline: 14px; }
 }

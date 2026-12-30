@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Collection headings (#455)
+
+At 390 and 1280 px in both themes `test_collection_heading_propagation`
+checks one primary Progress title and current breadcrumb across Overview,
+Programs, Workouts and Exercises. On each tab 4W then 6M returns two
+partials without a collection heading. The URL follows each response and
+the outer heading image stays identical after each swap.
+`test_progress_header_matches_library_and_discover` checks the period
+controls remain in view at six widths.
+
 `test_progress_record_dialog` keeps the record star beside each recent record, hides it inside the full list at 390 px and shows it at 1280 px. Escape returns focus to the record count.
 
 At 320 and 781 px, `test_frequency_chart_fits_sixteen_weeks` checks each bar’s center targets that same week, opens the last one and verifies the clipped end date and 682 kg session.

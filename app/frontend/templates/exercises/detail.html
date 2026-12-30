@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "components/choice_sheet.html" import confirm_action %}
-{% from "components/collections.html" import detail_heading %}
 {% from "components/icon.html" import icon %}
 {% block title %}{{ exercise.name }} — ChanFlex{% endblock %}
 
@@ -8,16 +7,18 @@
     {% from "exercises/_navigation.html" import query_suffix, breadcrumb with context %}
     {% set cardio = exercise.exercise_type.value == "cardio" %}
     {% if active_page == "library" %}
-        {% call detail_heading("Library", breadcrumb(exercise.name), preview=exercise.is_shared) %}
-            {% if not exercise.is_shared %}
-                <a
-                    href="#edit-exercise"
-                    class="plan-link"
-                    onclick="document.getElementById('edit-exercise').open = true"
-                    >{{ icon("pen",16) }} Edit Exercise</a
-                >
-            {% endif %}
-        {% endcall %}
+        {% from "components/collections.html" import collection_heading %}
+        {% from "exercises/_navigation.html" import collection_suffix with context %}
+        {% if from_published %}
+            {% set item = ("Published Exercises", "/exercises/published" ~ library_return(exercise.id)) %}
+        {% elif exercise.is_shared %}
+            {% set item = ("Saved Exercises", "/exercises/saved" ~ library_return(exercise.id)) %}
+        {% else %}
+            {% set collection = "/exercises/archived" if exercise.is_archived else "/exercises" %}
+            {% set anchor = "#item-" ~ exercise.id if library_term else "" %}
+            {% set item = ("Exercises", collection ~ collection_suffix ~ anchor) %}
+        {% endif %}
+        {{ collection_heading("Library", "/programs", [item, (exercise.name, none)], "preview" if exercise.is_shared else "detail", action=none if exercise.is_shared else "edit", href="#edit-exercise", label="Edit Exercise") }}
     {% endif %}
     <article
         data-preview

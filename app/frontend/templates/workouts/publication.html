@@ -2,23 +2,14 @@
 {% block title %}{{ snapshot.workouts[0].name }} — ChanFlex{% endblock %}
 {% block content %}
     {% from "components/icon.html" import icon %}
-    {% from "components/collections.html" import detail_heading, library_breadcrumb %}
     {% from "components/catalog_card.html" import catalog_cover, workout_summary %}
     {% set back = "/workouts/published" ~ library_return(listing.id) if from_published else "/workouts/saved" ~ library_return(listing.id) if filters.from_saved else "/discover/workouts" ~ suffix %}
     {% set path = "/discover/workouts/" ~ listing.id %}
     {% set own_listing = listing.author_id == current_user.id %}
-    {% set back_link %}
-        <a
-            class="btn-ghost shrink-0 text-xs sm:text-sm px-3 sm:px-4"
-            href="{{ back }}"
-            >{{ 'Back to Published' if from_published else 'Back to Saved' if filters.from_saved else 'Back to results' }}</a
-        >
-    {% endset %}
     {% if active_page == "library" %}
-        {% set trail = library_breadcrumb("Published Workouts" if from_published else "Saved Workouts", back, workout.name) %}
-        {% call detail_heading("Library", trail, preview=true) %}
-            {{ back_link }}
-        {% endcall %}
+        {% from "components/collections.html" import collection_heading %}
+        {% set view = "Published" if from_published else "Saved" %}
+        {{ collection_heading("Library", "/programs", [(view ~ " Workouts", back), (workout.name, none)], "preview", action="return", href=back, label="Back to " ~ view) }}
     {% endif %}
     <div
         data-preview
@@ -45,7 +36,8 @@
                             >{{ workout.name }}</span
                         >
                     </nav>
-                    {{ back_link }}
+                    {% from "components/forms.html" import action %}
+                    {{ action("Back to results", "preview", back) }}
                 </div>
             {% endif %}
             {% set source = "Community" if listing.author_id else "Official" %}

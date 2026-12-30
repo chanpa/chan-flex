@@ -188,6 +188,10 @@ main:focus { outline:none; }
         border-color: var(--text-muted);
         color: var(--text);
     }
+    /* Preview navigation moves into a wrapping dialog row. */
+    .btn-ghost[data-return] {
+        @apply shrink-0 text-xs sm:text-sm px-3 sm:px-4;
+    }
     .btn-ghost-accent {
         @apply font-bold uppercase cursor-pointer transition-all duration-150;
         font-family: 'Barlow', Arial, sans-serif;
@@ -282,10 +286,6 @@ main:focus { outline:none; }
     .progress-link { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
     .progress-link:hover { color: var(--accent-hover); }
     .chart-axis { fill: var(--text-faint); font-size: 11px; }
-    /* Tab padding and the space above the letters supply the last 1rem of the gap. */
-    .tab-heading { @apply flex items-start justify-between; }
-    .tab-heading .breadcrumbs { @apply mb-2 sm:mb-6; }
-    .tab-heading > :is(.btn-primary, details) { @apply -mt-3 sm:mt-0; }
     .progress-tabs { display: flex; gap: .5rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 1rem; overflow-x: auto; }
     .progress-tab { color: var(--text-muted); padding: .65rem .9rem; border-bottom: 2px solid transparent; white-space: nowrap; }
     .progress-tab:hover, .progress-tab.is-active { color: var(--accent); border-color: var(--accent); }

@@ -1,7 +1,12 @@
 {% macro action(label, mode="button", href=none, symbol=none, disabled=false, busy=false) %}
     {% from "components/icon.html" import icon %}
     {% if href %}
-        <a href="{{ href }}" class="btn-ghost">{{ label }}</a>
+        <a
+            href="{{ href }}"
+            class="btn-ghost"
+            {% if mode == "preview" %}data-return{% endif %}
+            >{{ label }}</a
+        >
     {% else %}
         <button
             type="{{ 'submit' if mode in ('submit', 'cancel', 'destructive') else 'button' }}"

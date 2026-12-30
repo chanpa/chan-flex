@@ -60,7 +60,7 @@ async def test_workout_archive_keeps_finished_session_readable(
 def breadcrumb(page):
     assert page.status_code == 200
     nav = page.text.split('aria-label="Breadcrumb"', 1)[1].split("</nav>", 1)[0]
-    return " ".join(nav.split(">", 1)[1].split())
+    return " ".join(nav.split(">", 1)[1].split()).replace(" >", ">")
 
 
 @pytest.mark.parametrize("view", ["mine", "archived"])
@@ -75,13 +75,13 @@ async def test_program_detail_breadcrumb(client, workout_with_exercise, view):
         f'<a href="/programs/{view}">Programs</a> / '
     )
     assert breadcrumb(await client.get(path)) == (
-        f'{collection}<span class="breadcrumb-active">{program.name}</span>'
+        f'{collection}<span class="breadcrumb-active" aria-current="page">{program.name}</span>'
     )
     workout = workout_with_exercise["workout"]
     detail = await client.get(f"{path}/workouts/{workout.id}")
     assert breadcrumb(detail) == (
         f'{collection}<a href="{path}">{program.name}</a> / '
-        f'<span class="breadcrumb-active">{workout.name}</span>'
+        f'<span class="breadcrumb-active" aria-current="page">{workout.name}</span>'
     )
 
 
@@ -91,7 +91,7 @@ async def test_library_workout_breadcrumb(client):
     path = created.headers["location"]
     assert breadcrumb(await client.get(path)) == (
         '/ <a href="/programs">Library</a> / <a href="/workouts">Workouts</a> / '
-        '<span class="breadcrumb-active">Balance</span>'
+        '<span class="breadcrumb-active" aria-current="page">Balance</span>'
     )
 
 
