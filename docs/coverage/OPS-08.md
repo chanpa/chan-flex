@@ -782,6 +782,10 @@ the error page and start conflict to their handlers.
 stylesheets and 13 application scripts. `test_migration_totals_and_duplicates`
 checked the area counts and paired editor empty states.
 `test_reproduce_component_index` matched both runs to [the index](../ui.md).
-Five registrations and 800 numbered ranges remained on this initial revision.
+`test_find_styles_by_rollout` matched selectors to destinations for search,
+previews, filters, reminders, editors, publication, Progress and Session states.
+`test_find_primary_action` also located Create and Exercise Progress disclosure
+summaries and the hidden marker rule.
+Five registrations and 919 numbered ranges remain in the initial inventory.
 No production use moved. Semantic duplication and boundary accuracy need human
 review. This work does not enforce migration policy or ship a gallery.

@@ -5,7 +5,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [library-empty](#library-empty) · Explain an empty state and offer Discover or Clear search
 - [main-navigation](#main-navigation) · Move between Dashboard, Library, Progress, Sessions and Discover
 - [picker-row](#picker-row) · Choose an ordered result in a search-and-select picker · dynamic result row
-- [primary-action](#primary-action) · Emphasize the primary action · submit, save or follow a link
+- [primary-action](#primary-action) · Emphasize the primary action · submit, save, follow a link or open a disclosure
 - [rest-preview](#rest-preview) · Preview the Return date after a Regular Workout · rest days
 
 ## One-line input dialog · Ask for one value · simple single-line scalar entry
@@ -73,12 +73,12 @@ Choose an ordered result in a search-and-select picker · dynamic result row
 
 ### primary-action
 
-Emphasize the primary action · submit, save or follow a link
+Emphasize the primary action · submit, save, follow a link or open a disclosure
 
 - Shared CSS · .btn-primary · current · [base.css:153](../app/frontend/base.css#L153)
-- **Inputs** Native button or anchor, visible label, optional SVG
-- **Variants** Button or link
-- **States** Rest, focus, hover, pressed, disabled button, reduced motion
+- **Inputs** Native button, anchor or summary, visible label, optional SVG
+- **Variants** Button, link or disclosure summary in [Create](../app/frontend/templates/components/create.html#L5) and [Exercise Progress](../app/frontend/templates/progress/_exercise.html#L228) with [hidden marker](../app/frontend/base.css#L939-L940)
+- **States** Rest, focus, hover, pressed, open or closed disclosure, disabled button, reduced motion
 - **Constraints** Use native disabled on buttons only. Keep the label visible.
 - **Alternatives** Secondary action .btn-ghost or .btn-ghost-accent (#425)
 - **Example** [home/landing.html:16](../app/frontend/templates/home/landing.html#L16)
@@ -116,30 +116,30 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 
 | Issue | Gaps | Area |
 | --- | ---: | --- |
-| #424 | 16 | Foundations, typography, theme, motion, icons and layout |
-| #425 | 11 | Actions, native fields, validation and feedback |
-| #426 | 9 | Draft empty state and shared editor controls |
+| #424 | 21 | Foundations, typography, theme, motion, icons and layout |
+| #425 | 12 | Actions, native fields, validation and feedback |
+| #426 | 17 | Draft empty state and shared editor controls |
 | #427 | 2 | One-line input dialog |
-| #428 | 43 | Shell, sign-in, account, Settings and error recovery |
-| #429 | 77 | Library and Discover collections |
-| #430 | 43 | Previews, bookmarks and return navigation |
-| #431 | 37 | Publication, attribution, revision and reporting |
-| #432 | 32 | Ordered pickers, template previews and result rows |
-| #433 | 24 | Private Exercise editor |
-| #434 | 24 | Workout editor and recovery |
-| #435 | 20 | Program editor and nested placements |
-| #436 | 52 | Program details, preferences and Runs |
-| #437 | 68 | Workout details, Exercise search and next targets |
-| #438 | 42 | Dashboard, Current and Resume |
-| #439 | 39 | Schedules, reminders and paired Workouts |
-| #440 | 29 | Session history and Finished Session reports |
-| #441 | 39 | Progress filters, partial responses and calendar |
-| #442 | 68 | Progress charts, records, tables and detail |
-| #443 | 48 | Active Session start, order and switching |
-| #444 | 39 | Session Set entry, correction, notes and retry |
-| #445 | 24 | Hold and Cardio timers and results |
-| #446 | 14 | Finish, review and discard |
-| **Total** | **800** | 5 registrations |
+| #428 | 47 | Shell, sign-in, account, Settings and error recovery |
+| #429 | 83 | Library and Discover collections |
+| #430 | 49 | Previews, bookmarks and return navigation |
+| #431 | 39 | Publication, attribution, revision and reporting |
+| #432 | 36 | Ordered pickers, template previews and result rows |
+| #433 | 29 | Private Exercise editor |
+| #434 | 22 | Workout editor and recovery |
+| #435 | 21 | Program editor and nested placements |
+| #436 | 61 | Program details, preferences and Runs |
+| #437 | 76 | Workout details, Exercise search and next targets |
+| #438 | 47 | Dashboard, Current and Resume |
+| #439 | 54 | Schedules, reminders and paired Workouts |
+| #440 | 31 | Session history and Finished Session reports |
+| #441 | 47 | Progress filters, partial responses and calendar |
+| #442 | 80 | Progress charts, records, tables and detail |
+| #443 | 57 | Active Session start, order and switching |
+| #444 | 46 | Session Set entry, correction, notes and retry |
+| #445 | 25 | Hold and Cardio timers and results |
+| #446 | 17 | Finish, review and discard |
+| **Total** | **919** | 5 registrations |
 
 137 templates · 14 stylesheets · 13 scripts. Inline script and SVG stay in template ranges. Tailwind builds static/styles.css from input_styles.css and frontend utilities. Vendor HTMX and Sortable are covered at their Progress and Exercise order integrations. Fonts, covers, gym and recovery photos, favicon and anatomy assets belong to their consuming rules or templates.
 
@@ -157,45 +157,81 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 - [153-162](../app/frontend/base.css#L153-L162) [primary-action](#primary-action)
 - [163-174](../app/frontend/base.css#L163-L174) #424 Reduced motion and hover SVG movement
 - [175-203](../app/frontend/base.css#L175-L203) #425 Ghost and accent actions
-- [204-264](../app/frontend/base.css#L204-L264) #424 Panels, anatomy maps and legends
-- [265-284](../app/frontend/base.css#L265-L284) #442 Progress table and chart
-- [285-296](../app/frontend/base.css#L285-L296) #429 Breadcrumbs, tabs and responsive headings
-- [297-328](../app/frontend/base.css#L297-L328) #428 Settings disclosures
-- [329-362](../app/frontend/base.css#L329-L362) #437 Workout settings fields
-- [363-391](../app/frontend/base.css#L363-L391) #441 Activity levels and chart focus
-- [392-405](../app/frontend/base.css#L392-L405) #425 Shared button layout
-- [406-433](../app/frontend/base.css#L406-L433) #431 Publication fields and actions
-- [434-451](../app/frontend/base.css#L434-L451) #437 Workout action layout
-- [452-473](../app/frontend/base.css#L452-L473) #436 Run status and badges
-- [474-493](../app/frontend/base.css#L474-L493) #428 Header responsive controls
+- [204-205](../app/frontend/base.css#L204-L205) #424 Top container
+- [206-219](../app/frontend/base.css#L206-L219) #428 Breadcrumb navigation
+- [220-248](../app/frontend/base.css#L220-L248) #424 Anatomy maps and legends
+- [249-261](../app/frontend/base.css#L249-L261) #437 Workout choice divider
+- [262-271](../app/frontend/base.css#L262-L271) #437 Exercise search wrapper and result dropdown
+- [272-277](../app/frontend/base.css#L272-L277) #442 Progress direction
+- [278-278](../app/frontend/base.css#L278-L278) #425 Field label
+- [279-284](../app/frontend/base.css#L279-L284) #442 Progress table, links and chart axis
+- [285-288](../app/frontend/base.css#L285-L288) #429 Collection heading and breadcrumbs
+- [289-291](../app/frontend/base.css#L289-L291) #441 Progress tabs shared with Library #429
+- [292-295](../app/frontend/base.css#L292-L295) #429 Responsive Library tabs
+- [296-297](../app/frontend/base.css#L296-L297) #442 Progress statistics
+- [298-322](../app/frontend/base.css#L298-L322) #428 Settings disclosures
+- [323-328](../app/frontend/base.css#L323-L328) #430 Workout summary badge for publication and template previews
+- [329-347](../app/frontend/base.css#L329-L347) #437 Workout settings disclosure
+- [348-362](../app/frontend/base.css#L348-L362) #437 Workout fields shared with reminders #439
+- [363-376](../app/frontend/base.css#L363-L376) #439 Reminder weekday selection
+- [377-379](../app/frontend/base.css#L377-L379) #442 Exercise chart and frequency bar focus
+- [380-391](../app/frontend/base.css#L380-L391) #441 Calendar activity levels and legend
+- [392-401](../app/frontend/base.css#L392-L401) #425 Shared button layout and field corners
+- [402-405](../app/frontend/base.css#L402-L405) #424 Panel corners and card stack
+- [406-432](../app/frontend/base.css#L406-L432) #431 Publication fields and actions
+- [433-437](../app/frontend/base.css#L433-L437) #437 Workout action layout
+- [438-444](../app/frontend/base.css#L438-L444) #438 Current Program grid
+- [445-445](../app/frontend/base.css#L445-L445) #436 Run status
+- [446-454](../app/frontend/base.css#L446-L454) #438 Dashboard Program header and Run status layout
+- [455-471](../app/frontend/base.css#L455-L471) #436 Ready and paused Run badges
+- [472-472](../app/frontend/base.css#L472-L472) #438 Dashboard header corners
+- [473-473](../app/frontend/base.css#L473-L473) #424 Surface corners
+- [474-488](../app/frontend/base.css#L474-L488) #428 Landing benefit summaries
+- [489-493](../app/frontend/base.css#L489-L493) #428 Header responsive controls
 - [494-510](../app/frontend/base.css#L494-L510) #424 Barlow and Anton fonts
 - [511-579](../app/frontend/base.css#L511-L579) #428 Landing hero and primary override
 - [580-626](../app/frontend/base.css#L580-L626) #428 Site frame, brand and navigation
 - [627-666](../app/frontend/base.css#L627-L666) #428 Mobile dock and labels
 - [667-711](../app/frontend/base.css#L667-L711) #428 Account trigger and avatar
-- [712-801](../app/frontend/base.css#L712-L801) #428 Menu popover, links and theme
-- [802-834](../app/frontend/base.css#L802-L834) #424 Panels, focus and reduced motion
-- [835-938](../app/frontend/base.css#L835-L938) #428 Account sheet, preferences and status
-- [939-940](../app/frontend/base.css#L939-L940) #425 Summary button marker
+- [712-757](../app/frontend/base.css#L712-L757) #428 Menu popover and links
+- [758-777](../app/frontend/base.css#L758-L777) #425 Checkbox selection and hover
+- [778-797](../app/frontend/base.css#L778-L797) #428 Theme switch and avatar
+- [798-809](../app/frontend/base.css#L798-L809) #428 Responsive account trigger and navigation
+- [810-834](../app/frontend/base.css#L810-L834) #424 Panels, focus and reduced motion
+- [835-934](../app/frontend/base.css#L835-L934) #428 Account sheet, preferences and status
+- [935-936](../app/frontend/base.css#L935-L936) #424 Shared icon alignment
+- [937-938](../app/frontend/base.css#L937-L938) #424 Training background and panel gradient
+- [939-940](../app/frontend/base.css#L939-L940) [primary-action](#primary-action)
 
 ### `catalog.css`
 
-- [1-25](../app/frontend/catalog.css#L1-L25) #437 Personal Exercise sheet
-- [26-71](../app/frontend/catalog.css#L26-L71) #429 Collection layout and headings
-- [72-111](../app/frontend/catalog.css#L72-L111) #429 Segmented views
-- [112-175](../app/frontend/catalog.css#L112-L175) #429 Search toolbar and filters
-- [176-214](../app/frontend/catalog.css#L176-L214) #429 Catalog grid
-- [215-254](../app/frontend/catalog.css#L215-L254) #429 Tile overlay and hover
-- [255-299](../app/frontend/catalog.css#L255-L299) #429 Exercise artwork
-- [300-345](../app/frontend/catalog.css#L300-L345) #429 Tile title, credit and actions
-- [346-404](../app/frontend/catalog.css#L346-L404) #429 Empty state and responsive cards
-- [405-433](../app/frontend/catalog.css#L405-L433) #429 List variant
-- [434-485](../app/frontend/catalog.css#L434-L485) #430 Modal lock, backdrop and preview header
-- [486-537](../app/frontend/catalog.css#L486-L537) #430 Sticky preview actions and start
-- [538-597](../app/frontend/catalog.css#L538-L597) #429 Filter fields and selection disclosures
-- [598-639](../app/frontend/catalog.css#L598-L639) #430 Preview summary and cover
+- [1-11](../app/frontend/catalog.css#L1-L11) #430 Exercise preview sheet and anatomy
+- [12-23](../app/frontend/catalog.css#L12-L23) #437 Personal Exercise sheet and actions
+- [24-25](../app/frontend/catalog.css#L24-L25) #430 Exercise preview actions
+- [26-74](../app/frontend/catalog.css#L26-L74) #429 Collection layout and headings
+- [75-106](../app/frontend/catalog.css#L75-L106) #429 Segmented views
+- [107-176](../app/frontend/catalog.css#L107-L176) #429 Search toolbar and filters
+- [177-212](../app/frontend/catalog.css#L177-L212) #429 Layout switch and catalog grid
+- [213-249](../app/frontend/catalog.css#L213-L249) #429 Tile overlay, hover and link
+- [250-274](../app/frontend/catalog.css#L250-L274) #429 Exercise artwork
+- [275-291](../app/frontend/catalog.css#L275-L291) #429 Tile title and copy
+- [292-309](../app/frontend/catalog.css#L292-L309) #431 Tile and preview credit
+- [310-321](../app/frontend/catalog.css#L310-L321) #429 Tile launch and motion
+- [322-339](../app/frontend/catalog.css#L322-L339) #430 Bookmark states on tiles and previews
+- [340-341](../app/frontend/catalog.css#L340-L341) #429 Library actions
+- [342-352](../app/frontend/catalog.css#L342-L352) #429 Library empty state
+- [353-401](../app/frontend/catalog.css#L353-L401) #429 Pagination and responsive cards including bookmark #430
+- [402-432](../app/frontend/catalog.css#L402-L432) #429 List variant including bookmark #430
+- [433-488](../app/frontend/catalog.css#L433-L488) #430 Modal lock, backdrop and preview header shared with filters #429
+- [489-498](../app/frontend/catalog.css#L489-L498) #430 Preview body and filter fields #429
+- [499-538](../app/frontend/catalog.css#L499-L538) #430 Sticky preview actions and start
+- [539-595](../app/frontend/catalog.css#L539-L595) #429 Filter fields and selection disclosures
+- [596-639](../app/frontend/catalog.css#L596-L639) #430 Preview summary and cover
 - [640-704](../app/frontend/catalog.css#L640-L704) #430 Progression, sequence and muscles
-- [705-783](../app/frontend/catalog.css#L705-L783) #430 Positions, guidance and responsive preview
+- [705-742](../app/frontend/catalog.css#L705-L742) #430 Positions, guidance and responsive preview
+- [743-743](../app/frontend/catalog.css#L743-L743) #429 Mobile filter spacing
+- [744-781](../app/frontend/catalog.css#L744-L781) #430 Responsive preview links, actions and positions
+- [782-783](../app/frontend/catalog.css#L782-L783) #429 Mobile filter grid
 
 ### `create.css`
 
@@ -210,30 +246,47 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 - [81-126](../app/frontend/dashboard.css#L81-L126) #438 Training cover and card
 - [127-167](../app/frontend/dashboard.css#L127-L167) #438 Responsive grid
 - [168-202](../app/frontend/dashboard.css#L168-L202) #438 Training status and hover
-- [203-227](../app/frontend/dashboard.css#L203-L227) #438 Week and reminder rows
-- [228-265](../app/frontend/dashboard.css#L228-L265) #438 Progress and recommendation details
-- [266-292](../app/frontend/dashboard.css#L266-L292) #438 Links and streaks
+- [203-205](../app/frontend/dashboard.css#L203-L205) #438 Training week links
+- [206-208](../app/frontend/dashboard.css#L206-L208) #439 Schedule dialog and backdrop
+- [209-225](../app/frontend/dashboard.css#L209-L225) #439 Reminder row, start and options
+- [226-232](../app/frontend/dashboard.css#L226-L232) #439 Paired Workout visit banner
+- [233-236](../app/frontend/dashboard.css#L233-L236) #439 Reminder start shared with training card #438
+- [237-265](../app/frontend/dashboard.css#L237-L265) #438 Progress and recommendation details
+- [266-276](../app/frontend/dashboard.css#L266-L276) #438 Links and streaks
+- [277-277](../app/frontend/dashboard.css#L277-L277) #439 Reminder start and history star #440 icons
+- [278-290](../app/frontend/dashboard.css#L278-L290) #438 Recent history and responsive training layout
+- [291-292](../app/frontend/dashboard.css#L291-L292) #439 Supplementary tag and first reminder
 - [293-328](../app/frontend/dashboard.css#L293-L328) #438 Mobile cover and feature controls
 - [329-360](../app/frontend/dashboard.css#L329-L360) #438 Rotation and rest advice
-- [361-399](../app/frontend/dashboard.css#L361-L399) #438 Compact dashboard layout
+- [361-367](../app/frontend/dashboard.css#L361-L367) #438 Compact dashboard header
+- [368-369](../app/frontend/dashboard.css#L368-L369) #439 Compact Supplementary tag and pair Workouts action
+- [370-386](../app/frontend/dashboard.css#L370-L386) #438 Responsive training card and rest advice
+- [387-399](../app/frontend/dashboard.css#L387-L399) #439 Reminder disclosure marker, open rotation, hover and keyboard focus
 
 ### `editors.css`
 
 - [1-48](../app/frontend/editors.css#L1-L48) #433 Exercise builder and live preview
 - [49-89](../app/frontend/editors.css#L49-L89) #433 Fields, type choices and equipment
 - [90-125](../app/frontend/editors.css#L90-L125) #433 Responsive Exercise actions
-- [126-146](../app/frontend/editors.css#L126-L146) #432 Private editor and picker sources
-- [147-172](../app/frontend/editors.css#L147-L172) #432 Ordered result states and art
-- [173-194](../app/frontend/editors.css#L173-L194) #434 Workout header and covers
-- [195-214](../app/frontend/editors.css#L195-L214) #426 Empty draft and action footer
-- [215-244](../app/frontend/editors.css#L215-L244) #426 Mobile action clearance
-- [245-279](../app/frontend/editors.css#L245-L279) #434 Workout fields and role
+- [126-131](../app/frontend/editors.css#L126-L131) #433 Embedded private Exercise editor
+- [132-146](../app/frontend/editors.css#L132-L146) #432 Ordered picker sources and search
+- [147-169](../app/frontend/editors.css#L147-L169) #432 Ordered result states and art
+- [170-194](../app/frontend/editors.css#L170-L194) #426 Shared Workout and Program draft header, covers and fields
+- [195-210](../app/frontend/editors.css#L195-L210) #426 Empty draft, rows, recovery and action footer
+- [211-214](../app/frontend/editors.css#L211-L214) #432 Draft picker backdrop and scroll lock
+- [215-229](../app/frontend/editors.css#L215-L229) #426 Compact draft header and empty state
+- [230-247](../app/frontend/editors.css#L230-L247) #426 Mobile action clearance and Undo
+- [248-248](../app/frontend/editors.css#L248-L248) #432 Mobile draft picker
+- [249-251](../app/frontend/editors.css#L249-L251) #426 Mobile draft tools
+- [252-279](../app/frontend/editors.css#L252-L279) #434 Workout fields and role
 - [280-299](../app/frontend/editors.css#L280-L299) #434 Add choice and empty override
 - [300-339](../app/frontend/editors.css#L300-L339) #434 Position summary and targets
 - [340-373](../app/frontend/editors.css#L340-L373) #434 Responsive ordering and choice art
-- [374-380](../app/frontend/editors.css#L374-L380) #435 Child editor frame, picker pressed and disabled draft states
-- [381-436](../app/frontend/editors.css#L381-L436) #433 Role guide and region selection
-- [437-450](../app/frontend/editors.css#L437-L450) #432 Template preview and undo
+- [374-377](../app/frontend/editors.css#L374-L377) #435 Child editor frame
+- [378-378](../app/frontend/editors.css#L378-L378) #432 Pressed picker choice
+- [379-380](../app/frontend/editors.css#L379-L380) #435 Disabled draft actions
+- [381-437](../app/frontend/editors.css#L381-L437) #433 Role guide and region selection
+- [438-450](../app/frontend/editors.css#L438-L450) #432 Template preview and undo
 
 ### `input_styles.css`
 
@@ -247,24 +300,52 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 
 ### `plans.css`
 
-- [1-27](../app/frontend/plans.css#L1-L27) #437 Workout cover and anatomy
-- [28-89](../app/frontend/plans.css#L28-L89) #436 Setup meter and Program cover
-- [90-139](../app/frontend/plans.css#L90-L139) #436 Program facts and counts
-- [140-179](../app/frontend/plans.css#L140-L179) #436 Run actions and management
-- [180-228](../app/frontend/plans.css#L180-L228) #436 Schedule and preferences
-- [229-235](../app/frontend/plans.css#L229-L235) #425 Shared action alignment and preference labels
+- [1-26](../app/frontend/plans.css#L1-L26) #437 Workout cover and anatomy
+- [27-29](../app/frontend/plans.css#L27-L29) #436 Setup meter
+- [30-35](../app/frontend/plans.css#L30-L35) #437 Workout anatomy disclosures
+- [36-91](../app/frontend/plans.css#L36-L91) #436 Program cover shared with Workout details #437
+- [92-138](../app/frontend/plans.css#L92-L138) #436 Run status, facts, counts and cover actions
+- [139-172](../app/frontend/plans.css#L139-L172) #436 Run actions, story and management
+- [173-208](../app/frontend/plans.css#L173-L208) #439 Weekly schedule and completed days
+- [209-228](../app/frontend/plans.css#L209-L228) #436 Preferences and close action
+- [229-234](../app/frontend/plans.css#L229-L234) #425 Shared action alignment
+- [235-235](../app/frontend/plans.css#L235-L235) #436 Preference sheet labels
 - [236-243](../app/frontend/plans.css#L236-L243) [rest-preview](#rest-preview)
 - [244-279](../app/frontend/plans.css#L244-L279) #436 Placement list and cover
-- [280-299](../app/frontend/plans.css#L280-L299) #436 Placement start and actions
-- [300-349](../app/frontend/plans.css#L300-L349) #437 Routine positions and dose
-- [350-373](../app/frontend/plans.css#L350-L373) #437 Options and assignment modal
-- [374-437](../app/frontend/plans.css#L374-L437) #436 Responsive Program layout and motion
-- [438-479](../app/frontend/plans.css#L438-L479) #426 Draft actions and recovery
-- [480-530](../app/frontend/plans.css#L480-L530) #434 Draft tools and compact overrides
+- [280-290](../app/frontend/plans.css#L280-L290) #436 Placement start and reminder action #439
+- [291-292](../app/frontend/plans.css#L291-L292) #439 Placement reminder and shared start hover
+- [293-294](../app/frontend/plans.css#L293-L294) #436 Expand archive
+- [295-344](../app/frontend/plans.css#L295-L344) #437 Routine positions and dose
+- [345-371](../app/frontend/plans.css#L345-L371) #437 Options, advice and assignment modal
+- [372-373](../app/frontend/plans.css#L372-L373) #439 Workout reminder scroll position
+- [374-375](../app/frontend/plans.css#L374-L375) #439 Responsive schedule
+- [376-376](../app/frontend/plans.css#L376-L376) #436 Responsive Program cover
+- [377-378](../app/frontend/plans.css#L377-L378) #437 Responsive routine layout
+- [379-386](../app/frontend/plans.css#L379-L386) #436 Compact cover and story
+- [387-390](../app/frontend/plans.css#L387-L390) #439 Compact schedule
+- [391-399](../app/frontend/plans.css#L391-L399) #436 Compact preferences and placements
+- [400-403](../app/frontend/plans.css#L400-L403) #437 Compact anatomy and latest Session
+- [404-417](../app/frontend/plans.css#L404-L417) #436 Narrow Program cover, Run actions and placements
+- [418-420](../app/frontend/plans.css#L418-L420) #437 Narrow routine options
+- [421-426](../app/frontend/plans.css#L421-L426) #436 Narrow counts and Run dialog
+- [427-429](../app/frontend/plans.css#L427-L429) #437 Routine name motion
+- [430-435](../app/frontend/plans.css#L430-L435) #436 Plan link and placement motion including reminders #439
+- [436-454](../app/frontend/plans.css#L436-L454) #426 Shared Program and Workout editor header, fields and add actions
+- [455-474](../app/frontend/plans.css#L455-L474) #426 Draft actions, covers, recovery and disclosure icons
+- [475-497](../app/frontend/plans.css#L475-L497) #426 Shared draft rows, order and tools
+- [498-504](../app/frontend/plans.css#L498-L504) #433 Exercise identity, tracking and equipment
+- [505-505](../app/frontend/plans.css#L505-L505) #432 Picker cancellation
+- [506-510](../app/frontend/plans.css#L506-L510) #426 Responsive draft hero
+- [511-511](../app/frontend/plans.css#L511-L511) #433 Compact Exercise builder layout
+- [512-523](../app/frontend/plans.css#L512-L523) #426 Compact hero, recovery and draft tools
+- [524-525](../app/frontend/plans.css#L524-L525) #433 Compact Exercise identity
+- [526-526](../app/frontend/plans.css#L526-L526) #426 Compact draft actions
+- [527-530](../app/frontend/plans.css#L527-L530) #433 Compact Exercise builder controls
 - [531-589](../app/frontend/plans.css#L531-L589) #437 Exercise sheet and measurements
-- [590-619](../app/frontend/plans.css#L590-L619) #437 Session sheet and next targets
-- [620-649](../app/frontend/plans.css#L620-L649) #437 Proposal, results and status
-- [650-715](../app/frontend/plans.css#L650-L715) #437 Nudge controls and responsive actions
+- [590-618](../app/frontend/plans.css#L590-L618) #437 Session sheet and next targets
+- [619-648](../app/frontend/plans.css#L619-L648) #437 Proposal, results and status
+- [649-703](../app/frontend/plans.css#L649-L703) #437 Nudge controls and responsive actions
+- [704-715](../app/frontend/plans.css#L704-L715) #431 Publication kind, panel and actions
 
 ### `program-editor.css`
 
@@ -276,17 +357,33 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 ### `progress.css`
 
 - [1-64](../app/frontend/progress.css#L1-L64) #441 Layout, switches and period selection
-- [65-132](../app/frontend/progress.css#L65-L132) #441 Picker search, history and dialogs
-- [133-174](../app/frontend/progress.css#L133-L174) #441 Responsive and no-script controls
-- [175-230](../app/frontend/progress.css#L175-L230) #442 Metric cards and sparklines
+- [65-99](../app/frontend/progress.css#L65-L99) #441 Scope and selection controls
+- [100-109](../app/frontend/progress.css#L100-L109) #442 Session history rows
+- [110-151](../app/frontend/progress.css#L110-L151) #441 Period navigation, picker search and measurement choices
+- [152-165](../app/frontend/progress.css#L152-L165) #441 Enhanced and no-script controls
+- [166-230](../app/frontend/progress.css#L166-L230) #442 Metric cards and sparklines
 - [231-286](../app/frontend/progress.css#L231-L286) #442 Chart headers and actions
-- [287-339](../app/frontend/progress.css#L287-L339) #442 Plot labels, targets and hints
-- [340-374](../app/frontend/progress.css#L340-L374) #442 Awards and records
-- [375-407](../app/frontend/progress.css#L375-L407) #441 Calendar and Cardio overview
-- [408-484](../app/frontend/progress.css#L408-L484) #441 Responsive filters and chart layout
-- [485-539](../app/frontend/progress.css#L485-L539) #442 Compact labels and selected points
-- [540-573](../app/frontend/progress.css#L540-L573) #442 Plan totals and tables
-- [574-624](../app/frontend/progress.css#L574-L624) #442 Hold records and history
+- [287-330](../app/frontend/progress.css#L287-L330) #442 Plot labels, targets, hints and table
+- [331-343](../app/frontend/progress.css#L331-L343) #442 Empty chart
+- [344-366](../app/frontend/progress.css#L344-L366) #442 Awards and records
+- [367-405](../app/frontend/progress.css#L367-L405) #441 Calendar and streaks
+- [406-415](../app/frontend/progress.css#L406-L415) #442 Cardio overview, responsive metrics and awards
+- [416-423](../app/frontend/progress.css#L416-L423) #441 Activity scale, mobile switches and choices
+- [424-425](../app/frontend/progress.css#L424-L425) #442 Compact history attempts
+- [426-449](../app/frontend/progress.css#L426-L449) #441 Responsive filters and scope
+- [450-465](../app/frontend/progress.css#L450-L465) #442 Responsive chart layout, table and metrics
+- [466-466](../app/frontend/progress.css#L466-L466) #441 Calendar order with Cardio and results #442
+- [467-473](../app/frontend/progress.css#L467-L473) #442 Responsive comparison and awards
+- [474-481](../app/frontend/progress.css#L474-L481) #441 Responsive calendar and streaks
+- [482-493](../app/frontend/progress.css#L482-L493) #442 Compact records and metric labels
+- [494-500](../app/frontend/progress.css#L494-L500) #441 Compact choice and scope
+- [501-503](../app/frontend/progress.css#L501-L503) #442 Narrow trend and metric switch
+- [504-504](../app/frontend/progress.css#L504-L504) #441 Narrow header switch
+- [505-538](../app/frontend/progress.css#L505-L538) #442 Compact metrics, award links and selected points
+- [539-573](../app/frontend/progress.css#L539-L573) #442 Plan totals, Hold review and tables
+- [574-580](../app/frontend/progress.css#L574-L580) #442 Measures and Hold records
+- [581-583](../app/frontend/progress.css#L581-L583) #441 Calendar grid and weekdays
+- [584-624](../app/frontend/progress.css#L584-L624) #442 Mobile charts, plan history and history disclosures
 - [625-657](../app/frontend/progress.css#L625-L657) #442 Attempt details
 
 ### `resume.css`
@@ -296,11 +393,12 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 
 ### `schedule.css`
 
-- [1-41](../app/frontend/schedule.css#L1-L41) #439 Schedule sheet, description and days
-- [42-62](../app/frontend/schedule.css#L42-L62) #439 Training day and history
+- [1-55](../app/frontend/schedule.css#L1-L55) #439 Schedule sheet, description, days and actions
+- [56-62](../app/frontend/schedule.css#L56-L62) #439 Training day and history
 - [63-90](../app/frontend/schedule.css#L63-L90) #439 Reminder row and options
-- [91-133](../app/frontend/schedule.css#L91-L133) #439 Defer date and weekday controls
-- [134-154](../app/frontend/schedule.css#L134-L154) #439 Responsive schedule
+- [91-112](../app/frontend/schedule.css#L91-L112) #439 Defer date, weekday controls and selected Programs
+- [113-133](../app/frontend/schedule.css#L113-L133) #439 Paired Workout selection and preview
+- [134-154](../app/frontend/schedule.css#L134-L154) #439 Responsive schedule and reminder rows
 - [155-182](../app/frontend/schedule.css#L155-L182) #436 Equipment meter and inventory
 
 ### `session-guide.css`
@@ -311,24 +409,46 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 
 ### `sessions.css`
 
-- [1-41](../app/frontend/sessions.css#L1-L41) #443 Session shell, header and progress
-- [42-76](../app/frontend/sessions.css#L42-L76) #444 Set strip and comparisons
-- [77-93](../app/frontend/sessions.css#L77-L93) #444 Steppers and effort notes
-- [94-111](../app/frontend/sessions.css#L94-L111) #444 Dock and rest actions
-- [112-148](../app/frontend/sessions.css#L112-L148) #443 Order dialog, queue and progress guide
-- [149-204](../app/frontend/sessions.css#L149-L204) #443 Compact Session layout and controls
-- [205-249](../app/frontend/sessions.css#L205-L249) #440 History search, row and paging
-- [250-299](../app/frontend/sessions.css#L250-L299) #440 Report cover and totals
-- [300-364](../app/frontend/sessions.css#L300-L364) #445 Cardio clock and resistance
-- [365-419](../app/frontend/sessions.css#L365-L419) #440 Responsive history and report actions
-- [420-436](../app/frontend/sessions.css#L420-L436) #440 Completion status and records
-- [437-477](../app/frontend/sessions.css#L437-L477) #443 Session sheet and start conflict
-- [478-496](../app/frontend/sessions.css#L478-L496) #446 All logged review
-- [497-515](../app/frontend/sessions.css#L497-L515) #444 Last result and dock
-- [516-534](../app/frontend/sessions.css#L516-L534) #443 Training options
+- [1-46](../app/frontend/sessions.css#L1-L46) #443 Session shell, header, progress and current Exercise
+- [47-72](../app/frontend/sessions.css#L47-L72) #444 Targets, Set strip and comparisons
+- [73-89](../app/frontend/sessions.css#L73-L89) #444 Fields, steppers and effort notes
+- [90-95](../app/frontend/sessions.css#L90-L95) #444 Logging dock
+- [96-96](../app/frontend/sessions.css#L96-L96) #443 Order link
+- [97-109](../app/frontend/sessions.css#L97-L109) #444 Log and rest actions
+- [110-148](../app/frontend/sessions.css#L110-L148) #443 Order dialog, queue and progress guide
+- [149-159](../app/frontend/sessions.css#L149-L159) #443 Compact Session layout and controls
+- [160-161](../app/frontend/sessions.css#L160-L161) #444 Compact logging dock
+- [162-162](../app/frontend/sessions.css#L162-L162) #443 Compact order link
+- [163-164](../app/frontend/sessions.css#L163-L164) #444 Compact Log and rest actions
+- [165-178](../app/frontend/sessions.css#L165-L178) #443 Compact next Exercise, queue and current Exercise
+- [179-194](../app/frontend/sessions.css#L179-L194) #444 Compact Set entry and stepper controls
+- [195-199](../app/frontend/sessions.css#L195-L199) #443 Session dialog backdrop shared with Finish timer #446
+- [200-248](../app/frontend/sessions.css#L200-L248) #440 History search, row and paging
+- [249-280](../app/frontend/sessions.css#L249-L280) #440 Report cover and totals
+- [281-317](../app/frontend/sessions.css#L281-L317) #445 Cardio clock and timer progress
+- [318-360](../app/frontend/sessions.css#L318-L360) #445 Hold timer, resistance and compact clocks
+- [361-363](../app/frontend/sessions.css#L361-L363) #444 Discomfort and last weight visibility
+- [364-398](../app/frontend/sessions.css#L364-L398) #440 Responsive history, report links and record badges
+- [399-433](../app/frontend/sessions.css#L399-L433) #440 Report actions, records and completion status
+- [434-466](../app/frontend/sessions.css#L434-L466) #443 Session sheet shared with target review #437
+- [467-468](../app/frontend/sessions.css#L467-L468) #440 Report header
+- [469-475](../app/frontend/sessions.css#L469-L475) #443 Start conflict and status
+- [476-492](../app/frontend/sessions.css#L476-L492) #446 All logged review and Exercise navigation
+- [493-500](../app/frontend/sessions.css#L493-L500) #444 Saved bar, last result and undo
+- [501-502](../app/frontend/sessions.css#L501-L502) #443 Training dialog
+- [503-503](../app/frontend/sessions.css#L503-L503) #446 Unsaved Finish warning
+- [504-505](../app/frontend/sessions.css#L504-L505) #443 Compact training dialog
+- [506-513](../app/frontend/sessions.css#L506-L513) #444 Compact last result and logging dock
+- [514-516](../app/frontend/sessions.css#L514-L516) #443 Training dialog close and heading with Finish review #446
+- [517-534](../app/frontend/sessions.css#L517-L534) #443 Training preferences and theme options
 - [535-554](../app/frontend/sessions.css#L535-L554) #444 Result review and correction
-- [555-567](../app/frontend/sessions.css#L555-L567) #446 Finish actions
-- [568-591](../app/frontend/sessions.css#L568-L591) #440 Report dose and hover
+- [555-565](../app/frontend/sessions.css#L555-L565) #446 Discard and Finish actions, notes and compact layout
+- [566-566](../app/frontend/sessions.css#L566-L566) #444 Narrow Log action
+- [567-567](../app/frontend/sessions.css#L567-L567) #443 Narrow order link
+- [568-569](../app/frontend/sessions.css#L568-L569) #440 Narrow history filter
+- [570-588](../app/frontend/sessions.css#L570-L588) #440 Report dose, delete dialog, cover and hover
+- [589-590](../app/frontend/sessions.css#L589-L590) #446 All logged focus
+- [591-591](../app/frontend/sessions.css#L591-L591) #446 Pending Finish and Log #444 disabled presentation
 
 ### `static/account.js`
 

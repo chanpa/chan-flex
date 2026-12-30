@@ -20,6 +20,9 @@ def test_find_primary_action():
     assert "base.css#L153" in action
     assert "home/landing.html" in action
     assert "disabled" in action
+    assert "summary" in action and "disclosure" in action
+    assert "components/create.html" in action and "progress/_exercise.html" in action
+    assert "base.css#L939" in action
     assert "test_ui_screenshots" in action
 
 
@@ -113,3 +116,44 @@ def test_find_program_specific_preview():
     preview = generate().split("### rest-preview")[1].split("\n##")[0]
     assert "program-detail.js" in preview and "programs/_preferences.html" in preview
     assert "Return" in preview and "invalid" in preview
+
+
+def test_find_styles_by_rollout():
+    import re
+
+    inventory = generate().split("## Source ledger")[-1]
+    for filename, selector, issue in (
+        ("base.css", ".exercise-search-wrapper", "#437"),
+        ("base.css", ".exercise-results-dropdown", "#437"),
+        ("base.css", ".progress-stat", "#442"),
+        ("base.css", ".workout-badge", "#430"),
+        ("base.css", ".dashboard-program-header", "#438"),
+        ("base.css", ".ui-icon", "#424"),
+        ("base.css", "body.training", "#424"),
+        ("catalog.css", "#preview .workout-sheet .top-container", "#430"),
+        ("catalog.css", ".preview-banner", "#430"),
+        ("catalog.css", ".catalog-fields", "#429"),
+        ("dashboard.css", ".reminder-row", "#439"),
+        ("dashboard.css", "details[open] > .reminder-toggle svg", "#439"),
+        ("editors.css", ".order-picker::backdrop", "#432"),
+        ("plans.css", ".workout-builder .draft-hero .tag", "#426"),
+        ("plans.css", ".publication-panel", "#431"),
+        ("progress.css", ".training-calendar", "#441"),
+        ("sessions.css", ".history-search", "#440"),
+        ("sessions.css", ".cardio-clock", "#445"),
+        ("sessions.css", "#all-logged:focus", "#446"),
+        ("sessions.css", "#finish-form [aria-disabled=", "#446"),
+        ("sessions.css", "#log-effort[aria-disabled=", "#444"),
+    ):
+        source = (ROOT / "app/frontend" / filename).read_text().splitlines()
+        lines = [i for i, line in enumerate(source, 1) if selector in line]
+        assert lines, selector
+        ranges = re.findall(
+            re.escape(f"../app/frontend/{filename}#L") + r"(\d+)-L(\d+)\) (.*)",
+            inventory,
+        )
+        for line in lines:
+            assert any(
+                int(start) <= line <= int(end) and issue in label
+                for start, end, label in ranges
+            ), (filename, line, selector, issue)
