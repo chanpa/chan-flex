@@ -65,7 +65,8 @@
                 {% endfor %}
             </select>
             <p class="text-sm text-muted mt-2 mb-4">Used for filtering.</p>
-            {% include "exercises/_requirements.html" %}
+            {% from "exercises/_requirements.html" import equipment_requirements with context %}
+            {{ equipment_requirements() }}
             <button class="btn-primary mt-4" type="submit">
                 {{ icon("check",17) }} Save equipment
             </button>

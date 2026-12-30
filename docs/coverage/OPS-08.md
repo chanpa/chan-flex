@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Private Exercise editor (#433)
+
+`test_exercise_editor_propagates_shared_designs` checks [the editor
+inventory](../ui-guide.md#create-a-private-exercise) at 390 and 1280 px in both
+themes. Changes reach all four creation paths, including dynamically revealed
+fields, both anatomy diagrams and alerts after rejection. Restoring the original
+implementation restores their appearance. Save controls and ordinary equipment
+checkboxes retain their treatment throughout.
+
 ### Editor field spacing (#454)
 
 `test_shared_field_spacing` measured the [field inventory](../ui-guide.md#change-field-spacing) in Chromium at 390 and 1280 px
@@ -417,6 +426,16 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+### Private Exercise editor (#433)
+
+`test_find_private_exercise_creation` checks the generated index and retirement of
+the editor ranges.
+`test_private_editor_loads_only_its_registered_renderer_inside_its_macro` rejects
+moved, duplicate, inline or substituted scripts.
+`test_only_retired_layout_selectors_transfer_once_to_their_owner` and
+`test_retired_viewport_selector_cannot_be_claimed_through_metadata` check scroll
+lock ownership.
 
 ### Publication review (#431)
 

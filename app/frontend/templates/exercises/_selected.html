@@ -1,20 +1,2 @@
-<!doctype html>
-<html lang="en">
-    <head>
-        <title>Exercise created</title>
-    </head>
-    <body>
-        <a href="/exercises/{{ selection.id }}">View {{ selection.name }}</a>
-        <script data-selection="{{ selection | tojson | forceescape }}">
-            parent.postMessage(
-                {
-                    type: "private-exercise",
-                    selection: JSON.parse(
-                        document.currentScript.dataset.selection,
-                    ),
-                },
-                window.origin,
-            );
-        </script>
-    </body>
-</html>
+{% from "exercises/_picker.html" import created_exercise %}
+{{ created_exercise(selection) }}

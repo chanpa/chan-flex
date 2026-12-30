@@ -89,10 +89,14 @@
                 </p>
             {% endif %}
         {% endif %}
+        {% if kind == "exercise" %}
+            <span class="sr-only" data-saving role="status"></span>
+        {% endif %}
         <button
             class="btn-primary"
             type="submit"
             {% if kind == "workout" %}form="workout-draft"{% endif %}
+            {% if kind == "exercise" and cancel_url %}data-save-once{% endif %}
         >
             <span id="draft-submit">{{ label }}</span>
             {{ icon("check") }}

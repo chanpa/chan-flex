@@ -797,8 +797,12 @@ def test_interleaved_migration_preserves_whole_lines_in_one_range():
     assert "changed migration exception" in check().stderr
 
 
-@pytest.mark.parametrize("selector", ["body:has(.badge)", "html:has(.badge[open])"])
+@pytest.mark.parametrize(
+    "selector", ["body:has(.badge)", "html:has(.badge[open])", "html:has(#badge[open])"]
+)
 def test_only_retired_layout_selectors_transfer_once_to_their_owner(selector):
+    if "#" in selector:
+        replace(REGISTRY, 'scope = "Shared"', 'scope = "Shared"\nselector = "#badge"')
     add_source("cards.css", selector + " { margin:0 }")
     replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"')
     git("add", ".")
@@ -864,13 +868,23 @@ def test_reassign_only_residual_work_of_a_retired_issue():
     assert check().returncode
 
 
-def test_retired_viewport_selector_cannot_be_claimed_through_metadata():
-    add_source("cards.css", "body:has(.other) { margin:0 }")
+@pytest.mark.parametrize(
+    ("selector", "declared"),
+    [
+        ("body:has(.other)", ".other"),
+        ("html:has(#other[open])", "#other"),
+        ("html:has(#badge[open])", ".badge"),
+    ],
+)
+def test_retired_viewport_selector_cannot_be_claimed_through_metadata(
+    selector, declared
+):
+    add_source("cards.css", selector + " { margin:0 }")
     replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"')
     git("add", ".")
     git("commit", "-qm", "legacy layout")
     replace(REGISTRY, "#428 Layout", "@badge")
-    replace(REGISTRY, 'scope = "Shared"', 'scope = "Shared"\nselector = ".other"')
+    replace(REGISTRY, 'scope = "Shared"', f'scope = "Shared"\nselector = "{declared}"')
     generate()
     assert "override" in check().stderr
 
@@ -1061,3 +1075,41 @@ def test_field_accepts_named_density_but_rejects_registered_masks():
         and "override" in result.stderr
         and "editors.css" in result.stderr
     )
+
+
+def test_private_editor_loads_only_its_registered_renderer_inside_its_macro():
+    (PAGE.parent / "exercises").mkdir()
+    Path("app/frontend/static").mkdir()
+    register(
+        "private-editor", "exercises/_picker.html:1", "page.html:2", "private_editor("
+    )
+    register(
+        "embedded-creation",
+        "static/private-editor.js:1",
+        "static/private-editor.js:2",
+        "openPrivateExercise(",
+    )
+    replace(PAGE, '{{ badge("Draft") }}', '{{ badge("Draft") }}{{ private_editor() }}')
+    add_source(
+        "static/private-editor.js",
+        "function openPrivateExercise() {}\nopenPrivateExercise();",
+    )
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-2" = "@embedded-creation"')
+    script = """<script defer src="/static/private-editor.js?v={{ asset_versions['private-editor.js'] }}"></script>"""
+    macro = "{% macro private_editor() %}" + script + "{% endmacro %}"
+    add_source("templates/exercises/_picker.html", macro)
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@private-editor"')
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    source = PAGE.parent / "exercises/_picker.html"
+    for extra in (
+        script * 2,
+        script.replace("private-editor.js", "other.js"),
+        "<script>render()</script>",
+    ):
+        source.write_text(macro.replace(script, extra))
+        assert "register scripts" in check().stderr
+    source.write_text(script + macro.replace(script, ""))
+    generate()
+    assert "register scripts" in check().stderr

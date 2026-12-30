@@ -74,11 +74,15 @@
 {% endmacro %}
 
 {% macro exercise_classification(form, errors, is_strength, is_cardio, selected_activity, activity_types, activity_labels, equipment_list, categories) %}
+    {% from "components/forms.html" import feedback %}
     <div class="exercise-classification">
         <div data-strength-only {% if not is_strength %}hidden{% endif %}>
             <label for="strength_unit" class="tag">Set target</label>
             <select
                 id="strength_unit"
+                {% if errors and errors['strength_unit'] %}
+                    aria-invalid="true" aria-describedby="strength_unit-error"
+                {% endif %}
                 class="input-field"
                 data-density="fitted"
                 name="strength_unit"
@@ -91,11 +95,15 @@
                     Seconds · hold
                 </option>
             </select>
+            {% if errors and errors['strength_unit'] %}{{ feedback("strength_unit-error",errors.strength_unit) }}{% endif %}
         </div>
         <div data-cardio-only {% if not is_cardio %}hidden{% endif %}>
             <label class="tag" for="activity_type">Activity</label>
             <select
                 id="activity_type"
+                {% if errors and errors['activity_type'] %}
+                    aria-invalid="true" aria-describedby="activity_type-error"
+                {% endif %}
                 name="activity_type"
                 class="input-field"
                 data-density="fitted"
@@ -110,11 +118,7 @@
                     </option>
                 {% endfor %}
             </select>
-            {% if errors and errors['activity_type'] %}
-                <p role="alert" class="tag mt-1.5">
-                    {{ errors['activity_type'] }}
-                </p>
-            {% endif %}
+            {% if errors and errors['activity_type'] %}{{ feedback("activity_type-error",errors.activity_type) }}{% endif %}
         </div>
         <div>
             <label class="tag" for="equipment"
@@ -125,6 +129,9 @@
             >
             <select
                 id="equipment"
+                {% if errors and errors['equipment'] %}
+                    aria-invalid="true" aria-describedby="equipment-error"
+                {% endif %}
                 name="equipment"
                 class="input-field"
                 data-density="fitted"
@@ -139,16 +146,15 @@
                     </option>
                 {% endfor %}
             </select>
-            {% if errors and errors['equipment'] %}
-                <p role="alert" class="tag text-[var(--color-red-400)] mt-1.5">
-                    {{ errors['equipment'] }}
-                </p>
-            {% endif %}
+            {% if errors and errors['equipment'] %}{{ feedback("equipment-error",errors.equipment) }}{% endif %}
         </div>
         <div data-strength-only {% if not is_strength %}hidden{% endif %}>
             <label class="tag" for="category">Category</label>
             <select
                 id="category"
+                {% if errors and errors['category'] %}
+                    aria-invalid="true" aria-describedby="category-error"
+                {% endif %}
                 name="category"
                 class="input-field"
                 data-density="fitted"
@@ -162,11 +168,7 @@
                     </option>
                 {% endfor %}
             </select>
-            {% if errors and errors['category'] %}
-                <p role="alert" class="tag text-[var(--color-red-400)] mt-1.5">
-                    {{ errors['category'] }}
-                </p>
-            {% endif %}
+            {% if errors and errors['category'] %}{{ feedback("category-error",errors.category) }}{% endif %}
         </div>
     </div>
 {% endmacro %}

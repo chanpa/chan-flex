@@ -85,6 +85,12 @@ async def test_cardio_exercise_requires_name_and_activity_type(client):
     )
 
     assert response.status_code == 422
+    for field in ("name", "activity_type"):
+        assert re.search(
+            rf'id="{field}"[^>]+aria-invalid="true"[^>]+aria-describedby="{field}-error"',
+            response.text,
+        )
+        assert re.search(rf'id="{field}-error"[^>]+role="alert"', response.text)
     assert "Name is required" in response.text
     assert "Select an activity type" in response.text
     assert re.search(r'value="cardio"\s+checked', response.text)
@@ -510,8 +516,9 @@ async def test_new_exercise_keeps_catalog_filters(client):
     assert saved.headers["location"] == "/exercises" + filters
 
 
+@pytest.mark.parametrize("creation", ["/exercises", "/exercises?picker=1"])
 async def test_personal_exercises_are_isolated_by_owner(
-    client, anonymous_client, login_as, db_session, workout_with_exercise
+    client, anonymous_client, login_as, db_session, workout_with_exercise, creation
 ):
     visitor = User(google_id="visitor", email="visitor@example.test")
     db_session.add(visitor)
@@ -519,8 +526,15 @@ async def test_personal_exercises_are_isolated_by_owner(
     await db_session.refresh(visitor)
     login_as(anonymous_client, visitor.id)
     form = exercise_form()
-    await client.post("/exercises", data=form)
+    created = await client.post(creation, data=form)
     [mine] = await find_exercises(client, "Incline")
+    if creation.endswith("picker=1"):
+        assert created.status_code == 200
+        data = re.search(r'data-selection="([^"]+)"', created.text)[1]
+        selection = json.loads(unescape(data))
+        assert selection["id"] == mine["id"]
+        assert selection["private"] is True
+        assert "author" not in selection
     assert await find_exercises(anonymous_client, "Incline") == []
     assert (
         "Incline Dumbbell Press" in (await client.get("/exercises?search=Incline")).text
