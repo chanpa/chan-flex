@@ -1,28 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Preview Exercise — ChanFlex{% endblock %}
 {% block content %}
-    {% from "components/publication.html" import heading, actions %}
     {% from "exercises/_navigation.html" import query_suffix, breadcrumb with context %}
-    <div class="top-container">{{ breadcrumb("Preview Exercise") }}</div>
-    <div class="max-w-3xl">
-        {{ heading("Exercise", "Preview Community Exercise", "This revision will be visible in Discover. Existing copies keep their reviewed details.") }}
-        {% include "exercises/_release.html" %}
-        <form
-            method="post"
-            action="/exercises/{{ release.draft.id }}/publish{{ query_suffix }}"
-            class="mt-4"
-        >
-            <input
-                type="hidden"
-                name="display_name"
-                value="{{ release.author }}"
-            />
-            <input
-                type="hidden"
-                name="preview_digest"
-                value="{{ release.digest }}"
-            />
-            {{ actions(release.action ~ " Exercise", "/exercises/" ~ release.draft.id ~ query_suffix) }}
-        </form>
-    </div>
+    {% from "exercises/_publication.html" import confirm_exercise %}
+    {{ breadcrumb("Preview Exercise") }}
+    {{ confirm_exercise(release,query_suffix) }}
 {% endblock %}

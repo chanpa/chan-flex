@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Publication review (#431)
+
+At 390 and 1280 px in both themes, `test_publication_propagation` compares
+the original, edited and restored designs. The reader opens Community results by keyboard, expands each report and
+returns to the originating card with Escape. `test_publish_workout_variation_on_phone`
+checks that Saved shows Unavailable on withdrawal and recovers after
+republication.
+
 ### Previews and bookmarks (#430)
 
 `test_bookmark_propagation` saves from each Discover collection by
@@ -48,6 +56,12 @@ Library collections (#363) — `test_library_layout_and_saved_search` opens a sa
 `test_official_program_discovery_from_programs` checks Saved and Published are both available under Programs, opens a saved listing, removes it and follows Discover Programs from empty Saved at 390px and 1280px.
 
 ## Other evidence and remaining checks
+
+### Publication review (#431)
+
+`test_exercise_bookmarks_and_reports` follows a second account’s saved
+Exercise through update, 404 during withdrawal and republication at the
+original address. The reader’s Workout retains the older instructions.
 
 `test_saved_programs_are_private_and_independent_of_personal_programs` checks account isolation and `test_saved_orders_each_source_by_name_then_shows_unavailable` checks unavailable bookmarks.
 

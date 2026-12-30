@@ -8,12 +8,18 @@ import pytest
 
 
 def build_probe(tmp_path_factory, original, replacement, stylesheet="base.css"):
+    return build_probes(tmp_path_factory, [(stylesheet, original, replacement)])
+
+
+def build_probes(tmp_path_factory, edits):
+    """Apply one distinct edit per shared design in the same disposable build."""
     root = Path(__file__).resolve().parents[1]
     build = tmp_path_factory.mktemp("probe")
     shutil.copytree(root / "app/frontend", build / "frontend")
     (build / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
-    source = build / "frontend" / stylesheet
-    source.write_text(source.read_text().replace(original, replacement, 1))
+    for stylesheet, original, replacement in edits:
+        source = build / "frontend" / stylesheet
+        source.write_text(source.read_text().replace(original, replacement, 1))
     subprocess.run(
         [
             build / "node_modules/.bin/tailwindcss",
@@ -36,3 +42,22 @@ def input_dialog_probe(tmp_path_factory):
         ".input-dialog { border-radius: 32px;",
         "create.css",
     )
+
+
+@pytest.fixture(scope="module", name="outlined_credits")
+def credit_probe(tmp_path_factory):
+    start = ".tile-credit, .preview-credit {"
+    return build_probe(
+        tmp_path_factory, start, start + " outline: 3px dotted magenta;", "catalog.css"
+    )
+
+
+async def check_credits(scope, edited, *, tile=False, compact=False):
+    selector = ".tile-credit" if tile else ".preview-credit"
+    styles = await scope.locator(selector + ":visible").evaluate_all(
+        "nodes=>nodes.map(node=>getComputedStyle(node).outlineStyle)"
+    )
+    # List deliberately resets the floating credit pill to inline text.
+    assert styles and styles == ["dotted" if edited and not compact else "none"] * len(
+        styles
+    ), styles

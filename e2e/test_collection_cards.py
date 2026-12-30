@@ -5,6 +5,7 @@ from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from test_published_cards import publish
+from ui_probe import check_credits, credit_probe as credit_probe
 
 from app.db.models import Exercise, User
 from app.frontend import templates
@@ -125,6 +126,7 @@ async def visit(page, url, prefix):
         button = page.get_by_role("button", name=f"{mode} view")
         await button.press("Enter")
         await expect(button).to_have_attribute("aria-pressed", "true")
+        await check_credits(page, bool(prefix), tile=True, compact=mode == "List")
         cards = await appearance(headings)
         assert cards, url
         for card in cards:
@@ -143,7 +145,7 @@ async def visit(page, url, prefix):
 @pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_collection_card_propagation(
-    browser, browser_app, theme, width, monkeypatch
+    browser, browser_app, theme, width, monkeypatch, outlined_credits
 ):
     author = await signed_in_page(browser, browser_app, width)
     reader = await browser.new_page(viewport={"width": width, "height": 844})
@@ -177,7 +179,14 @@ async def test_collection_card_propagation(
     with monkeypatch.context() as patch:
         edited = ChoiceLoader([DictLoader({owner: probe}), loader])
         patch.setattr(templates, "env", templates.env.overlay(loader=edited))
+        for page in [author, reader]:
+            await page.route(
+                "**/static/styles.css*",
+                lambda route: route.fulfill(path=outlined_credits),
+            )
         changed = await compare("★ ")
+        for page in [author, reader]:
+            await page.unroute("**/static/styles.css*")
         for path, layouts in baseline.items():
             for mode, (cards, controls) in layouts.items():
                 edited_cards, untouched = changed[path][mode]

@@ -1,0 +1,133 @@
+{% macro program_snapshot(preview, publication, republishing) %}
+    {% from "components/publication.html" import variation_credit, exercise_releases %}
+    <div class="min-w-0 space-y-4 wrap-anywhere">
+        {% if republishing %}
+            <p>
+                You withdrew {{ publication.name }} at revision
+                {{ publication.revision }}. Republishing returns this Program to
+                Discover.
+            </p>
+        {% elif publication %}
+            <p>
+                Updating listing {{ publication.name }} from revision
+                {{ publication.revision }}.
+            </p>
+        {% endif %}
+        {% set snapshot = preview.snapshot %}
+        <div class="space-y-3">
+            <h2
+                class="workout-cover text-2xl sm:text-3xl font-bold tracking-[-.035em]"
+                style="--art:var(--cover-{{ [5,[0,snapshot.cover|int]|max]|min }})"
+            >
+                {{ snapshot.name }}
+            </h2>
+            {% if preview.source_id %}
+                {{ variation_credit(snapshot.source_name,preview.source_author) }}
+            {% endif %}
+            {% if snapshot.description %}
+                <p
+                    class="border-l-2 accent-border pl-4 text-muted whitespace-pre-line"
+                >
+                    {{- snapshot.description -}}
+                </p>
+            {% endif %}
+            {% if snapshot.progression %}
+                <h3 class="font-bold">Progression</h3>
+                <p class="text-muted whitespace-pre-line">
+                    {{- snapshot.progression -}}
+                </p>
+            {% endif %}
+            {% include "programs/_snapshot_rest_days.html" %}
+        </div>
+        {% with reviewing=true %}
+            {% include "programs/_preview_workouts.html" %}
+        {% endwith %}
+        {{ exercise_releases(preview.releases) }}
+    </div>
+{% endmacro %}
+
+{% macro program_audience(snapshot) %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/ui.html" import checkbox_option %}
+    <fieldset>
+        <legend class="font-semibold">Training goals</legend>
+        <p class="text-sm text-muted mb-3">Select one or more goals.</p>
+        {% set selected = form.getlist('goal') if form else (publication.goals if publication else []) %}
+        <div
+            class="grid grid-cols-1 min-[370px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-3"
+        >
+            {% for key,label in goals.items() %}
+                {{ checkbox_option('goal', key, label, key in selected) }}
+            {% endfor %}
+        </div>
+        {% if errors.goal %}
+            {{ feedback("goal-error", errors.goal, "plain-error") }}
+        {% endif %}
+    </fieldset>
+    <div class="grid sm:grid-cols-2 gap-5">
+        <div>
+            <label class="block font-semibold mb-2" for="experience"
+                >Experience</label
+            >
+            <select id="experience" name="experience" class="select-field">
+                {% for key,label in experience.items() %}
+                    <option
+                        value="{{ key }}"
+                        {% if key == (form.get('experience') if form else publication.experience if publication else '') %}selected{% endif %}
+                    >
+                        {{ label }}
+                    </option>
+                {% endfor %}
+            </select>
+            {% if errors.experience %}
+                {{ feedback("experience-error", errors.experience, "plain-error") }}
+            {% endif %}
+        </div>
+        {% if not preview.supplementary_only %}
+            <div>
+                <label class="block font-semibold mb-2" for="weekly-frequency"
+                    >Sessions per
+                    week{{ ' (Regular only)' if snapshot.workouts | selectattr("role", "equalto", "supplementary") | list else '' }}</label
+                >
+                <input
+                    id="weekly-frequency"
+                    class="input-field"
+                    type="number"
+                    min="1"
+                    max="7"
+                    placeholder="1–7"
+                    name="weekly_frequency"
+                    value="{{ form.get('weekly_frequency', '') if form else (publication.weekly_frequency[0] if publication and publication.weekly_frequency else '') }}"
+                    required
+                />
+                {% if errors.weekly_frequency %}
+                    {{ feedback("weekly-frequency-error", errors.weekly_frequency, "plain-error") }}
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro confirm_program(preview, publication, republishing) %}
+    {% from "components/publication.html" import publication_actions, public_author, publication_proof %}
+    <form
+        method="post"
+        action="/programs/{{ request.path_params.program_id }}/publish"
+        class="publication-panel"
+    >
+        {{ publication_proof(preview) }}
+        <h2 class="display" data-size="panel">Publication details</h2>
+        {% set name = preview.releases[0].author if preview.releases else form.get('display_name', '') if form else (publication.display_name if publication else '') %}
+        {{ public_author(name,program=true,readonly=preview.releases,error=errors.display_name) }}
+        {{ program_audience(preview.snapshot) }}
+        {{ publication_actions("Republish Program" if republishing else "Confirm update" if publication else "Confirm publication", "/programs/" ~ request.path_params.program_id) }}
+    </form>
+{% endmacro %}
+
+{% macro program_review(preview, publication) %}
+    {% set republishing = publication and publication.withdrawn %}
+    <div class="publication-review">
+        {{ program_snapshot(preview,publication,republishing) }}
+        {{ confirm_program(preview,publication,republishing) }}
+    </div>
+{% endmacro %}

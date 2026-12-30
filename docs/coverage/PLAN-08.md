@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Publication review (#431)
+
+At 390 and 1280 px in both themes, `test_publication_propagation` compares
+the original, edited and restored designs. Variations of Beginner 5×5 and Full Body A retain Chan Flex credit in
+both author previews. The shared source credit reaches both published
+plans and the Workout template picker.
+
 ### Previews and bookmarks (#430)
 
 `test_official_program_discovery_from_programs` checks the Official
@@ -65,6 +72,11 @@ The remaining 20 combinations check cards only before filtering. Every case sear
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
 ## Other evidence and remaining checks
+
+### Publication review (#431)
+
+`test_publish_followed_variation` verifies source attribution after
+validation and update for Official and Community Programs.
 
 ### Previews and bookmarks (#430)
 

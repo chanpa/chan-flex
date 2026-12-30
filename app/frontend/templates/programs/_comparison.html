@@ -1,0 +1,30 @@
+{% macro revision_review(update, stale) %}
+    {% from "components/forms.html" import feedback %}
+    {% if update %}
+        <h2 class="display" data-size="section">
+            Review revision {{ update.revision }} by {{ update.display_name }}
+        </h2>
+        {% if stale %}
+            {{ feedback("revision-warning", "The comparison changed. Check it again before confirming.", "warning") }}
+        {% endif %}
+        <div class="grid md:grid-cols-2 gap-4">
+            {% for title, lines in update.sections %}
+                <section
+                    class="panel"
+                    data-comparison
+                    aria-labelledby="change-{{ loop.index }}"
+                >
+                    <h3
+                        class="font-bold text-lg mb-2"
+                        id="change-{{ loop.index }}"
+                    >
+                        {{ title }}
+                    </h3>
+                    {% include "programs/_revision_changes.html" %}
+                </section>
+            {% endfor %}
+        </div>
+    {% else %}
+        {{ feedback("revision-warning", "The update is unavailable. You can still restart with your own plan.", "warning") }}
+    {% endif %}
+{% endmacro %}

@@ -1,59 +1,16 @@
-{% extends "base.html" %}{% block title %}Published Programs — ChanFlex{% endblock %}{% block content %}
-    {% from "components/catalog_card.html" import published_tile %}
-    {% from "components/icon.html" import icon %}
-    {% from "components/collections.html" import empty_library, library_search %}
-    {% set destination = 'Published' %}
+{% extends "base.html" %}
+{% block title %}Published Programs — ChanFlex{% endblock %}
+{% block content %}
     {% from "programs/_navigation.html" import library_navigation %}
-    {{ library_navigation(destination,content_type,archived,query_suffix) }}
+    {% from "components/collections.html" import empty_library, library_search %}
+    {% from "components/library_cards.html" import preview_host %}
+    {% from "components/publication.html" import published_plans with context %}
+    {{ library_navigation("Published","Programs",archived,query_suffix) }}
     {{ library_search(request, "Programs", listings|length) }}
     {% if listings %}
-        <div class="library-grid">
-            {% for listing in listings %}
-                <article>
-                    {% set label = "By " ~ listing.display_name ~ " · Revision " ~ listing.revision %}
-                    {% set facts %}
-                        {{ listing.saves_count }}
-                        {{ 'save' if listing.saves_count == 1 else 'saves' }}
-                        · {{ listing.followers_count }} current
-                        {{ 'follower' if listing.followers_count == 1 else 'followers' }}
-                    {% endset %}
-                    {% set public_url = "/discover/programs/" ~ listing.id ~ "?from_published=true" ~ library_append if not listing.withdrawn else none %}
-                    {% set management_url = "/programs/" ~ listing.source_program_id ~ "/publish" ~ library_suffix if listing.source_program_id else none %}
-                    {{ published_tile(listing.id,listing.name,label,facts,public_url,management_url,cover=listing.snapshot.cover) }}
-                    <div class="library-actions">
-                        {% if management_url %}
-                            <a
-                                class="btn-primary text-center"
-                                href="{{ management_url }}"
-                                >{{ icon("eye",16) }}{{ 'Review and republish'  if listing.withdrawn else 'Preview update' }}</a
-                            >
-                        {% endif %}
-                        {% if public_url %}
-                            <a
-                                class="btn-ghost text-center"
-                                href="{{ public_url }}"
-                                >{{ icon("up",16) }}View public listing</a
-                            >
-                            <form
-                                method="post"
-                                action="/programs/published/{{ listing.id }}/withdraw"
-                            >
-                                <input
-                                    type="hidden"
-                                    name="revision"
-                                    value="{{ listing.revision }}"
-                                />
-                                <button class="btn-ghost w-full" type="submit">
-                                    {{ icon("close",16) }} Withdraw
-                                </button>
-                            </form>
-                        {% endif %}
-                    </div>
-                </article>
-            {% endfor %}
-        </div>
+        {{ published_plans(listings) }}
     {% else %}
         {{ empty_library("Programs", "Published", library_term) }}
     {% endif %}
-    {% include "components/preview.html" %}
+    {{ preview_host() }}
 {% endblock %}

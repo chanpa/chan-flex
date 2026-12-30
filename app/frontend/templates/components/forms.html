@@ -26,9 +26,15 @@
 {% macro feedback(id, message="", kind="error") %}
     <span
         id="{{ id }}"
-        class="form-feedback"
-        role="{{ 'alert' if kind == 'error' else 'status' }}"
-        >{{- message -}}</span
+        class="form-feedback {% if kind == 'warning' %}
+            block rounded-xl p-4 bg-[var(--gold-soft)] text-[var(--gold)]
+        {% elif kind == 'plain-error' %}
+            block text-inherit
+        {% elif kind == 'receipt' %}
+            block mt-6
+        {% endif %}"
+        role="{{ 'status' if kind in ('status', 'receipt') else 'alert' }}"
+        >{{ message }}</span
     >
 {% endmacro %}
 

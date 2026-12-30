@@ -1053,6 +1053,24 @@ async def test_exercise_bookmarks_and_reports(
         assert (await reader.post(url + "/save")).status_code == 303
         assert url in (await reader.get("/exercises/saved")).text
         assert url not in (await client.get("/exercises/saved")).text
+    workout = (await reader.post("/workouts", data={"name": "Private copy"})).headers[
+        "location"
+    ]
+    [choice] = await find_exercises(reader, "Incline")
+    reviewed = {
+        "exercise_id": choice["id"],
+        "exercise_revision": choice["revision"],
+        "sets": "1",
+        "reps": "8",
+    }
+    assert (await reader.post(workout + "/exercises", data=reviewed)).status_code == 303
+    assert (await client.get(workout)).status_code == 404
+
+    async def unchanged_copy():
+        copy = (await reader.get(workout)).text
+        assert "Lower slowly" in copy and "Pause at top" not in copy
+        assert "Coach" in copy
+
     report = {"revision": "1", "reason": "Private concern"}
     assert (await client.post(listing + "/report", data=report)).status_code == 403
     assert (
@@ -1067,6 +1085,8 @@ async def test_exercise_bookmarks_and_reports(
     await client.post(path + "/edit", data={"instructions": "Pause at top"})
     assert await publish_exercise(client, path) == listing
     assert "Pause at top" in (await reader.get(listing)).text
+    assert (await reader.post(workout + "/exercises", data=reviewed)).status_code == 409
+    await unchanged_copy()
     assert (await reader.post(listing + "/report", data=report)).status_code == 409
     assert (await client.post(path + "/withdraw", data=report)).status_code == 409
     assert (
@@ -1076,8 +1096,11 @@ async def test_exercise_bookmarks_and_reports(
     assert await find_exercises(reader, "Incline") == []
     assert "Incline" not in (await reader.get("/discover/exercises")).text
     assert "Unavailable" in (await reader.get("/exercises/saved")).text
+    await unchanged_copy()
     assert await publish_exercise(client, path) == listing
     assert listing in (await reader.get("/exercises/saved")).text
+    assert "Pause at top" in (await reader.get(listing)).text
+    await unchanged_copy()
     for url in (source, listing):
         assert (await reader.post(url + "/unsave")).status_code == 303
         assert url not in (await reader.get("/exercises/saved")).text

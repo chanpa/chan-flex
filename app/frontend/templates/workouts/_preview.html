@@ -26,8 +26,8 @@
     {% endfor %}
     {% include "workouts/_catalog_actions.html" %}
     {% if can_report %}
-        {% from "components/publication.html" import report %}
-        {{ report("Workout", "/discover/workouts/" ~ listing.id ~ "/report" ~ suffix, listing.revision, reported) }}
+        {% from "components/publication.html" import private_report %}
+        {{ private_report("Workout", "/discover/workouts/" ~ listing.id ~ "/report" ~ suffix, listing.revision, reported) }}
     {% endif %}
 {% endmacro %}
 

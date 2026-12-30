@@ -6,44 +6,8 @@
         <h1 class="display text-3xl sm:text-5xl font-bold">
             {{ program_name }}
         </h1>
-        {% if update %}
-            <h2 class="display text-xl font-bold">
-                Review revision {{ update.revision }} by
-                {{ update.display_name }}
-            </h2>
-            {% if stale %}
-                <p
-                    role="alert"
-                    class="rounded-xl p-4 bg-[var(--gold-soft)] text-[var(--gold)]"
-                >
-                    The comparison changed. Check it again before confirming.
-                </p>
-            {% endif %}
-            <div class="grid md:grid-cols-2 gap-4">
-                {% for title, lines in update.sections %}
-                    <section
-                        class="panel min-w-0 last:md:col-span-2"
-                        aria-labelledby="change-{{ loop.index }}"
-                    >
-                        <h3
-                            class="font-bold text-lg mb-2"
-                            id="change-{{ loop.index }}"
-                        >
-                            {{ title }}
-                        </h3>
-                        {% include "programs/_revision_changes.html" %}
-                    </section>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p
-                role="alert"
-                class="rounded-xl p-4 bg-[var(--gold-soft)] text-[var(--gold)]"
-            >
-                The update is unavailable. You can still restart with your own
-                plan.
-            </p>
-        {% endif %}
+        {% from "programs/_comparison.html" import revision_review %}
+        {{ revision_review(update,stale) }}
         <form
             method="post"
             action="/programs/{{ program_id }}/restore{% if ended_run %}?ended_run={{ ended_run }}{% endif %}"

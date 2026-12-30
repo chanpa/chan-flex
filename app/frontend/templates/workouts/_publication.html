@@ -1,0 +1,84 @@
+{% macro workout_trail(preview=false) %}
+    {% from "components/shell.html" import breadcrumbs %}
+    {% set section = ("Published Workouts","/workouts/published" ~ library_suffix) if publication_suffix else ("Workouts","/workouts") %}
+    {{ breadcrumbs([("Library","/programs"),section,("Preview publication" if preview else "Publish",none)],collection=true) }}
+{% endmacro %}
+
+{% macro workout_advice_form(workout, details, publication_suffix) %}
+    {% from "components/publication.html" import publication_heading, publication_actions, public_author %}
+    <div class="max-w-3xl">
+        {{ publication_heading("Workout", "Publish " ~ workout.name, "Choose the name others will see in Discover. You can review the full Workout before publishing.") }}
+        <form
+            action="/workouts/{{ workout.id }}/publish/preview{{ publication_suffix }}"
+            method="post"
+            class="publication-panel"
+        >
+            {{ public_author(details.display_name) }}
+            <label class="publication-field"
+                >Recommended usage (optional)
+                <input
+                    class="input-field"
+                    data-publication
+                    name="usage"
+                    value="{{ details.usage }}"
+                    placeholder="e.g. After a light warm-up"
+                />
+            </label>
+            <label class="publication-field"
+                >Recommended frequency (optional)
+                <input
+                    class="input-field"
+                    data-publication
+                    name="frequency"
+                    value="{{ details.frequency }}"
+                    placeholder="e.g. Twice a week"
+                />
+            </label>
+            {{ publication_actions("Preview publication", "/workouts/published" if publication_suffix else "/workouts/" ~ workout.id, "eye") }}
+        </form>
+    </div>
+{% endmacro %}
+
+{% macro workout_snapshot(workout, preview) %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/publication.html" import exercise_releases %}
+    <div class="max-w-5xl mt-6 sm:mt-8">
+        <header class="mb-5">
+            <p class="publication-kind">
+                {{ icon("eye",16) }} Preview publication
+            </p>
+            <p class="text-muted mb-5">
+                Review what people will see in Discover. Your training history
+                and schedule stay private.
+            </p>
+            {% from "workouts/_summary.html" import workout_cover with context %}
+            {{ workout_cover(workout) }}
+        </header>
+        {% include "workouts/_publication_info.html" %}
+        {% set reviewing = true %}
+        {% for choices in workout.positions %}
+            {% set position = loop.index %}
+            {% include "workouts/_preview_position.html" %}
+        {% endfor %}
+        {{ exercise_releases(preview.releases) }}
+    </div>
+{% endmacro %}
+
+{% macro confirm_workout(workout_id, preview, listing, publication_suffix) %}
+    {% from "components/publication.html" import publication_actions, publication_proof %}
+    <form
+        method="post"
+        action="/workouts/{{ workout_id }}/publish{{ publication_suffix }}"
+        class="max-w-5xl my-4"
+    >
+        {{ publication_proof(preview) }}
+        {% for field in ['display_name','usage','frequency'] %}
+            <input
+                type="hidden"
+                name="{{ field }}"
+                value="{{ preview.snapshot[field] }}"
+            />
+        {% endfor %}
+        {{ publication_actions('Republish Workout' if listing and listing.withdrawn else 'Update Workout listing' if listing else 'Confirm publication', "/workouts/published" if publication_suffix else "/workouts/" ~ workout_id) }}
+    </form>
+{% endmacro %}

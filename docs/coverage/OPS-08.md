@@ -2,6 +2,26 @@
 
 ## Current browser evidence
 
+### Publication review (#431)
+
+At 390 and 1280 px in both themes, `test_publication_propagation` compares
+the original, edited and restored designs. The [consumer inventory](../ui-guide.md#publication-review) traces each
+shared design through author and reader views. Distinct markers reached
+the expected rendered controls, receipts, comparison lists and template
+responses. Six CSS edits produced their own outline widths. Main navigation
+and original text stayed unchanged and restoring the loader and styles
+reproduced the baseline. A disposable unchanged public-author import in
+Exercise management failed the first changed comparison at 390 px in light.
+`test_collection_card_propagation` and `test_preview_propagation` confirmed
+the shared credit outline on Grid and previews while List retained inline
+text. `test_ui_screenshots_training` passed with updates disabled.
+A single edit to nonempty feedback messages reached the four Program
+validation alerts, all three confidential receipts and both restart
+warnings. Before reuse, the changed preview lacked all four markers.
+The pending submission check sends the first request to a hidden frame
+and intercepts it before storage, checks repeat submission is prevented,
+then resets the page state and submits normally.
+
 ### Previews and bookmarks (#430)
 
 `test_bookmark_propagation` replaces the bookmark icon with a star in
@@ -376,6 +396,13 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+### Publication review (#431)
+
+`test_trace_publication_owners` reconciles the shared controls and removal
+of all 35 migration ranges. `test_preview_cover_rejects_repeated_or_local_overrides`
+checks both the cover and shared credit. Local checks used SQLite and
+Chromium. Hosted CI and PostgreSQL remain separate checks.
 
 ### Previews and bookmarks (#430)
 

@@ -189,7 +189,7 @@ Prev and Next. [Filter chips](ui.md#filter-chips) remove one criterion while
 preserving the others. The shared [empty state](ui.md#library-empty) resets
 Library search or Discover filters and keeps the separate creation link for
 Exercises. See [preview navigation](#preview-navigation) for dialog and bookmark behavior.
-Publication management and revision review continue in #431.
+See [publication review](#publication-review) for author controls and reports.
 
 Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_collection_cards.py`.
 The test changes the visible title once in an isolated template loader,
@@ -235,6 +235,45 @@ from both sources. It checks Back and the result link independently, then
 repeats with the original icons. To rehearse a copy, point the imports in
 catalog_card.html at an unchanged copy of bookmark.html in the temporary
 loader. The Discover card must fail the star check.
+
+## Publication review
+
+Start with [public-author](ui.md#public-author) for the name people will
+see in Discover. Keep it separate from account preferences. A Program can
+show help and errors or lock the approved name. Workout preparation and
+private Exercise consent ask for the name before review. Exercise details
+offer the field inline beside Preview publication.
+
+| Consumer | Shared design and distinct decisions |
+| --- | --- |
+| Program and Workout Published lists | [Published plans](ui.md#published-plans) uses published-tile and Library actions. Programs expose aggregate saves and current followers. Workouts use the Workout summary and link to restoration when the source is archived. |
+| Exercise management | Published Exercises link to the private movement for review. The live listing and both plan cards call [withdraw-listing](ui.md#withdraw-listing) with the revision on screen. Withdrawal leaves the source available for republication. |
+| Program and Workout containing private choices | [Private decisions](ui.md#private-decisions) presents required consent for every movement, replacement links to individual options and a cancel route. The review grid also pairs a Program snapshot with its audience form. |
+| All three confirmation forms | [Publication heading](ui.md#publication-heading) identifies preparation or review. Workout review already has a cover title, so it uses the smaller publication-kind label. [Exercise release](ui.md#exercise-release) appears alone and in both plans through exercise-releases. Publication-proof carries the digest and approved identities. Publication-actions submits or leaves without saving. |
+| Source and advice | [Variation credit](ui.md#variation-credit) serves author and reader views of both plans. Workout advice also appears in both draft template previews. [Published rest](ui.md#published-rest) serves Program review, preview summary and both template sources, including an explicit zero. |
+| Existing copies | [Revision changes](ui.md#revision-changes) lists published changes and each private restart comparison. Only the latter can describe personal edits. The action row also serves Keep my copy on a Workout placement. |
+| Other accounts | [Private report](ui.md#private-report) owns the disclosure, reason, revision and receipt in each direct and fetched preview. A Program receipt uses the redirect query and the stored report. A query alone never confirms submission. |
+
+Use [feedback](ui.md#feedback) for the four Program validation messages,
+revision warnings and private receipts. Plain errors retain the field text
+color. A conflict needs a separate highlighted block and a receipt replaces
+the disclosure with a spaced status. Confirmation, withdrawal and reporting
+keep the submit label and announce pending saves in the form.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_publication_controls.py`.
+The test adds one distinct visible marker per shared template design in
+an isolated loader. Separate dotted outlines identify six style rules in
+a disposable Tailwind build. Compare the indicated controls, original text
+and Main navigation at both widths and themes, then repeat with the original
+loader and CSS. All cases use production routes with synthetic records.
+The template checks inspect both fetched responses and open dialogs. To
+rehearse a copy, import an unchanged copy of public-author in Exercise
+management only. The first changed review must fail for a missing marker.
+
+The credit alignment rule spans result cards and previews. Run
+`test_collection_card_propagation` and `test_preview_propagation` with
+the same settings. Only Grid cards and preview credits should gain the
+temporary outline. List resets the badge to inline text.
 
 ## Compose a form
 
