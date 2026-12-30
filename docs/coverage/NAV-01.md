@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Shared foundations (#424)
+
+At 390 and 1280 px in both themes, `test_navigation_foundations` tabs
+to the brand and checks a 2px outline, five hidden decorative navigation
+icons at 20px and the accessible theme action. With simulated phone insets
+of 12px left, 14px right and 20px bottom it checks the dock padding and
+126px clearance at the bottom of main. `test_large_text_navigation` checks
+all five links fit at enlarged text sizes from 320 to 1280 px.
+Physical devices and software keyboards remain manual checks.
+
 `test_detail_headers_match_their_collections` compares the Sessions and Library list headings with a reopened Finished Session, Program, Workout placement, reusable Workout and personal Exercise at 320, 390, 781 and 1280 px. It checks each breadcrumb path, the 16 px gap below Resume, left alignment, typography, title spacing and a long Workout name without horizontal overflow. It also opens full-page Saved previews of all three Library collections.
 
 `test_published_card_opens_listing_or_management` checks all three Published collections at 390 and 1280 px. A dialog keeps its breadcrumb without repeating the Library title. Reloading shows the full Library heading, and the Published link returns focus to the matching result.

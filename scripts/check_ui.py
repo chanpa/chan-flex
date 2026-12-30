@@ -109,7 +109,7 @@ def validate(base):
                 owners[path, number] = label[1:]
         else:
             raise ValueError(f"{path}:{first}: register a component ID")
-    ui_registry.registrations(registry, files, owners)
+    ui_registry.registrations(registry, files, owners, ui_index.template_references())
     if any("gallery" in entry for entry in registry["component"].values()):
         result = subprocess.run(
             ["uv", "run", "--locked", "python", "scripts/gallery.py", "--check"]

@@ -98,6 +98,14 @@ def template(path, key, entry, text, source, components):
         ):
             return "keep private markup inside the registered macro"
         return
+    if path == source == "templates/components/icon.html" and key == "icon":
+        # A literal path table is private data for the icon macro.
+        if not re.fullmatch(
+            r"{%\s*set paths\s*=\s*{(?:\s*'\w+':\s*'[Mm][MmZzLlHhVvCcSsQqTtAa0-9., +\-]+'\s*,?)+}\s*%}",
+            text,
+        ):
+            return "keep only named SVG paths alongside the icon macro"
+        return
     if source.endswith(".css"):
         if (
             not re.fullmatch(r"\s*<([a-z][\w-]*)\s+[^<>]*>[^<>]*(?:</\1>)?\s*", text)
@@ -157,8 +165,43 @@ def owns_renderer(entry, text):
     return False
 
 
+# Keep the boot sequence, stylesheet order and data-driven illustration
+# intact. None of these blocks is an ordinary macro or a CSS class caller.
+FIXED_BLOCKS = {
+    "templates/base.html": "@theme",
+    "input_styles.css": "@theme",
+    "templates/components/anatomy_card.html": "@anatomy",
+    "templates/components/anatomy_map.html": "@anatomy",
+}
+
+
+def foundation_blocks(original_regions):
+    for path, first, owner, block in original_regions:
+        key = FIXED_BLOCKS.get(path)
+        if key and (owner == key or owner.startswith("#424 ")):
+            yield path, first, key, block
+
+
+def migrated_selectors(original_regions, first, label, size):
+    # Only the first registration can inherit global selectors. Match the
+    # same slice of the old stylesheet, including split legacy ranges.
+    for path, start, owner, lines in original_regions:
+        if path != "base.css" or not start <= first < start + len(lines):
+            continue
+        if owner.startswith("#424 ") or (
+            owner == "#428 Site frame, brand and navigation"
+            and label == "@page-frame"
+            and first == start
+            and size == 6
+        ):
+            offset = first - start
+            yield from css_selectors("\n".join(lines[offset : offset + size]))
+
+
 def validate_regions(registry, files, regions, original_regions):
     components = registry["component"]
+    fixed = list(foundation_blocks(original_regions))
+    known_selectors = {}
     for path, first, label, lines in regions:
         if not label.startswith("@"):
             continue
@@ -167,6 +210,8 @@ def validate_regions(registry, files, regions, original_regions):
         source, _, _ = location(files, key, "source", entry["source"])
         text = "\n".join(lines)
         problem = None
+        if (path, first, label, lines) in fixed:
+            continue
         if ESCAPE.search(text):
             problem = "replace arbitrary markup and style inputs with named variants"
         elif path.startswith("templates/"):
@@ -174,12 +219,27 @@ def validate_regions(registry, files, regions, original_regions):
         elif path.endswith(".css"):
             # Existing compound selectors may keep their declarations.
             # Never grant a new parent selector through registry metadata.
-            existing = [
-                selector
-                for old_path, _, owner, block in original_regions
-                if old_path == path and owner == label
-                for selector in css_selectors("\n".join(block))
-            ]
+            if (path, label) not in known_selectors:
+                known_selectors[path, label] = [
+                    selector
+                    for old_path, _, owner, block in original_regions
+                    if old_path == path and owner == label
+                    for selector in css_selectors("\n".join(block))
+                ]
+            existing = known_selectors[path, label]
+            if path == "base.css" and key in {
+                "theme",
+                "keyboard-focus",
+                "motion",
+                "page-frame",
+                "typography",
+                "surfaces",
+                "anatomy",
+                "icon",
+            }:
+                existing.extend(
+                    migrated_selectors(original_regions, first, label, len(lines))
+                )
             problem = stylesheet(entry, text, existing)
         elif path != source:
             token = entry["consumer"]

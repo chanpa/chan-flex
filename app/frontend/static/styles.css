@@ -1195,8 +1195,10 @@ main:focus {
     --dock-shadow: 0 7px 30px light-dark(#162a1d1c, #0006);
     --backdrop: light-dark(#0f1c1759, #08091399);
     --scroll: light-dark(#899790, #555c5d);
-    --accent: light-dark(#196132, var(--lime));
-    --chart: light-dark(#267739, var(--lime));
+    --panel-radius: 1rem;
+    --focus: light-dark(#196132, #c6fa48);
+    --accent: light-dark(#196132, #c6fa48);
+    --chart: light-dark(#267739, #c6fa48);
     --tint: light-dark(
           #e5f5d2,
           var(--accent)
@@ -1214,6 +1216,7 @@ main:focus {
     --gold: light-dark(#865000, #ffcc72);
     --gold-soft: light-dark(#fff1d2, #ffcc7214);
     --red: light-dark(#ac3028, #ff918a);
+    --frame-width: min(92%, 1220px);
     --field: light-dark(white, #0d1011);
     --field-edge: light-dark(#808e86, #707c7a);
     --placeholder: light-dark(#5f6b65, #91999c);
@@ -1254,7 +1257,7 @@ main:focus {
     --cover-5: url("/static/cover-5.webp");
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: 3px;
   }
   body {
@@ -1862,7 +1865,7 @@ a:hover .frequency-bar, a:focus-visible .frequency-bar {
     border-radius: .7rem;
   }
   :where(main) .border.border-theme {
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
   }
   .card-stack {
     display: grid;
@@ -2164,7 +2167,7 @@ main:has(> .hero) {
   }
 }
 .site-header, body > main, .site-frame {
-  width: min(92%, 1220px);
+  width: var(--frame-width);
   margin-inline: auto;
 }
 body > main:has(.breadcrumbs:not(:where(dialog *))) {
@@ -2468,7 +2471,7 @@ body > main:has(.collection-heading .breadcrumbs, .breadcrumbs + .home-heading) 
   background: var(--card);
   border: 1px solid var(--panel-border);
   box-shadow: var(--panel-shadow);
-  border-radius: 1rem;
+  border-radius: var(--panel-radius);
   padding: 26px;
 }
 .headline, h1.display {

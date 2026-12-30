@@ -22,6 +22,7 @@ def test_find_primary_action():
     assert "disabled" in action
     assert "summary" in action and "disclosure" in action
     assert "components/create.html" in action and "progress/_exercise.html" in action
+    assert "components/create.html#L5" in action.split("**Consumers**")[1]
     assert "base.css#L939" in action
     assert "test_ui_screenshots" in action
 
@@ -128,8 +129,8 @@ def test_find_styles_by_rollout():
         ("base.css", ".progress-stat", "#442"),
         ("base.css", ".workout-badge", "#430"),
         ("base.css", ".dashboard-program-header", "#438"),
-        ("base.css", ".ui-icon", "#424"),
-        ("base.css", "body.training", "#424"),
+        ("base.css", ".ui-icon", "[icon]"),
+        ("base.css", "body.training", "[surfaces]"),
         ("catalog.css", "#preview .workout-sheet .top-container", "#430"),
         ("catalog.css", ".preview-banner", "#430"),
         ("catalog.css", ".catalog-fields", "#429"),
@@ -165,3 +166,40 @@ def test_gallery_links():
     assert "http://127.0.0.1:8023/#primary-action" in action
     assert "gallery/primary-action.html" in action
     assert "Legacy" in index.split("## Source ledger")[1]
+
+
+def test_foundation_consumers_use_classes():
+    index = generate()
+    surfaces = (
+        index.split("### surfaces\n")[1].split("**Consumers**")[1].splitlines()[0]
+    )
+    assert "home/_recent.html#L2" in surfaces
+    assert "session-dialogs.js#L155" in surfaces
+    assert "account.js" not in surfaces
+    assert "active-session.js" not in surfaces
+
+    typography = (
+        index.split("### typography\n")[1].split("**Consumers**")[1].splitlines()[0]
+    )
+    assert "components/collections.html#L83" in typography
+    assert "sessions/_cardio.html" not in typography
+    assert "progress/_efforts.html" not in typography
+    assert "active-session.js" not in typography
+
+
+def test_find_shared_foundations():
+    index = generate()
+    assert "| #424 | 0 |" in index
+    for owner, tokens in {
+        "theme": ["--lime", "--accent", "--focus", "--chart", "--record-gold"],
+        "typography": ["Barlow", "Anton"],
+        "surfaces": ["radius", "shadow", "border"],
+        "page-frame": ["--frame-width", "site-header", "collection"],
+        "keyboard-focus": ["focus-visible", "skip"],
+        "motion": ["prefers-reduced-motion"],
+        "icon": ["19", "54", "aria-hidden", "components/icon.html"],
+        "anatomy": ["muscle_colors"],
+    }.items():
+        entry = index.split(f"### {owner}\n")[1].split("\n###")[0]
+        for token in tokens:
+            assert token in entry, (owner, token)

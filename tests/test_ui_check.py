@@ -676,3 +676,62 @@ def test_orphan_gallery_example():
     example.write_text("<button>Unknown</button>")
     result = check()
     assert result.returncode and "gallery/unlisted.html" in result.stderr
+
+
+def test_foundation_migration_preserves_selector_boundaries():
+    register("theme", "base.css:1", "page.html:1", "text-theme")
+    replace(PAGE, "<p>Old</p>", '<p class="text-theme">Old</p>')
+    add_source("base.css", ":root { --ink: blue } .text-theme { color: var(--ink) }")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#424 Palette"')
+    git("add", ".")
+    git("commit", "-qm", "existing theme")
+    replace(REGISTRY, "#424 Palette", "@theme")
+    css = Path("app/frontend/base.css")
+    replace(css, "blue", "green")
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    replace(css, ".text-theme", ".page .text-theme")
+    result = check()
+    assert result.returncode and "override" in result.stderr
+
+
+def test_theme_cannot_expand_startup_markup():
+    register("theme", "base.css:1", "page.html:1", "text-theme")
+    replace(PAGE, "<p>Old</p>", '<p class="text-theme">Old</p>')
+    add_source("base.css", ".text-theme { color: blue }")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@theme"')
+    add_source("templates/base.html", "<html><head><script>restore()</script></head>")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#424 Startup"')
+    git("add", ".")
+    git("commit", "-qm", "existing startup")
+    replace(REGISTRY, "#424 Startup", "@theme")
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    replace(Path("app/frontend/templates/base.html"), "<head>", "<head><button>")
+    result = check()
+    assert result.returncode and "base.html:1" in result.stderr
+
+
+def test_icon_paths_are_data_only():
+    register("icon", "components/icon.html:2", "page.html:1", "icon(")
+    replace(PAGE, "<p>Old</p>", '{{ icon("sun") }}')
+    replace(REGISTRY, "#428 Heading", "@icon")
+    icons = Path("app/frontend/templates/components/icon.html")
+    icons.parent.mkdir()
+    icons.write_text(
+        "{% set paths = {'sun': 'M0 0h3'} %}\n"
+        '{% macro icon(name) %}<svg aria-hidden="true"><path d="{{ paths[name] }}"/></svg>{% endmacro %}'
+    )
+    with REGISTRY.open("a") as out:
+        print(
+            '[ledger."templates/components/icon.html"]\n"1-1" = "@icon"\n"2-2" = "@icon"',
+            file=out,
+        )
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    replace(icons, "M0 0h3", "<button>")
+    result = check()
+    assert result.returncode and "icon.html:1" in result.stderr

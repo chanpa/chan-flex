@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Shared foundations (#424)
+
+`test_shared_frame_change` rebuilds a copy of the production CSS after
+changing only the frame width from 92% to 84%. The site header and Discover
+heading both narrow and remain centered at 390 and 1280 px in both themes.
+The action fill and heading color stay unchanged. Reloading the original
+stylesheet restores both widths.
+
 ### Component gallery (#423)
 
 `test_gallery_search_and_focus` finds the primary action by purpose,
@@ -862,3 +870,14 @@ registration, missing, empty and unlisted files and a broken second state.
 `test_gallery_is_local_only` verifies app 404s. The Docker context excludes
 the gallery and data. The image job runs `scripts/smoke-docker.sh` to check
 the built filesystem and HTTP paths. The local Docker daemon was unavailable.
+
+### Shared foundation ownership (#424)
+
+`test_find_shared_foundations` locates eight owners and checks that no #424
+ranges remain. `test_foundation_migration_preserves_selector_boundaries`
+accepts a changed palette value and rejects an added parent selector.
+`test_theme_cannot_expand_startup_markup` rejects extra markup in the
+startup block. `test_icon_paths_are_data_only` rejects markup in the path
+table. `make check-css` rejected the stale staged stylesheet and passed
+with the Tailwind rebuild staged. Review indirect consumers and
+feature-specific styles in the remaining migration ledger.
