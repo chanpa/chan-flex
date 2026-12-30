@@ -11,7 +11,8 @@ remaining work, or an issue number to follow the same work across screens.
 1. Reuse a current component when its purpose fits. Follow its source, example
    and verification reference. Check the listed consumers before changing it.
 2. Extend the owner with a named variant for a genuine difference. Keep wording,
-   destinations and values as data. Avoid page-specific presentation overrides.
+   destinations and values as data. In review explain why the existing
+   variants cannot serve the interaction. Avoid page-specific presentation overrides.
 3. For a new purpose, including a one-off, add a stable `[component.id]` table
    in [ui.toml](ui.toml) with its first real caller. Copy the fields from a
    similar registration. Use a unique literal class or call token as
@@ -23,11 +24,37 @@ The source ledger uses inclusive line numbers under `app/frontend`.
 An `@id` assigns a range to a registration. A numbered item describes
 existing work for that rollout issue. It can describe an existing shared
 implementation awaiting registration. Keep it in place if it works.
-Split the range for a distinct purpose, preserving coverage on either side.
+Migrate whole ranges or leave one contiguous slice of each old range.
+Keep its filename, label, order and remaining lines unchanged.
 Move migrated lines to their owners, adjust shifted boundaries and remove
 obsolete entries. Never add a new exception or cover a page with one range.
 A component can own several ranges. Totals count outstanding ranges, so two
 copies of the same design remain visible until both migrate.
+
+## Check ownership
+
+Run `make check-ui` against HEAD before committing. For the whole integrated
+branch use `make check-ui BASE=origin/main`. The commit hook checks the
+staged snapshot against HEAD. CI compares the checkout to the PR base,
+the previous main revision or the tag's parent on a full tag run. A change
+to `docs/ui.md` alone selects normal verification.
+
+Point `source` to an owned definition, `example` to the actual call and
+`verify` to a test as `path.py::test_name`. For a renderer whose internal
+function differs from the public token, supply the literal `definition`.
+Use `fragment` for its supporting template path under `app/frontend`.
+Keep a macro and its private markup in a single owned range. In callers
+use registered calls, named options and data. For class-only components,
+use a single native element with the registered class. Keep styles rooted
+at that class or declare a single `selector` such as `#rest-preview`.
+Register JavaScript renderers separately. Supply text as data and constrain
+numeric styles in the component. Avoid caller classes, free-form markup
+and string-built HTML.
+
+The check follows literal tokens, ranges and references. Review indirect
+calls, aliases, computed selectors and dynamic content by hand. Compare
+overlapping purposes and record deliberate behavior differences. Run
+the relevant journeys to check what the browser renders.
 
 ## Reproduce the inventory
 
@@ -36,7 +63,8 @@ registry and working tree without importing the application or opening a databas
 
 ```sh
 python3 scripts/ui_index.py > docs/ui.md
-uv run --locked pytest -q tests/test_ui_index.py
+make check-ui
+uv run --locked pytest -q tests/test_ui_index.py tests/test_ui_check.py
 git diff -- docs/ui.toml docs/ui.md
 ```
 
@@ -77,4 +105,4 @@ Check for indirect use before removing them.
 Line coverage cannot judge whether a label describes the right purpose,
 whether two designs are duplicates, or whether a same-size edit changed
 behavior. Review those decisions and run the [focused journeys](testing.md#focused-checks).
-Enforcement and the local gallery follow in #422 and #423.
+The local gallery follows in #423.

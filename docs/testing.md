@@ -17,7 +17,7 @@ Commits, branch pushes and batch verification skip tests when every changed
 path is one of the following.
 
 - `README.md`, `GLOSSARY.md` or `AGENTS.md` at the repository root
-- A file ending in `.md` anywhere under `docs/` or `.agents/skills/`
+- A file ending in `.md` under `docs/` or `.agents/skills/`, except `docs/ui.md`
 
 For `docs/product-spec.md` or `docs/coverage/` edits, the lightweight
 story consistency check still runs. Stage each story with its evidence.
@@ -37,7 +37,10 @@ unavailable diffs select normal checks. Release tags always use the
 
 Pre-commit runs `make check-commit` for coverage consistency, Ruff, a health
 check, staged Python tests and focused suites selected by changed app paths.
-Frontend changes also run CSS and template checks.
+The [UI check](ui-guide.md#check-ownership) runs on the staged snapshot,
+including for an index-only change. Focused pushes, batch verification and
+the CI source job use the reviewed or event base. Frontend changes also run
+CSS and template checks.
 
 Staging `scripts/batch*.py`, `scripts/verification.py`, `scripts/verify-local.sh`,
 `scripts/check-focused.sh`, `scripts/focused_browser.py`, `scripts/change_scope.py` or
@@ -50,7 +53,7 @@ either side of a rename count. Each selected file runs once in the hook’s
 health and staged test invocation. Staged deletions are omitted from that
 invocation. A failed suite blocks the commit. Unstaged edits alone do not
 expand selection. Checks read the working
-tree and use the index for test selection and the generated stylesheet.
+tree except for staged UI and story checks, test selection and the generated stylesheet.
 
 From a clean checkout, run `make test` to reproduce the shared checks.
 It installs locked dependencies, checks generated CSS, Jinja formatting,

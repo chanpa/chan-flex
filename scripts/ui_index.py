@@ -17,16 +17,25 @@ def link(location):
     return f"[{location}](../app/frontend/{path}#L{line})"
 
 
+def is_consumer(entry, text):
+    text = re.sub(r"{#.*?#}|<!--.*?-->|/\*.*?\*/", "", text)
+    if text.lstrip().startswith(("//", "{#", "<!--", "/*")):
+        return False
+    token = entry["consumer"]
+    end = "" if token.endswith("(") else r"(?![\w-])"
+    return (
+        re.search(r"(?<![\w-])" + re.escape(token) + end, text)
+        and "macro " not in text
+        and "function " not in text
+    )
+
+
 def consumers(entry):
-    for pattern in ("templates/**/*.html", "static/*.js"):
+    for pattern in ("templates/**/*.html", "static/**/*.js"):
         for path in sorted(FRONTEND.glob(pattern)):
             name = path.relative_to(FRONTEND).as_posix().removeprefix("templates/")
             for line, text in enumerate(path.read_text().splitlines(), 1):
-                if (
-                    entry["consumer"] in text
-                    and "macro " not in text
-                    and "function " not in text
-                ):
+                if is_consumer(entry, text):
                     yield link(f"{name}:{line}")
                     break
 

@@ -789,3 +789,26 @@ summaries and the hidden marker rule.
 Five registrations and 919 numbered ranges remain in the initial inventory.
 No production use moved. Semantic duplication and boundary accuracy need human
 review. This work does not enforce migration policy or ship a gallery.
+
+### UI ownership (#422)
+
+In `tests/test_ui_check.py`, `test_unregistered_source`,
+`test_same_count_replacement` and `test_new_renderer_inside_existing_source`
+reject uncovered templates, partials, styles, inline and external scripts,
+inline response HTML and an edited legacy line with a file diagnostic.
+`test_caller_cannot_hide_behind_owner`, `test_page_sized_owner`,
+`test_no_escape_hatches`, `test_no_selector_exclusions` and
+`test_claiming_another_implementation` reject raw callers, arbitrary
+class and HTML inputs, parent selectors and extra exclusions.
+`test_registry_diagnostic`, `test_bad_metadata`,
+`test_obsolete_example_in_comment`, `test_retired_component` and
+`test_stale_index` identify invalid IDs, references, missing documentation,
+obsolete examples, new retired calls and the regeneration command.
+`test_private_markup_and_named_variants`, `test_private_styles`,
+`test_first_caller`, `test_composition` and `test_migrate_part_of_range`
+accept private rules, bounded sizing, a named variant, registered CSS
+and JS with first callers, nested calls and a shrinking exception.
+`test_commit_snapshot` accepts a good index despite a broken working copy
+and rejects a bad staged line despite a local repair. All 46 cases passed.
+No production use moved. Dynamic calls, purpose overlap and deliberate
+behavior differences still need human review.

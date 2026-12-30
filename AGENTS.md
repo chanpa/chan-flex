@@ -4,7 +4,8 @@
 
 Before designing UI, search the [component index](docs/ui.md) by purpose.
 Follow the [contributor guide](docs/ui-guide.md) to reuse, extend or register
-an owner with its first use and regenerate the index.
+an owner with its first use and regenerate the index. Explain why the closest
+alternative cannot serve a new component or variant. Run `make check-ui`.
 
 ### Issue tracker
 
