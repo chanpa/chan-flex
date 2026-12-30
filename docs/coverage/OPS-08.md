@@ -4,6 +4,14 @@
 
 ### Previews and bookmarks (#430)
 
+`test_bookmark_propagation` replaces the bookmark icon with a star in
+one isolated template. Across all three collections, Discover cards,
+Saved removals and both fetched and direct previews from each source
+show the star at 390 and 1280 px in both themes. Back and result labels
+stay unchanged. Restoring the loader returns the original icons. A
+disposable copy of the unchanged button in the card renderer failed
+the star check on Beginner 5×5.
+
 `test_preview_propagation` changes the shared heading in an isolated loader.
 The [consumer inventory](../ui-guide.md#preview-navigation) covers Discover,
 Saved and Published, the corresponding direct links, a private Exercise,

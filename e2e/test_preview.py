@@ -126,3 +126,101 @@ async def test_bookmark_round_trip(browser, browser_app, width):
         await expect(
             dialog.get_by_role("button", name="Save", pressed=False)
         ).to_be_visible()
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+@pytest.mark.parametrize(
+    "path,exercise",
+    [
+        ("programs/beginner-5x5", "Goblet Squat"),
+        ("workouts/classic-body-part-split-4", "Overhead Press"),
+    ],
+)
+async def test_nested_exercise_from_direct_preview(
+    browser, browser_app, width, path, exercise
+):
+    page = await signed_in_page(browser, browser_app, width)
+    direct = f"{browser_app['base_url']}/discover/{path}"
+    await page.goto(direct)
+    if path.startswith("programs/"):
+        await page.get_by_text("Workout 01", exact=True).click()
+    link = page.get_by_role("link", name=exercise, exact=True)
+    await link.press("Enter")
+    dialog = page.get_by_role("dialog")
+    await expect(dialog).to_have_accessible_name(exercise)
+    await page.go_back()
+    await expect(page).to_have_url(direct)
+    await expect(link).to_be_focused()
+    await page.go_forward()
+    await expect(dialog).to_have_accessible_name(exercise)
+    await expect(dialog.get_by_role("button", name="Close")).to_be_focused()
+    await page.keyboard.press("Escape")
+    await expect(page).to_have_url(direct)
+    await expect(link).to_be_focused()
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_bookmark_propagation(browser, browser_app, theme, width, monkeypatch):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    page.set_default_timeout(4000)
+    base = browser_app["base_url"]
+
+    async def compare(marker=""):
+        async def check_button(button):
+            await expect(button).to_be_visible()
+            await expect(button).to_have_text(marker, use_inner_text=True)
+            if not marker:
+                await expect(button.locator("svg")).to_be_visible()
+
+        views = []
+        for collection in ("programs", "workouts", "exercises"):
+            discover = f"{base}/discover/{collection}?source=official"
+            saved = f"{base}/{collection}/saved"
+            await page.goto(discover)
+            card = page.get_by_role("article").first
+            name = (await card.get_by_role("heading").text_content()).strip()
+            bookmark = card.get_by_role("button", name="Bookmark", pressed=False)
+            await check_button(bookmark)
+            await bookmark.press("Enter")
+            for url, label in [(discover, "Bookmark"), (saved, "Remove bookmark")]:
+                if url == saved:
+                    await page.goto(saved)
+                await expect(page.locator("html")).to_have_css("color-scheme", theme)
+                button = page.get_by_role("button", name=label, pressed=True)
+                await check_button(button)
+                link = page.get_by_role("link").filter(
+                    has=page.get_by_role("heading", name=name, exact=True)
+                )
+                await expect(link.get_by_role("heading")).to_have_text(name)
+                await link.press("Enter")
+                dialog = page.get_by_role("dialog")
+                await expect(dialog).to_have_accessible_name(name)
+                await check_button(dialog.get_by_role("button", pressed=True))
+                direct = page.url
+                back = dialog.get_by_role("button", name="Back", exact=True)
+                await expect(back).to_have_text("Back")
+                await back.press("Enter")
+                await expect(link).to_be_focused()
+                await page.goto(direct)
+                await check_button(
+                    page.get_by_role("button", name="Remove", pressed=True)
+                )
+                views.append((name, direct))
+            await page.goto(saved)
+            removal = page.get_by_role("button", name="Remove bookmark")
+            await removal.press("Enter")
+            await expect(removal).to_have_count(0)
+        return views
+
+    baseline = await compare()
+    owner = "components/bookmark.html"
+    loader = templates.env.loader
+    source, _, _ = loader.get_source(templates.env, owner)
+    probe = source.replace('{{ icon("save") }}', "★", 1)
+    with monkeypatch.context() as patch:
+        edited = ChoiceLoader([DictLoader({owner: probe}), loader])
+        patch.setattr(templates, "env", templates.env.overlay(loader=edited))
+        assert await compare("★") == baseline
+    assert await compare() == baseline

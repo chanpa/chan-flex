@@ -4,6 +4,12 @@
 
 ### Previews and bookmarks (#430)
 
+`test_nested_exercise_from_direct_preview` opens Goblet Squat from
+Beginner 5×5 and Overhead Press from Shoulder Press and Raises at 390
+and 1280 px. Chromium reports the Exercise as the dialog name on entry
+and Forward. Back and Escape return focus to the Exercise link at the
+original Program or Workout address.
+
 `test_nested_program_return` and `test_nested_workout_exercise_return`
 restore the nested link, expanded muscles and outer result. The first
 also reloads without an opener and follows the filtered breadcrumb.

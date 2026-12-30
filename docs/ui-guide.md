@@ -228,6 +228,14 @@ in the banner only. The direct Program and Workout comparisons must fail.
 For a repeated same-file definition or a parent CSS override, run the
 disposable registry rehearsals in `tests/test_ui_check.py`.
 
+The separate bookmark probe replaces the save icon in bookmark-button
+with a star. For each collection it checks the Discover card before and
+after saving, the Saved removal button and the fetched and direct previews
+from both sources. It checks Back and the result link independently, then
+repeats with the original icons. To rehearse a copy, point the imports in
+catalog_card.html at an unchanged copy of bookmark.html in the temporary
+loader. The Discover card must fail the star check.
+
 ## Compose a form
 
 Use [action](ui.md#action) for labeled controls. Inside a form a native

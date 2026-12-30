@@ -4,6 +4,12 @@
 
 ### Previews and bookmarks (#430)
 
+`test_bookmark_propagation` saves from each Discover collection by
+keyboard, checks the pressed button in both sources and their fetched
+and direct previews, then removes the bookmark from Saved. It repeats
+the journey in both themes at both widths with a temporary icon edit
+and after restoration.
+
 `test_bookmark_round_trip` saves from each preview, reloads, removes from
 a Saved preview and checks the collection, source card and reopened
 preview at both widths. `test_forward_restores_current_bookmark` checks
