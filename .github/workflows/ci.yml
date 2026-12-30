@@ -133,6 +133,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: make check-ui
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || (github.ref_type == 'branch' && github.event.before) || 'HEAD^' }}
       - run: make test-source
         env:
           EXERCISE_BASE: ${{ github.event.pull_request.base.sha || (github.ref_type == 'branch' && github.event.before) || 'HEAD^' }}

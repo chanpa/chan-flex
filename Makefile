@@ -103,6 +103,7 @@ test-migrations: check-uv check-node
 test-source: pytest_selection := $(addprefix --ignore=,$(tooling_files) $(migration_files))
 test-full: pytest_selection := e2e tests
 test-full: extra_checks := install-chromium
+test test-full: check-ui
 test test-source test-full: check-uv check-node
 	npm ci
 	uv sync --locked --all-groups
@@ -231,6 +232,10 @@ check-quality: check-coverage
 
 check-commit:
 	bash scripts/check-commit.sh
+
+.PHONY: check-ui
+check-ui:
+	python3 scripts/check_ui.py --base "$(or $(BASE),HEAD)"
 
 check-focused: check-quality
 	sh scripts/check-focused.sh "$(BASE)"

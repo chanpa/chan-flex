@@ -789,3 +789,48 @@ summaries and the hidden marker rule.
 Five registrations and 919 numbered ranges remain in the initial inventory.
 No production use moved. Semantic duplication and boundary accuracy need human
 review. This work does not enforce migration policy or ship a gallery.
+
+### UI ownership (#422)
+
+In `tests/test_ui_check.py`, `test_unregistered_source`,
+`test_same_count_replacement` and `test_new_renderer_inside_existing_source`
+reject uncovered templates, partials, styles, inline and external scripts,
+inline response HTML and an edited legacy line with a file diagnostic.
+`test_caller_cannot_hide_behind_owner`, `test_page_sized_owner`,
+`test_no_escape_hatches`, `test_no_selector_exclusions` and
+`test_claiming_another_implementation` reject raw callers, arbitrary
+class and HTML inputs, parent selectors and extra exclusions.
+`test_registry_diagnostic`, `test_bad_metadata`,
+`test_obsolete_example_in_comment`, `test_retired_component` and
+`test_stale_index` identify invalid IDs, references, missing documentation,
+obsolete examples, new retired calls and the regeneration command.
+`test_private_markup_and_named_variants`, `test_private_styles`,
+`test_first_caller`, `test_composition` and `test_migrate_part_of_range`
+accept private rules, bounded sizing, a named variant, registered CSS
+and JS with first callers, nested calls and a shrinking exception.
+`test_commit_snapshot` accepts a good index despite a broken working copy
+and rejects a bad staged line despite a local repair.
+`test_css_definition_is_not_a_caller`, `test_css_example_must_apply_the_class`
+and `test_registry_diagnostic` reject stylesheet examples, data attributes
+in place of classes and verification links to ordinary functions.
+`test_data_class_does_not_identify_a_component` and `test_nested_caller_override`
+reject misleading attributes and styling added to a nested control.
+`test_no_escape_hatches` checks second interpolations in classes and styles.
+`test_claiming_another_implementation` rejects sibling selectors.
+`test_renderer_ends_at_its_function` and `test_fragment_ends_at_its_registered_root`
+reject extra renderers and unrelated sibling markup.
+`test_class_in_title_is_not_an_example` and
+`test_registered_range_requires_actual_class` reject a class mentioned
+inside a title and an ignored duplicate class attribute.
+`test_selector_lookup_is_not_a_class_application` rejects a JavaScript
+lookup and accepts literal className, classList.add and setAttribute uses.
+`test_private_styles` accepts nth-child arithmetic and attribute word matching.
+`test_claiming_another_implementation` rejects sibling overrides following both.
+`test_inactive_class_application` and `test_obsolete_example_in_multiline_comment`
+identify obsolete examples by line inside JavaScript block comments,
+template literals, Jinja comments and HTML comments.
+`test_live_application_after_quoted_comment_markers` accepts a live class
+assignment with a trailing comment between quoted comment delimiters.
+All 74 ownership and nine inventory cases passed locally.
+No production use moved. Dynamic calls, purpose overlap and deliberate
+behavior differences still need human review.

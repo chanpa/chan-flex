@@ -1,0 +1,588 @@
+"""Rehearse contributor checks with a real, disposable registry and Git history."""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGE = Path("app/frontend/templates/page.html")
+REGISTRY = Path("docs/ui.toml")
+INDEX = Path("docs/ui.md")
+
+
+def git(*args):
+    subprocess.run(["git", *args], check=True)
+
+
+def generate():
+    INDEX.write_bytes(subprocess.check_output([sys.executable, "scripts/ui_index.py"]))
+
+
+@pytest.fixture(autouse=True)
+def repository(tmp_path, monkeypatch):
+    for key in list(os.environ):
+        if key.startswith("GIT_"):
+            monkeypatch.delenv(key)
+    monkeypatch.chdir(tmp_path)
+    git("init", "-q")
+    git("config", "core.hooksPath", "/dev/null")
+    git("config", "commit.gpgSign", "false")
+    git("config", "user.name", "Test")
+    git("config", "user.email", "test@example.test")
+    shutil.copytree(ROOT / "scripts", "scripts")
+    PAGE.parent.mkdir(parents=True)
+    PAGE.write_text('<p>Old</p>\n{{ badge("Draft") }}\n')
+    Path("app/application.py").write_text('render("page.html")')
+    Path("test_badge.py").write_text("def test_label(): pass")
+    Path("app/frontend/templates/badge.html").write_text(
+        '{% macro badge(label) %}\n<b class="badge">{{ label }}</b>\n{% endmacro %}\n'
+    )
+    REGISTRY.parent.mkdir()
+    REGISTRY.write_text("""[component.badge]
+purpose = "Identify a state"
+scope = "Shared"
+status = "current"
+source = "badge.html:1"
+example = "page.html:2"
+consumer = "badge("
+verify = "test_badge.py::test_label"
+inputs = "label"
+variants = "plain"
+states = "visible"
+constraints = "short"
+alternatives = "title"
+[dialog]
+purpose = "Prompt"
+journey = "Entry"
+behavior = "Enter"
+destination = "Save"
+source = ["page.html:1"]
+verify = "test_badge.py::test_label"
+[dialog.alternatives]
+[duplicates]
+[rollout]
+428 = "Shell"
+[ledger."templates/page.html"]
+"1-1" = "#428 Heading"
+"2-2" = "@badge"
+[ledger."templates/badge.html"]
+"1-3" = "@badge"
+""")
+    generate()
+    git("add", ".")
+    git("commit", "-qm", "base")
+
+
+def check(*args):
+    return subprocess.run(
+        [sys.executable, "scripts/check_ui.py", *args], capture_output=True, text=True
+    )
+
+
+def test_same_count_replacement():
+    PAGE.write_text(PAGE.read_text().replace("<p>Old</p>", "<button>New</button>"))
+    result = check()
+    assert result.returncode
+    assert "page.html:1" in result.stderr and "register" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("path", "source"),
+    [
+        ("templates/page.html", "<script>document.createElement('a')</script>"),
+        ("styles.css", ".local { color: red }"),
+        ("templates/components/new.html", "{% macro new() %}<b>Hi</b>{% endmacro %}"),
+        ("static/nested/create.js", "document.createElement('button')"),
+        ("templates/_response.html", "<li>New</li>"),
+        ("../routes/new.py", "return HTMLResponse('<li>New</li>')"),
+    ],
+)
+def test_unregistered_source(path, source):
+    file = Path("app/frontend") / path
+    file.parent.mkdir(parents=True, exist_ok=True)
+    with file.open("a") as out:
+        print(source, file=out)
+    result = check()
+    assert result.returncode
+    assert file.name in result.stderr and "register" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "diagnostic"),
+    [
+        ("@badge", "@absent", "absent"),
+        ("[component.badge]", '[component.""]', "ID"),
+        ("[component.badge]", "[component.badge]\n[component.badge]", "badge"),
+        ('purpose = "Identify a state"', "", "purpose"),
+        ("badge.html:1", "badge.html:2", "source"),
+        ("page.html:2", "page.html:1", "example"),
+        ("test_label", "retired", "verify"),
+        ("test_badge.py::test_label", "scripts/ui_index.py::main", "verify"),
+        ("#428 Heading", "#428 New", "register"),
+        ("[dialog]", "[exclude]\npages = true\n[dialog]", "exclude"),
+    ],
+)
+def test_registry_diagnostic(old, new, diagnostic):
+    REGISTRY.write_text(REGISTRY.read_text().replace(old, new))
+    result = check()
+    assert result.returncode
+    assert diagnostic in result.stderr and "ui.toml" in result.stderr
+
+
+def test_stale_index():
+    INDEX.write_text("obsolete")
+    result = check()
+    assert result.returncode
+    assert "ui_index.py" in result.stderr
+
+
+def replace(path, old, new):
+    assert old in path.read_text()
+    path.write_text(path.read_text().replace(old, new))
+
+
+BADGE = Path("app/frontend/templates/badge.html")
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "<button>New</button>",
+        "<script>document.createElement('a')</script>",
+        "{{ badge('Draft', extra_class='red') }}",
+        "{{ badge('Draft', html=custom|safe) }}",
+        "{{ unregistered() }}",
+    ],
+)
+def test_caller_cannot_hide_behind_owner(extra):
+    replace(PAGE, '{{ badge("Draft") }}', '{{ badge("Draft") }}' + extra)
+    result = check()
+    assert result.returncode
+    assert "page.html:2" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "markup",
+    [
+        '<b class="{{ extra_class }}">',
+        """<b class="{{ 'warn' if label else 'plain' }} {{ label }}">""",
+        """<b style="width: {{ [size|int, 20]|min }}px; color: {{ label }}">""",
+        "{{ label|safe }}",
+        "{{ caller() }}",
+        '<b style="{{ style }}">',
+    ],
+)
+def test_no_escape_hatches(markup):
+    replace(BADGE, '<b class="badge">', markup)
+    result = check()
+    assert result.returncode
+    assert "badge.html" in result.stderr
+
+
+def test_private_markup_and_named_variants():
+    replace(BADGE, "badge(label)", 'badge(label, tone="plain", size=1)')
+    replace(
+        BADGE,
+        '<b class="badge">',
+        """<b class="badge {{ 'warn' if tone == 'warn' else 'plain' }}"><i style="width: {{ [size|int, 20]|min }}px"></i>""",
+    )
+    replace(REGISTRY, 'variants = "plain"', 'variants = "plain, warn"')
+    replace(PAGE, '"Draft"', '"Draft", tone="warn", size=4')
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+
+
+def test_page_sized_owner():
+    replace(PAGE, "<p>Old</p>", "{% extends 'badge.html' %}<nav></nav>")
+    replace(REGISTRY, '"1-1" = "#428 Heading"\n"2-2"', '"1-2"')
+    generate()
+    result = check()
+    assert result.returncode
+    assert "page.html" in result.stderr
+
+
+def add_source(path, text):
+    (Path("app/frontend") / path).write_text(text)
+    with REGISTRY.open("a") as out:
+        print(f'[ledger."{path}"]\n"1-1" = "@badge"', file=out)
+    generate()
+
+
+@pytest.mark.parametrize(
+    ("path", "text"),
+    [
+        ("caller.css", ".page .badge { color: red }"),
+        ("caller.css", ".badge + button { color: red }"),
+        ("caller.css", ".badge:hover ~ a { color: red }"),
+        ("caller.css", ".badge:nth-child(2n+1) + button { color: red }"),
+        ("caller.css", '.badge[aria-describedby~="help"] ~ a { color: red }'),
+        ("caller.css", ".badge .btn-primary { color: red }"),
+        ("caller.css", ".unrelated { color: red }"),
+        ("caller.js", "document.createElement('button')"),
+    ],
+)
+def test_claiming_another_implementation(path, text):
+    add_source(path, text)
+    result = check()
+    assert result.returncode
+    assert path in result.stderr
+
+
+@pytest.mark.parametrize(
+    "selector",
+    [".badge > b", ".badge:nth-child(2n+1)", '.badge[aria-describedby~="help"]'],
+)
+def test_private_styles(selector):
+    add_source("badge.css", selector + " { color: red }")
+    result = check()
+    assert result.returncode == 0, result.stderr
+
+
+def test_retired_component():
+    replace(REGISTRY, '"current"', '"deprecated"')
+    generate()
+    assert check().returncode == 0
+    replace(PAGE, '{{ badge("Draft") }}', '{{ badge("Draft") }}{{ badge("New") }}')
+    result = check()
+    assert result.returncode and "deprecated" in result.stderr
+
+
+def scope(*args):
+    return subprocess.run(
+        [sys.executable, "scripts/change_scope.py", *args],
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_commit_snapshot():
+    replace(PAGE, "Draft", "Published")
+    git("add", PAGE)
+    clean = PAGE.read_text()
+    PAGE.write_text("unstaged")
+    result = scope("--cached")
+    assert result.returncode == 0 and result.stdout == "full\n", result.stderr
+    PAGE.write_text(clean.replace("Old", "New"))
+    git("add", PAGE)
+    PAGE.write_text(clean)
+    result = scope("--cached")
+    assert result.returncode and "page.html:1" in result.stderr
+
+
+def test_ci_scope_and_rules():
+    Path("docs/guide.md").touch()
+    git("add", "docs")
+    git("commit", "-qm", "guide")
+    assert scope("--base", "HEAD^").stdout == "docs\n"
+    INDEX.write_text("stale")
+    git("add", INDEX)
+    git("commit", "-qm", "index")
+    assert scope("--base", "HEAD^").stdout == "full\n"
+    shutil.copy(ROOT / "Makefile", ".")
+    command = ["make", "check-ui", "BASE=HEAD^"]
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode and "ui_index.py" in result.stderr
+    generate()
+    subprocess.run(command, check=True)
+    replace(PAGE, "Old", "New")
+    git("add", ".")
+    git("commit", "-qm", "replace")
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode and "page.html:1" in result.stderr
+
+
+def test_no_selector_exclusions():
+    replace(
+        REGISTRY, 'scope = "Shared"', 'scope = "Shared"\nselectors = [".page .badge"]'
+    )
+    add_source("caller.css", ".page .badge { color: red }")
+    result = check()
+    assert result.returncode and "selector" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("variants", "[missing](../app/frontend/absent.css#L3)"),
+        ("fragment", "templates/absent.html"),
+        ("selector", ".page .badge"),
+    ],
+)
+def test_bad_metadata(field, value):
+    if field == "variants":
+        replace(REGISTRY, '"plain"', f'"{value}"')
+    else:
+        replace(REGISTRY, 'scope = "Shared"', f'scope = "Shared"\n{field} = "{value}"')
+    generate()
+    result = check()
+    assert result.returncode and field in result.stderr
+
+
+def test_obsolete_example_in_comment():
+    replace(PAGE, '{{ badge("Draft") }}', '{# {{ badge("Draft") }} #}')
+    generate()
+    result = check()
+    assert result.returncode and "example" in result.stderr
+
+
+@pytest.mark.parametrize(("start", "end"), [("{#", "#}"), ("<!--", "-->")])
+def test_obsolete_example_in_multiline_comment(start, end):
+    replace(PAGE, '{{ badge("Draft") }}', start + '\n{{ badge("Draft") }}\n' + end)
+    replace(REGISTRY, "page.html:2", "page.html:3")
+    replace(REGISTRY, '"2-2" = "@badge"', '"2-4" = "@badge"')
+    generate()
+    result = check()
+    assert result.returncode and "obsolete example page.html:3" in result.stderr
+
+
+def test_composition():
+    Path("app/frontend/templates/state.html").write_text(
+        '{% macro state() %}{{ badge("New") }}{% endmacro %}\n'
+    )
+    replace(PAGE, '{{ badge("Draft") }}', '{{ badge("Draft") }}{{ state() }}')
+    with REGISTRY.open("a") as out:
+        print('[ledger."templates/state.html"]\n"1-1" = "@state"', file=out)
+        print(
+            REGISTRY.read_text()
+            .split("[dialog]")[0]
+            .replace("badge", "state")
+            .replace("test_state", "test_badge"),
+            file=out,
+        )
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+
+
+def register(key, source, example, consumer):
+    entry = REGISTRY.read_text().split("[dialog]")[0]
+    entry = entry.replace("component.badge", f"component.{key}")
+    entry = entry.replace("badge.html:1", source).replace("page.html:2", example)
+    with REGISTRY.open("a") as out:
+        print(entry.replace("badge(", consumer), file=out)
+
+
+@pytest.mark.parametrize(
+    ("path", "implementation", "caller", "token"),
+    [
+        ("chip.css", ".chip { color: red }", '<span class="chip">New</span>', "chip"),
+        (
+            "render.js",
+            "function chip() { return document.createElement('span') }",
+            "chip()",
+            "chip(",
+        ),
+    ],
+)
+def test_first_caller(path, implementation, caller, token):
+    register(
+        "chip",
+        path + ":1",
+        "caller.js:1" if path.endswith("js") else "page.html:1",
+        token,
+    )
+    add_source(path, implementation)
+    if path.endswith("js"):
+        add_source("caller.js", caller)
+    else:
+        replace(REGISTRY, "#428 Heading", "@chip")
+        replace(PAGE, "<p>Old</p>", caller)
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@chip"')
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+
+
+def register_chip(example):
+    register("chip", "chip.css:1", example, "chip")
+    add_source("chip.css", ".chip { color: red }")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@chip"')
+
+
+@pytest.mark.parametrize("override", ['style="color:red"', 'class="chip red"'])
+def test_nested_caller_override(override):
+    register_chip("badge.html:2")
+    replace(BADGE, 'class="badge"', 'class="chip"')
+    generate()
+    assert check().returncode == 0
+    attribute = override if override.startswith("class") else f'class="chip" {override}'
+    replace(BADGE, 'class="chip"', attribute)
+    result = check()
+    assert result.returncode and "badge.html:1" in result.stderr
+
+
+def test_data_class_does_not_identify_a_component():
+    register_chip("page.html:1")
+    replace(REGISTRY, "#428 Heading", "@chip")
+    replace(PAGE, "<p>Old</p>", '<span data-class="chip" class="new">New</span>')
+    generate()
+    result = check()
+    assert result.returncode and "page.html:1" in result.stderr
+
+
+def test_css_example_must_apply_the_class():
+    register_chip("badge.html:2")
+    replace(BADGE, 'class="badge"', 'data-class="chip" class="badge"')
+    generate()
+    result = check()
+    assert result.returncode and "example" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "attributes",
+    [
+        'title=\'Use class="chip" here\' class="new"',
+        'class="new" class="chip"',
+    ],
+)
+def test_registered_range_requires_actual_class(attributes):
+    register_chip("badge.html:2")
+    replace(BADGE, 'class="badge"', 'class="chip"')
+    replace(REGISTRY, "#428 Heading", "@chip")
+    replace(PAGE, "<p>Old</p>", f"<span {attributes}>New</span>")
+    generate()
+    result = check()
+    assert result.returncode and "page.html:1 (chip)" in result.stderr
+
+
+def test_class_in_title_is_not_an_example():
+    register_chip("page.html:1")
+    replace(REGISTRY, "#428 Heading", "@chip")
+    replace(
+        PAGE,
+        "<p>Old</p>",
+        """<span title='Use class="chip" here' class="new">New</span>""",
+    )
+    generate()
+    result = check()
+    assert result.returncode and "obsolete example page.html:1" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "application",
+    [
+        'done.className = "chip";',
+        "done.classList.add('chip');",
+        'done.setAttribute("class", "chip");',
+    ],
+)
+def test_selector_lookup_is_not_a_class_application(application):
+    lookup = 'const button = dialog.querySelector(".chip[data-dismiss]");'
+    register_renderer(lookup, 2)
+    result = check()
+    assert result.returncode and "obsolete example render.js:2" in result.stderr
+    replace(Path("app/frontend/render.js"), lookup, application)
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+
+
+def register_renderer(body, line):
+    register_chip(f"render.js:{line}")
+    register("render", "render.js:1", "caller.js:1", "render(")
+    script = "function render(done, dialog) {\n" + body + "\n}"
+    add_source("render.js", script)
+    add_source("caller.js", "render(done, dialog)")
+    replace(
+        REGISTRY,
+        '"render.js"]\n"1-1" = "@badge"',
+        f'"render.js"]\n"1-{len(script.splitlines())}" = "@render"',
+    )
+    replace(
+        REGISTRY, '"caller.js"]\n"1-1" = "@badge"', '"caller.js"]\n"1-1" = "@render"'
+    )
+    generate()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        '/*\ndone.className = "chip";\n*/',
+        'const example = `\ndone.className = "chip";\n`;',
+    ],
+)
+def test_inactive_class_application(body):
+    register_renderer(body, 3)
+    result = check()
+    assert result.returncode and "obsolete example render.js:3" in result.stderr
+
+
+def test_live_application_after_quoted_comment_markers():
+    register_renderer(
+        """const markers = ["/*", '/*', `/*`];
+done.className = "chip"; // action button
+const end = "*/";""",
+        3,
+    )
+    result = check()
+    assert result.returncode == 0, result.stderr
+
+
+def test_css_definition_is_not_a_caller():
+    register_chip("chip.css:1")
+    generate()
+    result = check()
+    assert result.returncode and "example" in result.stderr
+
+
+def test_migrate_part_of_range():
+    replace(PAGE, "<p>Old</p>", "<p>Old</p>\n<p>Next</p>")
+    replace(REGISTRY, '"1-1" = "#428 Heading"\n"2-2"', '"1-2" = "#428 Heading"\n"3-3"')
+    replace(REGISTRY, "page.html:2", "page.html:3")
+    generate()
+    git("add", ".")
+    git("commit", "-qm", "two old lines")
+    replace(PAGE, "<p>Next</p>", '{{ badge("New") }}')
+    replace(REGISTRY, '"1-2" = "#428 Heading"\n"3-3"', '"1-1" = "#428 Heading"\n"2-3"')
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "function other() { document.body.append(document.createElement('dialog')) }",
+        "document.body.append(document.createElement('dialog'))",
+    ],
+)
+def test_renderer_ends_at_its_function(extra):
+    register("chip", "render.js:1", "caller.js:1", "chip(")
+    add_source("render.js", "function chip() { return document.createElement('span') }")
+    add_source("caller.js", "chip()")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@chip"')
+    generate()
+    renderer = Path("app/frontend/render.js")
+    replace(renderer, " }", " } " + extra)
+    result = check()
+    assert result.returncode and "render.js:1" in result.stderr
+
+
+def test_fragment_ends_at_its_registered_root():
+    register("preview", "preview.js:1", "page.html:1", "preview")
+    add_source("preview.js", "function preview() {}")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@preview"')
+    replace(REGISTRY, "#428 Heading", "@preview")
+    replace(
+        REGISTRY,
+        "[component.preview]",
+        '[component.preview]\nfragment = "templates/page.html"',
+    )
+    replace(PAGE, "<p>Old</p>", '<div id="preview"></div>')
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    replace(PAGE, "</div>", "</div><button>Other</button>")
+    result = check()
+    assert result.returncode and "page.html:1" in result.stderr
+
+
+def test_new_renderer_inside_existing_source():
+    replace(BADGE, "{{ label }}", '<script>document.createElement("a")</script>')
+    result = check()
+    assert result.returncode and "badge.html" in result.stderr

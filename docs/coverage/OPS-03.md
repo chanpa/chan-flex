@@ -126,3 +126,11 @@ success requires classification and four skipped job groups on a non-tag
 ref. The tag lookup with simulated GitHub responses accepted a successful
 main run with source, both browser groups and verify. Skipped, missing or
 failed suites led to full checks. No release tag was created.
+
+For #422, `test_ci_scope_and_rules` in `tests/test_ui_check.py` ran the
+workflow's scope and UI commands in a disposable Git repository. A guide
+alone selected documentation checks. A stale index alone selected full
+verification and failed with regeneration instructions. Regeneration
+passed, then a committed legacy replacement failed against its parent.
+The local rehearsal passed. Hosted CI and tag publication remain unverified
+here. Release eligibility and reuse requirements are unchanged.
