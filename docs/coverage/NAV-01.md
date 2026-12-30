@@ -9,7 +9,9 @@ at 390 and 1280 px in both themes. Each click produces one navigation
 request and the new active link matches the destination. Settings and
 a signed-in 404 have no active link. The three standalone editors and
 Next targets retain desktop Main only. Nested Workout and Exercise editors
-and Active Session hide Main at both widths. `test_skip_navigation_with_keyboard`
+and Active Session hide Main at both widths. Each check first confirms
+the destination URL and a visible name field, Next targets heading or
+Workout options button. `test_skip_navigation_with_keyboard`
 checks keyboard skip and focus. `test_navigation_foundations` checks the mobile safe-area padding. `test_main_breadcrumb_alignment` checks the
 16 px gap below the header in each section.
 

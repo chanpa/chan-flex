@@ -1,6 +1,6 @@
 {% macro hold_preferences(user) %}
     {% from "components/preferences.html" import preference_fields %}
-    {% from "components/forms.html" import action %}
+    {% from "components/forms.html" import action, feedback %}
     <form
         method="post"
         action="/settings/hold"
@@ -9,8 +9,11 @@
         autocomplete="off"
     >
         {{ preference_fields(user, "hold", seconds=hold_seconds|default(none), cues=hold_cues|default(none)) }}
-        <p class="text-sm" role="status">{{ hold_error|default("") }}</p>
-        <div>{{ action("Save timer settings", "submit", symbol="check") }}</div>
+        {{ feedback("hold-preferences-status", hold_error|default(""), kind="status") }}
+        <div>
+            {{ action("Save timer settings", "submit", symbol="check") }}
+            <span data-saving role="status"></span>
+        </div>
     </form>
 {% endmacro %}
 

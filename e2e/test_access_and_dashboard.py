@@ -1,3 +1,4 @@
+import asyncio
 from datetime import date
 
 import pytest
@@ -464,3 +465,39 @@ async def test_account_links_without_javascript(browser, browser_app):
     await expect(page.get_by_role("link", name="Sign in with Google")).to_be_visible()
     await expect(page.get_by_role("navigation", name="Main")).to_have_count(0)
     await page.context.close()
+
+
+@pytest.mark.parametrize(
+    ("path", "label"),
+    [("weight-step", "Save increment"), ("hold", "Save timer settings")],
+)
+async def test_settings_announces_native_save(browser, browser_app, path, label):
+    page = await signed_in_page(browser, browser_app)
+    await page.goto(browser_app["base_url"] + "/settings")
+    release = asyncio.Event()
+
+    async def delay(route):
+        await release.wait()
+        await route.continue_()
+
+    url = browser_app["base_url"] + "/settings/" + path
+    await page.route(url, delay)
+    save = page.get_by_role("button", name=label)
+    try:
+        async with page.expect_request(url) as pending:
+            # Read the live regions synchronously before navigation replaces the form.
+            result = await save.evaluate("""button => {
+                button.click();
+                const statuses = [...button.form.querySelectorAll('[role=status]')];
+                return {
+                    disabled: button.disabled,
+                    visible: statuses.filter(item => item.checkVisibility())
+                                     .map(item => item.textContent)
+                };
+            }""")
+        assert (await pending.value).method == "POST"
+        assert result["disabled"]
+        assert "Saving…" in result["visible"]
+    finally:
+        release.set()
+    await expect(save).to_be_enabled()

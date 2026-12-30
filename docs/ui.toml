@@ -197,15 +197,15 @@ verify = "e2e/test_ui_regressions.py::test_shared_input_dialog_change"
 "78-102" = "@account-sheet"
 
 [ledger."templates/_hold_preferences.html"]
-"1-16" = "@hold-preferences"
-"17-17" = "@hold-preferences"
+"1-19" = "@hold-preferences"
+"20-20" = "@hold-preferences"
 
 [ledger."templates/_strength.html"]
 "1-7" = "#437 target_label reps or duration"
 
 [ledger."templates/_weight_step.html"]
-"1-16" = "@weight-step"
-"17-17" = "@weight-step"
+"1-19" = "@weight-step"
+"20-20" = "@weight-step"
 
 [ledger."templates/base.html"]
 "1-31" = "@theme"
@@ -2134,10 +2134,10 @@ source = "_weight_step.html:1"
 consumer = "weight_step("
 inputs = "User, validation feedback"
 variants = "Settings or training options"
-states = "Saved, edited, invalid"
+states = "Saved, edited, saving, invalid"
 constraints = "Keep the live status for in-session saves."
 alternatives = "account-sheet saves all preferences together."
-example = "_weight_step.html:17"
+example = "_weight_step.html:20"
 verify = "tests/test_weight_step.py::test_private_weight_step"
 
 [component.hold-preferences]
@@ -2148,10 +2148,10 @@ source = "_hold_preferences.html:1"
 consumer = "hold_preferences("
 inputs = "User, validation feedback"
 variants = "Settings or training options"
-states = "Saved, edited, invalid"
+states = "Saved, edited, saving, invalid"
 constraints = "Keep the live status for in-session saves."
 alternatives = "account-sheet saves all preferences together."
-example = "_hold_preferences.html:17"
+example = "_hold_preferences.html:20"
 verify = "tests/test_hold_preferences.py::test_private_hold_preferences"
 
 [component.settings-panels]

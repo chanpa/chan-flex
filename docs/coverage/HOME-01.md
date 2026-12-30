@@ -12,6 +12,11 @@ six sessions, 1.25 kg step, ten seconds and enabled cues.
 `test_weekly_goal_and_day_links` saves from the goal ring and checks focus
 returns there. `test_account_preferences_keep_settings_context` preserves
 an unsaved time zone during a rejected save and successful retry.
+`test_settings_announces_native_save` delays each native increment and timer
+POST and checks that the submitting form disables its button and announces
+“Saving…”. During training, `test_adjust_strength_and_rest` and
+`test_mobile_hold_and_cardio` check “Increment saved” and “Timer settings
+saved” respectively.
 
 `test_dashboard_trains_across_two_programs` checks that the Start icon appears at 431 px and the compact 430 px layout keeps the button label visible.
 

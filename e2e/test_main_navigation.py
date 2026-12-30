@@ -41,17 +41,21 @@ async def check_font_loading(page, base, theme, name=None):
         await page.goto(base, wait_until="domcontentloaded")
         nav = page.get_by_role("navigation", name="Main")
         if name:
+            await expect(
+                page.get_by_role("heading", name=f"Ready, {name.split()[0]}?")
+            ).to_be_visible()
             controls = [
                 page.get_by_label(f"Account menu for {name}"),
                 *await nav.get_by_role("link").all(),
             ]
             assert len(controls) == 6
         else:
-            await expect(nav).to_have_count(0)
             controls = [
                 page.get_by_role("link", name="Sign In", exact=True),
                 page.get_by_role("link", name="Sign in with Google"),
             ]
+            await expect(controls[1]).to_be_visible()
+            await expect(nav).to_have_count(0)
         await expect(page.locator("html")).to_have_css("color-scheme", theme)
         assert await page.evaluate("document.fonts.status") == "loading"
         await check_layout(page, controls, nav if name else None)
@@ -152,23 +156,34 @@ async def test_main_navigation_propagation(
         assert (await page.goto(base + "/missing-page")).status == 404
         await check(None)
         placement = f"/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
-        for path in (
-            "/programs/new",
-            "/workouts/new",
-            "/exercises/new",
-            placement + "/targets",
-        ):
+        workout = page.get_by_role("textbox", name="Workout name")
+        exercise = page.get_by_role("textbox", name="Exercise name")
+
+        async def open_destination(path, control):
             assert (await page.goto(base + path)).ok
+            await expect(page).to_have_url(base + path)
+            await expect(control).to_be_visible()
+
+        for path, control in (
+            ("/programs/new", page.get_by_role("textbox", name="Program name")),
+            ("/workouts/new", workout),
+            ("/exercises/new", exercise),
+            (placement + "/targets", page.get_by_role("heading", name="Next targets")),
+        ):
+            await open_destination(path, control)
             if width == 390:
                 await expect(nav).to_be_hidden()
             else:
                 await check("Library")
-        for path in (
-            "/workouts/new?nested=1",
-            "/exercises/new?picker=1",
-            f"/sessions/{browser_app['active_session_id']}",
+        for path, control in (
+            ("/workouts/new?nested=1", workout),
+            ("/exercises/new?picker=1", exercise),
+            (
+                f"/sessions/{browser_app['active_session_id']}",
+                page.get_by_role("button", name="Workout options"),
+            ),
         ):
-            assert (await page.goto(base + path)).ok
+            await open_destination(path, control)
             await expect(nav).to_be_hidden()
         return navigation, unrelated
 

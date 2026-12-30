@@ -156,7 +156,7 @@ Navigate, submit, cancel or perform a secondary or destructive action
 - **Alternatives** Use primary-action or secondary-action directly for native markup.
 - **Example** [components/choice_sheet.html:27](../app/frontend/templates/components/choice_sheet.html#L27)
 - [Local gallery](http://127.0.0.1:8023/#action) · [Scenario](gallery/action.html) · Button, Link, Submit, Disabled, Busy, Destructive, Cancel
-- **Consumers** [_account.html:96](../app/frontend/templates/_account.html#L96), [_hold_preferences.html:13](../app/frontend/templates/_hold_preferences.html#L13), [_weight_step.html:13](../app/frontend/templates/_weight_step.html#L13), [components/choice_sheet.html:27](../app/frontend/templates/components/choice_sheet.html#L27), [components/draft_actions.html:78](../app/frontend/templates/components/draft_actions.html#L78), [components/forms.html:71](../app/frontend/templates/components/forms.html#L71), [components/input_dialog.html:20](../app/frontend/templates/components/input_dialog.html#L20), [components/preferences.html:45](../app/frontend/templates/components/preferences.html#L45)
+- **Consumers** [_account.html:96](../app/frontend/templates/_account.html#L96), [_hold_preferences.html:14](../app/frontend/templates/_hold_preferences.html#L14), [_weight_step.html:14](../app/frontend/templates/_weight_step.html#L14), [components/choice_sheet.html:27](../app/frontend/templates/components/choice_sheet.html#L27), [components/draft_actions.html:78](../app/frontend/templates/components/draft_actions.html#L78), [components/forms.html:71](../app/frontend/templates/components/forms.html#L71), [components/input_dialog.html:20](../app/frontend/templates/components/input_dialog.html#L20), [components/preferences.html:45](../app/frontend/templates/components/preferences.html#L45)
 - **Verify** `e2e/test_ui_gallery.py::test_gallery_form_actions`
 
 ### anatomy
@@ -396,7 +396,7 @@ Announce validation errors, retry, saving or success feedback
 - **Alternatives** Native constraints for immediate invalid input
 - **Example** [components/forms.html:64](../app/frontend/templates/components/forms.html#L64)
 - [Local gallery](http://127.0.0.1:8023/#feedback) · [Scenario](gallery/feedback.html) · Error, Retry, Saving, Success
-- **Consumers** [_account.html:95](../app/frontend/templates/_account.html#L95), [components/draft_actions.html:67](../app/frontend/templates/components/draft_actions.html#L67), [components/forms.html:64](../app/frontend/templates/components/forms.html#L64)
+- **Consumers** [_account.html:95](../app/frontend/templates/_account.html#L95), [_hold_preferences.html:12](../app/frontend/templates/_hold_preferences.html#L12), [_weight_step.html:12](../app/frontend/templates/_weight_step.html#L12), [components/draft_actions.html:67](../app/frontend/templates/components/draft_actions.html#L67), [components/forms.html:64](../app/frontend/templates/components/forms.html#L64)
 - **Verify** `e2e/test_ui_gallery.py::test_gallery_form_actions`
 
 ### field-label
@@ -421,12 +421,12 @@ Save hold countdown and cues
 - _hold_preferences.html · current · [_hold_preferences.html:1](../app/frontend/templates/_hold_preferences.html#L1)
 - **Inputs** User, validation feedback
 - **Variants** Settings or training options
-- **States** Saved, edited, invalid
+- **States** Saved, edited, saving, invalid
 - **Constraints** Keep the live status for in-session saves.
 - **Alternatives** account-sheet saves all preferences together.
-- **Example** [_hold_preferences.html:17](../app/frontend/templates/_hold_preferences.html#L17)
+- **Example** [_hold_preferences.html:20](../app/frontend/templates/_hold_preferences.html#L20)
 - No live example
-- **Consumers** [_hold_preferences.html:17](../app/frontend/templates/_hold_preferences.html#L17)
+- **Consumers** [_hold_preferences.html:20](../app/frontend/templates/_hold_preferences.html#L20)
 - **Verify** `tests/test_hold_preferences.py::test_private_hold_preferences`
 
 ### icon
@@ -961,12 +961,12 @@ Save weight increment
 - _weight_step.html · current · [_weight_step.html:1](../app/frontend/templates/_weight_step.html#L1)
 - **Inputs** User, validation feedback
 - **Variants** Settings or training options
-- **States** Saved, edited, invalid
+- **States** Saved, edited, saving, invalid
 - **Constraints** Keep the live status for in-session saves.
 - **Alternatives** account-sheet saves all preferences together.
-- **Example** [_weight_step.html:17](../app/frontend/templates/_weight_step.html#L17)
+- **Example** [_weight_step.html:20](../app/frontend/templates/_weight_step.html#L20)
 - No live example
-- **Consumers** [_weight_step.html:17](../app/frontend/templates/_weight_step.html#L17)
+- **Consumers** [_weight_step.html:20](../app/frontend/templates/_weight_step.html#L20)
 - **Verify** `tests/test_weight_step.py::test_private_weight_step`
 
 ### workout-basics
@@ -1532,8 +1532,8 @@ Referenced by [components/shell.html:3](../app/frontend/templates/components/she
 
 Referenced by [sessions/_options.html:71](../app/frontend/templates/sessions/_options.html#L71), [settings.html:25](../app/frontend/templates/settings.html#L25)
 
-- [1-16](../app/frontend/templates/_hold_preferences.html#L1-L16) [hold-preferences](#hold-preferences)
-- [17-17](../app/frontend/templates/_hold_preferences.html#L17-L17) [hold-preferences](#hold-preferences)
+- [1-19](../app/frontend/templates/_hold_preferences.html#L1-L19) [hold-preferences](#hold-preferences)
+- [20-20](../app/frontend/templates/_hold_preferences.html#L20-L20) [hold-preferences](#hold-preferences)
 
 ### `templates/_strength.html`
 
@@ -1545,8 +1545,8 @@ Referenced by [programs/_equipment.html:1](../app/frontend/templates/programs/_e
 
 Referenced by [sessions/_options.html:70](../app/frontend/templates/sessions/_options.html#L70), [settings.html:24](../app/frontend/templates/settings.html#L24)
 
-- [1-16](../app/frontend/templates/_weight_step.html#L1-L16) [weight-step](#weight-step)
-- [17-17](../app/frontend/templates/_weight_step.html#L17-L17) [weight-step](#weight-step)
+- [1-19](../app/frontend/templates/_weight_step.html#L1-L19) [weight-step](#weight-step)
+- [20-20](../app/frontend/templates/_weight_step.html#L20-L20) [weight-step](#weight-step)
 
 ### `templates/base.html`
 

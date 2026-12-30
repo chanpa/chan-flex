@@ -1,6 +1,6 @@
 {% macro weight_step(user) %}
     {% from "components/preferences.html" import preference_fields %}
-    {% from "components/forms.html" import action %}
+    {% from "components/forms.html" import action, feedback %}
     <form
         method="post"
         action="/settings/weight-step"
@@ -9,8 +9,11 @@
         autocomplete="off"
     >
         {{ preference_fields(user, "weight") }}
-        <p class="text-sm" role="status">{{ weight_error|default("") }}</p>
-        <div>{{ action("Save increment", "submit", symbol="check") }}</div>
+        {{ feedback("weight-step-status", weight_error|default(""), kind="status") }}
+        <div>
+            {{ action("Save increment", "submit", symbol="check") }}
+            <span data-saving role="status"></span>
+        </div>
     </form>
 {% endmacro %}
 
