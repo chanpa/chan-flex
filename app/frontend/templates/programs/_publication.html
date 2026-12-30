@@ -47,6 +47,7 @@
 {% endmacro %}
 
 {% macro program_audience(snapshot) %}
+    {% from "components/forms.html" import feedback %}
     {% from "components/ui.html" import checkbox_option %}
     <fieldset>
         <legend class="font-semibold">Training goals</legend>
@@ -60,7 +61,7 @@
             {% endfor %}
         </div>
         {% if errors.goal %}
-            <p role="alert">{{ errors.goal }}</p>
+            {{ feedback("goal-error", errors.goal, "plain-error") }}
         {% endif %}
     </fieldset>
     <div class="grid sm:grid-cols-2 gap-5">
@@ -79,7 +80,7 @@
                 {% endfor %}
             </select>
             {% if errors.experience %}
-                <p role="alert">{{ errors.experience }}</p>
+                {{ feedback("experience-error", errors.experience, "plain-error") }}
             {% endif %}
         </div>
         {% if not preview.supplementary_only %}
@@ -100,7 +101,7 @@
                     required
                 />
                 {% if errors.weekly_frequency %}
-                    <p role="alert">{{ errors.weekly_frequency }}</p>
+                    {{ feedback("weekly-frequency-error", errors.weekly_frequency, "plain-error") }}
                 {% endif %}
             </div>
         {% endif %}

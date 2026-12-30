@@ -15,6 +15,12 @@ Exercise management failed the first changed comparison at 390 px in light.
 `test_collection_card_propagation` and `test_preview_propagation` confirmed
 the shared credit outline on Grid and previews while List retained inline
 text. `test_ui_screenshots_training` passed with updates disabled.
+A single edit to nonempty feedback messages reached the four Program
+validation alerts, all three confidential receipts and both restart
+warnings. Before reuse, the changed preview lacked all four markers.
+The pending submission check sends the first request to a hidden frame
+and intercepts it before storage, checks repeat submission is prevented,
+then resets the page state and submits normally.
 
 ### Previews and bookmarks (#430)
 

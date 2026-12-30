@@ -795,6 +795,9 @@
   .text-\[var\(--red\)\] {
     color: var(--red);
   }
+  .text-inherit {
+    color: inherit;
+  }
   .text-red-400 {
     color: var(--color-red-400);
   }

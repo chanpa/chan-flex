@@ -1,5 +1,6 @@
 """Follow publication controls through author, reader and template routes."""
 
+import asyncio
 import re
 
 import pytest
@@ -15,6 +16,57 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 async def press(page, name):
     await page.get_by_role("button", name=name, exact=True).press("Enter")
+
+
+async def submit_once(page, name):
+    button = page.get_by_role("button", name=name, exact=True)
+    url = await button.evaluate("button => button.form.action")
+    requests = []
+    pending = asyncio.get_running_loop().create_future()
+
+    def record(request):
+        if request.url == url:
+            requests.append(request.method)
+
+    # Keep the form observable while Chromium waits for the native response.
+    await button.evaluate("""button => {
+        const target = document.createElement("iframe");
+        target.hidden = true;
+        target.name = button.form.target = "publication-result";
+        document.body.append(target);
+    }""")
+    page.on("request", record)
+    await page.route(url, lambda route: pending.set_result(route), times=1)
+    await button.press("Enter")
+    route = await asyncio.wait_for(pending, timeout=5)
+    try:
+        await expect(button).to_be_disabled()
+        await expect(button).to_have_accessible_name(name)
+        await expect(button).to_have_attribute("aria-busy", "true")
+        await expect(
+            page.get_by_role("status").filter(has_text="Saving…")
+        ).to_have_count(1)
+        assert await button.evaluate("""button => {
+            let prevented = false;
+            window.addEventListener("submit", event => {
+                prevented = event.defaultPrevented;
+            }, {once: true});
+            button.form.requestSubmit();
+            return prevented;
+        }""")
+    finally:
+        await route.fulfill(status=204)
+        page.remove_listener("request", record)
+    assert requests == ["POST"]
+
+    # Reset the intercepted attempt, then commit through the normal page.
+    await page.evaluate("""() => {
+        document.querySelector("iframe[name=publication-result]").remove();
+        window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}));
+    }""")
+    await expect(button).to_be_enabled()
+    await button.evaluate("button => button.form.removeAttribute('target')")
+    await button.press("Enter")
 
 
 async def prepare(author, base):
@@ -210,6 +262,38 @@ async def test_publication_propagation(
                 await page.unroute(pattern)
         assert await compare(journey) == baseline
 
+    personal_program = base + "/programs/" + browser_app["program_id"]
+
+    async def invalid_details(check):
+        await author.goto(personal_program + "/publish")
+        await author.get_by_label("Public author name").fill(" ")
+        await author.get_by_label("Sessions per week").fill("8")
+        # Send values that native constraints would normally block.
+        await author.get_by_label("Experience").evaluate("""select => {
+            select.add(new Option('Unknown', 'unknown', true, true));
+            select.form.submit();
+        }""")
+        errors = author.get_by_role("alert")
+        await expect(errors).to_have_count(4)
+        ids = await errors.evaluate_all("nodes => nodes.map(node => node.id)")
+        assert all(ids) and len(set(ids)) == 4
+        assert await errors.evaluate_all("""nodes => nodes.every(node =>
+            getComputedStyle(node).color === getComputedStyle(node.parentElement).color
+        )""")
+        await check(
+            author,
+            "heading proof author actions feedback feedback feedback feedback",
+            fields=1,
+            rows=1,
+            panels=1,
+            grids=1,
+            kinds=1,
+        )
+        await expect(
+            author.get_by_role("button", name="Confirm publication")
+        ).to_be_enabled()
+
+    await prove(invalid_details)
     await prove(lambda check: reviews(author, *sources, check))
     program, workout, exercise = sources
     await author.goto(program + "/publish")
@@ -219,14 +303,14 @@ async def test_publication_propagation(
     await author.get_by_label("Strength").check()
     await author.get_by_label("Experience").select_option("beginner")
     await author.get_by_label("Sessions per week").fill("3")
-    await press(author, "Confirm publication")
+    await submit_once(author, "Confirm publication")
     await author.goto(workout + "/publish")
     await author.get_by_label("Public author name").fill("Swim coach")
     await author.get_by_label("Recommended usage").fill("Gentle start")
     await press(author, "Preview publication")
     await author.locator("input[name=publish_exercise]").check()
     await press(author, "Preview all publications")
-    await press(author, "Confirm publication")
+    await submit_once(author, "Confirm publication")
     public = {}
     for collection in ("programs", "workouts", "exercises"):
         await author.goto(f"{base}/{collection}/published")
@@ -242,9 +326,8 @@ async def test_publication_propagation(
     await author.get_by_label("Public author name").fill("Swim coach")
     await author.locator("input[name=publish_exercise]").check()
     await press(author, "Preview all publications")
-    await press(author, "Confirm update")
+    await submit_once(author, "Confirm update")
 
-    personal_program = base + "/programs/" + browser_app["program_id"]
     placed = await author.request.post(
         personal_program + "/workouts/copy", form={"source_id": workout.split("/")[-1]}
     )
@@ -299,7 +382,7 @@ async def test_publication_propagation(
                 await expect(reader.get_by_label("Reason")).to_be_visible()
             await check(
                 reader,
-                markers[kind] + (" receipt" if received else " report"),
+                markers[kind] + (" feedback" if received else " report"),
                 fields=int(not received),
             )
             assert "Personal concern" not in await reader.content()
@@ -328,16 +411,46 @@ async def test_publication_propagation(
         reason = reader.get_by_label("Reason")
         await expect(reason).to_be_focused()
         await reason.fill("Personal concern")
-        await press(reader, submit)
+        await submit_once(reader, submit)
         await expect(reader.get_by_role("status")).to_contain_text("Report")
         public[kind] = reader.url
+        if kind == "programs":
+            await reader.go_back()
+            await reader.locator("summary").filter(has_text="Report").press("Enter")
+            await expect(reader.get_by_role("button", name=submit)).to_be_enabled()
         await author.goto(url)
+        await expect(author.get_by_role("heading", level=1)).to_be_visible()
         assert "Personal concern" not in await author.content()
         await expect(author.get_by_label("Reason")).to_have_count(0)
     await prove(lambda check: reports(check, True))
     await reader.goto(copy)
     await confirm_program_action(reader, "Complete run")
+
+    async def rejected_adoption(check, withdrawn=False):
+        await reader.goto(copy)
+        await expect(reader.get_by_role("button", name="Run again")).to_be_visible()
+        await reader.evaluate("""() => {
+            const form = document.createElement('form');
+            form.action = location.pathname + '/restore';
+            form.method = 'post';
+            form.innerHTML = '<input name="choice" value="adopt"><input name="review" value="expired">';
+            document.body.append(form);
+            form.submit();
+        }""")
+        await expect(reader.get_by_role("alert")).to_contain_text(
+            "update is unavailable" if withdrawn else "comparison changed"
+        )
+        await expect(reader.get_by_role("alert")).to_have_css("padding", "16px")
+        await check(
+            reader,
+            "feedback" if withdrawn else "feedback changes changes changes",
+            rows=1,
+        )
+        await reader.get_by_role("link", name="Cancel").press("Enter")
+        await expect(reader).to_have_url(copy)
+
     await prove(management)
+    await prove(rejected_adoption)
     assert (
         await author.request.post(personal_program + "/rest", form={"rest_days": "0"})
     ).ok
@@ -384,7 +497,7 @@ async def test_publication_propagation(
         (exercise, "Withdraw Exercise"),
     ]:
         await author.goto(url)
-        await press(author, label)
+        await submit_once(author, label)
 
     async def withdrawn(check):
         for kind in ("programs", "workouts"):
@@ -403,6 +516,13 @@ async def test_publication_propagation(
         await author.get_by_role("link", name="Cancel").press("Enter")
 
     await prove(withdrawn)
+    await prove(lambda check: rejected_adoption(check, True))
+
+    await author.goto(exercise)
+    await press(author, "Preview publication")
+    await submit_once(author, "Republish Exercise")
+    await expect(author).to_have_url(public["exercises"].split("?")[0])
+    await expect(author.get_by_role("heading", level=1)).to_contain_text("Brook swim")
 
 
 def probe():
@@ -419,7 +539,9 @@ def probe():
             "withdraw": '<form method="post" action="{{ url }}">',
             "plans": '<div class="library-actions">',
             "report": "Private report · Revision",
-            "receipt": '{{ "Report received"',
+        },
+        "components/forms.html": {
+            "feedback": "{{ message }}",
         },
         "components/private_exercises.html": {
             "consent": "Publish together",
@@ -435,6 +557,10 @@ def probe():
         source, _, _ = loader.get_source(templates.env, path)
         for marker, token in changes.items():
             assert source.count(token) == 1, token
-            source = source.replace(token, f"★{marker} " + token)
+            prefix = f"★{marker} "
+            if marker == "feedback":
+                # Empty live regions stay empty until a message arrives.
+                prefix = "{% if message %}★feedback {% endif %}"
+            source = source.replace(token, prefix + token)
         edited[path] = source
     return templates.env.overlay(loader=ChoiceLoader([DictLoader(edited), loader]))

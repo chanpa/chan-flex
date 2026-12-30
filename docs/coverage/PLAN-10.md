@@ -11,6 +11,10 @@ reviewed instructions with source credit. Cancel returns to the draft.
 Live cards offer revision-bound withdrawal and withdrawn cards offer review.
 `test_publish_preview_journey_on_phone_and_desktop` checks correction of
 invalid goals without losing experience or frequency.
+The shared confirmation and withdrawal actions keep their accessible
+names, announce Saving and prevent a repeat POST while the first is held.
+A rejected Program preview shows four distinct alerts and an enabled
+confirmation action.
 
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop`
 creates Day One with a note through New Workout at both widths. The test

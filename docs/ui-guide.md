@@ -254,6 +254,12 @@ offer the field inline beside Preview publication.
 | Existing copies | [Revision changes](ui.md#revision-changes) lists published changes and each private restart comparison. Only the latter can describe personal edits. The action row also serves Keep my copy on a Workout placement. |
 | Other accounts | [Private report](ui.md#private-report) owns the disclosure, reason, revision and receipt in each direct and fetched preview. A Program receipt uses the redirect query and the stored report. A query alone never confirms submission. |
 
+Use [feedback](ui.md#feedback) for the four Program validation messages,
+revision warnings and private receipts. Plain errors retain the field text
+color. A conflict needs a separate highlighted block and a receipt replaces
+the disclosure with a spaced status. Confirmation, withdrawal and reporting
+keep the submit label and announce pending saves in the form.
+
 Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_publication_controls.py`.
 The test adds one distinct visible marker per shared template design in
 an isolated loader. Separate dotted outlines identify six style rules in

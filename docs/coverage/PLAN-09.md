@@ -11,6 +11,9 @@ from a Workout source comparison without adopting changes.
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop`
 checks the private name, notes and schedule through Keep, then explicitly
 adopts the reviewed version.
+Submitting an expired review shows the comparison warning. After
+withdrawal the same choice warns that the update is unavailable.
+Cancel still returns to the personal copy in both cases.
 
 ### Previews and bookmarks (#430)
 

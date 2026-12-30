@@ -29,7 +29,7 @@
             class="flex flex-wrap gap-4 items-end"
         >
             {{ public_author(listing.public_author if listing else "",inline=true) }}
-            <button class="btn-ghost">
+            <button type="submit" class="btn-ghost">
                 {{ icon("eye",17) }} Preview publication
             </button>
         </form>

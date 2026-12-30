@@ -11,20 +11,18 @@
 {% endmacro %}
 
 {% macro publication_actions(label, cancel, symbol="check") %}
-    {% from "components/icon.html" import icon %}
+    {% from "components/forms.html" import action %}
     <div class="publication-actions">
-        <button type="submit" class="btn-primary">
-            {{ icon(symbol,17) }} {{ label }}
-        </button>
-        <a class="btn-ghost" href="{{ cancel }}">Cancel</a>
+        {{ action(label, mode="submit", symbol=symbol) }}
+        {{ action("Cancel", href=cancel) }}
     </div>
+    <span class="sr-only" data-saving role="status"></span>
 {% endmacro %}
 
 {% macro private_report(kind, action, revision, reported) %}
     {% if reported %}
-        <p role="status" class="mt-6 accent-text">
-            {{ "Report received" if kind == "Exercise" else "Report submitted. Thank you." }}
-        </p>
+        {% from "components/forms.html" import feedback %}
+        {{ feedback(kind|lower ~ "-report-receipt", "Report received" if kind == "Exercise" else "Report submitted. Thank you.", "receipt") }}
     {% else %}
         <details class="w-full mt-6 border-t border-theme pt-3">
             <summary class="cursor-pointer text-muted font-semibold py-3">
@@ -52,9 +50,15 @@
                         placeholder="Describe what concerns you about this {{ kind|lower }}."
                     ></textarea>
                 </label>
-                <button class="btn-ghost" data-report type="submit">
+                <button
+                    class="btn-ghost"
+                    data-report
+                    type="submit"
+                    data-save-once
+                >
                     {{ "Submit private report" if kind == "Exercise" else "Submit report" }}
                 </button>
+                <span class="sr-only" data-saving role="status"></span>
             </form>
         </details>
     {% endif %}
@@ -64,10 +68,11 @@
     {% from "components/icon.html" import icon %}
     <form method="post" action="{{ url }}">
         <input type="hidden" name="revision" value="{{ revision }}" />
-        <button class="btn-ghost" type="submit">
+        <button class="btn-ghost" type="submit" data-save-once>
             {{ icon("minus" if exercise else "close",16) }}
             {{ "Withdraw Exercise" if exercise else "Withdraw" }}
         </button>
+        <span class="sr-only" data-saving role="status"></span>
     </form>
 {% endmacro %}
 
@@ -149,7 +154,10 @@
                 use a nickname.
             </p>
         {% endif %}
-        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+        {% if error %}
+            {% from "components/forms.html" import feedback %}
+            {{ feedback("display-name-error", error, "plain-error") }}
+        {% endif %}
     </div>
 {% endmacro %}
 

@@ -9,6 +9,9 @@ the original, edited and restored designs. A keyboard user opens the report on e
 An empty submission focuses Reason. Each successful submission returns a
 receipt without the reason. `test_report_submission_confirmation_on_phone_and_desktop`
 checks retry after storage failure and preservation of the first reason.
+The same test holds a valid report POST on each listing. Repeating the
+submission leaves one request, a busy button with its original name and a
+live Saving message. Back from the Program receipt restores the action.
 
 ### Previews and bookmarks (#430)
 
