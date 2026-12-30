@@ -735,3 +735,30 @@ def test_icon_paths_are_data_only():
     replace(icons, "M0 0h3", "<button>")
     result = check()
     assert result.returncode and "icon.html:1" in result.stderr
+
+
+def test_renderer_can_initialize_itself_only():
+    register("bind", "render.js:1", "render.js:2", "bind(")
+    add_source("render.js", "function bind() {}\nbind();")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-2" = "@bind"')
+    generate()
+    assert check().returncode == 0
+    renderer = Path("app/frontend/render.js")
+    replace(renderer, "bind();", "bind(document.createElement('button'));")
+    assert "render.js:1" in check().stderr
+
+
+def test_migrated_controls_cannot_add_parent_overrides():
+    register("secondary-action", "base.css:1", "page.html:1", "btn-ghost")
+    replace(PAGE, "<p>Old</p>", '<button class="btn-ghost">Cancel</button>')
+    add_source("base.css", ".btn-ghost, .btn-ghost-accent { color: red }")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#425 Ghost and accent actions"')
+    git("add", ".")
+    git("commit", "-qm", "existing controls")
+    replace(REGISTRY, "#425 Ghost and accent actions", "@secondary-action")
+    generate()
+    assert check().returncode == 0
+    replace(
+        Path("app/frontend/base.css"), ".btn-ghost-accent", ".page .btn-ghost-accent"
+    )
+    assert "override" in check().stderr

@@ -1,5 +1,3 @@
-<button type="button" class="btn-primary"
-        {% if state in ("Disabled", "Busy") %}disabled{% endif %}
-        {% if state == "Busy" %}aria-busy="true"{% endif %}>
-    {{ "Saving…" if state == "Busy" else "Save workout" }}
-</button>
+{% from "components/forms.html" import action %}
+{{ action("Save workout", "submit", disabled=state == "Disabled", busy=state == "Busy") }}
+{% if state == "Busy" %}<span role="status">Saving…</span>{% endif %}

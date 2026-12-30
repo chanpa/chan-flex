@@ -10,7 +10,7 @@ states = "Rest, focus, hover, pressed, open or closed disclosure, disabled butto
 constraints = "Use native disabled on buttons only. Keep the label visible."
 example = "home/landing.html:16"
 verify = "e2e/test_ui_regressions.py::test_ui_screenshots_training"
-alternatives = "Secondary action .btn-ghost or .btn-ghost-accent (#425)"
+alternatives = "Secondary action .btn-ghost or .btn-ghost-accent (secondary-action)"
 consumer = "btn-primary"
 
 [component.library-empty]
@@ -99,7 +99,7 @@ variants = "--card fill, --panel-border edge, --panel-radius corners and --panel
 states = "26px padding above 780px, 18px on smaller screens. Training pages add a subtle gradient."
 constraints = "Reserve --dock and --dock-shadow for floating controls. Use --line for subtle dividers."
 alternatives = "Use page-frame to space groups without adding a panel."
-example = "workouts/new.html:98"
+example = "workouts/new.html:59"
 verify = "e2e/test_ui_regressions.py::test_ui_screenshots_training"
 
 [component.page-frame]
@@ -182,7 +182,7 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 
 [dialog.alternatives]
 "Single choice" = "Same Program → Equipment → Equipment setup → My setup → Save setup or Close. One scalar select with fixed options and coverage details (#436), a candidate select variant, no typed entry."
-"Date subform" = "Dashboard or Library → Current → due Supplementary Workout → Reminder options → Defer to a date → Defer reminder. One date in a menu alongside Tomorrow, Skip, Edit and Disable, inline without script (#439). Reuse date field #425."
+"Date subform" = "Dashboard or Library → Current → due Supplementary Workout → Reminder options → Defer to a date → Defer reminder. One date in a menu alongside Tomorrow, Skip, Edit and Disable, inline without script (#439). Use input-field with type=date."
 "Picker" = "Add Exercises or Workouts, template and Progress search-and-select pickers accept results, never the query (#432, #441)."
 "Notes" = "Program → Progression and Workout options → Workout notes use multiline entry (#436, #446)."
 "Decision" = "Delete session, discard Workout or complete Run need confirmation only (#440, #446, #436)."
@@ -229,9 +229,10 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "50-62" = "#428 Other failures Back and home"
 
 [ledger."templates/settings.html"]
-"1-27" = "#428 Settings breadcrumb, heading and notices"
-"28-56" = "#428 Time zone selection, validation and save"
-"57-88" = "#428 Weekly goal selection and save"
+"1-22" = "#428 Settings breadcrumb, heading and notices"
+"23-24" = "@select-form"
+"25-25" = "#428 Time zone selection, validation and save"
+"26-57" = "#428 Weekly goal selection and save"
 
 [ledger."templates/components/anatomy_card.html"]
 "1-8" = "@anatomy"
@@ -255,8 +256,8 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "170-186" = "#430 remove_bookmark"
 
 [ledger."templates/components/choice_sheet.html"]
-"1-9" = "#425 sheet_heading with close"
-"10-28" = "#425 confirm_action cancel and submit"
+"1-9" = "@sheet-heading"
+"10-28" = "@confirmation"
 "29-37" = "#439 reminder_dialog"
 "38-68" = "#439 enhance_reminders moves disclosure controls into modal"
 
@@ -320,7 +321,7 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "1-1" = "#428 Navigation glyph import"
 "2-14" = "@main-navigation"
 "15-49" = "#428 summary count or description and inline SVG"
-"50-61" = "#425 checkbox_option checked or unchecked"
+"50-61" = "@checkbox"
 
 [ledger."templates/home/_arrange.html"]
 "1-20" = "#439 Pair Workouts dialog and dismiss"
@@ -440,8 +441,9 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "99-156" = "#430 Bookmark and reporting"
 "157-186" = "#437 Instructions and management"
 "187-208" = "#437 Personal tracking, archive or restore"
-"209-218" = "#437 Archive confirmation"
-"219-254" = "#430 Add, select and close"
+"209-209" = "@confirmation"
+"210-213" = "#437 Archive confirmation"
+"214-249" = "#430 Add, select and close"
 
 [ledger."templates/exercises/discover.html"]
 "1-6" = "#429 Discover Exercises header and filters"
@@ -531,7 +533,7 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "1-50" = "#436 Run history dialog"
 "51-70" = "#436 Stop and complete triggers"
 "71-84" = "#436 Run submission"
-"85-105" = "#436 Stop, complete and archive confirmations"
+"85-91" = "@confirmation"
 
 [ledger."templates/programs/_save_action.html"]
 "1-16" = "#430 Toggle Program bookmark"
@@ -584,15 +586,15 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 [ledger."templates/programs/new.html"]
 "1-19" = "#435 Editor breadcrumb and template trigger"
 "20-55" = "#435 Draft identity, errors and cover"
-"56-111" = "#435 Program metadata and goals"
-"112-139" = "#426 Workout placements, empty state and add controls"
-"140-201" = "#435 Rest days and progression"
-"202-216" = "#435 Schedule assignments"
-"217-240" = "#426 Cancel and save draft"
-"241-275" = "#435 Placement template and edit"
-"276-303" = "#435 Reorder and remove"
-"304-309" = "#432 Nested editor and picker"
-"310-347" = "#432 Workout option and template data"
+"56-57" = "@program-basics"
+"58-85" = "#426 Workout placements, empty state and add controls"
+"86-147" = "#435 Rest days and progression"
+"148-162" = "#435 Schedule assignments"
+"163-186" = "#426 Cancel and save draft"
+"187-221" = "#435 Placement template and edit"
+"222-249" = "#435 Reorder and remove"
+"250-255" = "#432 Nested editor and picker"
+"256-293" = "#432 Workout option and template data"
 
 [ledger."templates/programs/preview.html"]
 "1-44" = "#430 Preview close, breadcrumb and title"
@@ -952,7 +954,8 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "1095-1145" = "#437 Selected Exercise details"
 "1146-1164" = "#437 Clear selection"
 "1165-1185" = "#437 Remove and archive launchers"
-"1186-1202" = "#437 Confirmations and preview host"
+"1186-1189" = "@confirmation"
+"1190-1192" = "#437 Confirmations and preview host"
 
 [ledger."templates/workouts/discover.html"]
 "1-18" = "#429 Discover Workouts source"
@@ -966,12 +969,12 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 [ledger."templates/workouts/new.html"]
 "1-26" = "#434 Editor breadcrumb and template"
 "27-56" = "#434 Form errors and cover"
-"57-97" = "#434 Metadata and role"
-"98-133" = "#426 Empty draft, collapse and add controls"
-"134-170" = "#434 Assignment and role"
-"171-208" = "#434 Details and recovery"
-"209-233" = "#426 Undo, cancel and save"
-"234-245" = "#432 Picker, art templates and preview hosts"
+"57-58" = "@workout-basics"
+"59-94" = "#426 Empty draft, collapse and add controls"
+"95-131" = "#434 Assignment and role"
+"132-169" = "#434 Details and recovery"
+"170-194" = "#426 Undo, cancel and save"
+"195-206" = "#432 Picker, art templates and preview hosts"
 
 [ledger."templates/workouts/next_targets.html"]
 "1-28" = "#437 exercise_name and last_result"
@@ -1018,6 +1021,8 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "48-77" = "#428 Open and dismiss handlers"
 "78-112" = "#428 Saved defaults and toast"
 "113-132" = "#428 Busy, validation error and retry"
+"133-140" = "@saving"
+"141-155" = "@native-save"
 
 [ledger."static/active-session.js"]
 "1-27" = "#443 Elapsed clock and icon clones"
@@ -1106,7 +1111,8 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "158-191" = "#435 Embedded editor frame and return"
 "192-232" = "#432 Workout results and picker"
 "233-273" = "#435 Draft replacement and restoration"
-"274-323" = "#435 Pending save, field feedback and failure"
+"274-327" = "@program-save"
+"328-329" = "#435 Pending save, field feedback and failure"
 
 [ledger."static/results.js"]
 "1-34" = "#429 Stored Grid or List toggle"
@@ -1165,17 +1171,20 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "89-102" = "@typography"
 "103-113" = "@theme"
 "114-123" = "@typography"
-"124-152" = "#425 Input and select focus"
+"124-141" = "@input-field"
+"142-144" = "@feedback"
+"145-148" = "@secondary-action"
+"149-152" = "@primary-action"
 "153-162" = "@primary-action"
 "163-174" = "@motion"
-"175-203" = "#425 Ghost and accent actions"
+"175-203" = "@secondary-action"
 "204-205" = "@page-frame"
 "206-219" = "#428 Breadcrumb navigation"
 "220-248" = "@anatomy"
 "249-261" = "#437 Workout choice divider"
 "262-271" = "#437 Exercise search wrapper and result dropdown"
 "272-277" = "#442 Progress direction"
-"278-278" = "#425 Field label"
+"278-278" = "@field-label"
 "279-284" = "#442 Progress table, links and chart axis"
 "285-288" = "#429 Collection heading and breadcrumbs"
 "289-291" = "#441 Progress tabs shared with Library #429"
@@ -1188,7 +1197,7 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "363-376" = "#439 Reminder weekday selection"
 "377-379" = "#442 Exercise chart and frequency bar focus"
 "380-391" = "#441 Calendar activity levels and legend"
-"392-401" = "#425 Shared button layout and field corners"
+"392-401" = "@primary-action"
 "402-404" = "@surfaces"
 "405-405" = "@page-frame"
 "406-432" = "#431 Publication fields and actions"
@@ -1208,7 +1217,7 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "627-666" = "#428 Mobile dock and labels"
 "667-711" = "#428 Account trigger and avatar"
 "712-757" = "#428 Menu popover and links"
-"758-777" = "#425 Checkbox selection and hover"
+"758-777" = "@checkbox"
 "778-797" = "#428 Theme switch and avatar"
 "798-809" = "#428 Responsive account trigger and navigation"
 "810-816" = "@surfaces"
@@ -1219,6 +1228,7 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "935-936" = "@icon"
 "937-938" = "@surfaces"
 "939-940" = "@primary-action"
+"941-945" = "@workout-basics"
 
 [ledger."catalog.css"]
 "1-11" = "#430 Exercise preview sheet and anatomy"
@@ -1250,9 +1260,9 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "782-783" = "#429 Mobile filter grid"
 
 [ledger."create.css"]
-"1-27" = "#425 Choice sheet and backdrop"
-"28-62" = "#425 Heading, entries and focus"
-"63-81" = "#425 Responsive placement and reduced motion"
+"1-27" = "@sheet-heading"
+"28-62" = "@sheet-heading"
+"63-81" = "@sheet-heading"
 
 [ledger."dashboard.css"]
 "1-34" = "#438 Heading, counts and bars"
@@ -1315,7 +1325,7 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 "139-172" = "#436 Run actions, story and management"
 "173-208" = "#439 Weekly schedule and completed days"
 "209-228" = "#436 Preferences and close action"
-"229-234" = "#425 Shared action alignment"
+"229-234" = "@primary-action"
 "235-235" = "#436 Preference sheet labels"
 "236-243" = "@rest-preview"
 "244-279" = "#436 Placement list and cover"
@@ -1477,14 +1487,14 @@ verify = "e2e/test_dashboard_training.py::test_dashboard_trains_across_two_progr
 446 = "Finish, review and discard"
 
 [duplicates]
-"Empty draft" = "programs/new.html:131 and workouts/new.html:122 both render .draft-empty with their own copy and visibility logic. Share the empty state in #426."
+"Empty draft" = "programs/new.html:77 and workouts/new.html:83 both render .draft-empty with their own copy and visibility logic. Share the empty state in #426."
 "Empty search" = "library-empty and components/discovery.html:106 both offer reset. Compare search and filter resets in #429 before sharing."
-"Action overrides" = "Compare .hero .btn-primary in base.css, .draft-actions .btn-primary in plans.css and the training cover in dashboard.css with primary-action. Move justified variants to #425."
+"Action overrides" = "Compare .hero .btn-primary in base.css, .draft-actions .btn-primary in plans.css and the training cover in dashboard.css with primary-action. Review remaining overrides in #426 and #438."
 "Picker" = "Draft and template search, Progress selection, and the inline Workout Exercise finder each render alternatives. Compare rows in #432, retain distinct selection and return rules in #437 and #441."
-"Confirmation" = "Compare confirm_action in components/choice_sheet.html with Finished Session deletion and Active Session discard. Share cancel and submit controls in #425, preserve consequences in #440 and #446."
+"Confirmation" = "Compare confirm_action in components/choice_sheet.html with Finished Session deletion and Active Session discard. Reuse action for cancel and submit, preserve consequences in #440 and #446."
 "Icons" = "Compare inline summary paths in components/ui.html, empty history SVG and move arrows in workouts/detail.html with [icon](#icon) during their screen migrations."
 "Navigation" = "Compare collection tabs and Progress tabs in #429 and #441. Keep segmented Library views distinct."
-"Account fields" = "Weekly goal appears in Settings and the account sheet (#428). Reuse native fields in #425. Active training also uses the weight and Hold partials."
+"Account fields" = "Weekly goal appears in Settings and the account sheet (#428). Reuse select-field where choices need no unit formatting. Active training also uses the weight and Hold partials."
 
 [component.rest-preview]
 gallery = ["Populated", "Empty", "Validation error"]
@@ -1503,3 +1513,269 @@ verify = "e2e/test_program_edit.py::test_edit_program"
 alternatives = "Weekly schedule (#439) assigns Workouts to days."
 consumer = "rest-preview"
 selector = "#rest-preview"
+
+[ledger."templates/components/forms.html"]
+"1-20" = "@action"
+"21-29" = "@feedback"
+"30-52" = "@select-field"
+"53-62" = "@select-form"
+"63-101" = "@entry-field"
+"102-118" = "@program-basics"
+"119-136" = "@choice-group"
+"137-147" = "@workout-basics"
+
+[component.action]
+purpose = "Navigate, submit, cancel or perform a secondary or destructive action"
+scope = "Shared controls"
+status = "current"
+source = "components/forms.html:1"
+consumer = "action("
+inputs = "Label, mode, optional href or symbol, disabled and busy flags"
+variants = "href creates a link. Default button never submits. Explicit submit posts, cancel closes a dialog, destructive confirms a POST."
+states = "Enabled, disabled, busy with stable name"
+constraints = "Use cancel only inside a dialog. Links are always active. Use an explicit type on raw buttons because omitted type submits inside forms."
+alternatives = "Use primary-action or secondary-action directly for native markup."
+example = "components/choice_sheet.html:21"
+verify = "e2e/test_ui_gallery.py::test_gallery_form_actions"
+gallery = ["Button", "Link", "Submit", "Disabled", "Busy", "Destructive", "Cancel"]
+
+[component.secondary-action]
+purpose = "Offer a secondary or cancel action"
+scope = "Shared controls"
+status = "current"
+source = "base.css:178"
+consumer = "btn-ghost"
+inputs = "Native link or button and text"
+variants = "Quiet .btn-ghost or emphasized .btn-ghost-accent"
+states = "Focus, hover, pressed, disabled, destructive"
+constraints = "Use data-destructive only on explicit destructive submits."
+alternatives = "Primary action for save"
+example = "workouts/new.html:183"
+verify = "e2e/test_ui_regressions.py::test_shared_form_controls"
+gallery = ["Cancel", "Accent"]
+
+[component.feedback]
+purpose = "Announce validation errors, retry, saving or success feedback"
+scope = "Shared controls"
+status = "current"
+source = "components/forms.html:21"
+consumer = "feedback("
+inputs = "Unique id, message, kind"
+variants = "Error alert or polite status"
+states = "Error, retry, saving and success"
+constraints = "Keep the live region mounted for asynchronous messages."
+alternatives = "Native constraints for immediate invalid input"
+example = "components/forms.html:50"
+verify = "e2e/test_ui_gallery.py::test_gallery_form_actions"
+gallery = ["Error", "Retry", "Saving", "Success"]
+selector = ".form-feedback"
+
+[component.select-field]
+purpose = "Choose a single value with a label and description"
+scope = "Shared controls"
+status = "current"
+source = "components/forms.html:30"
+consumer = "select_field("
+inputs = "Name, label, options, value, description, error and required flag"
+variants = "Optional or required native select"
+states = "Selected or invalid with linked error"
+constraints = "Supply options with matching display labels and submitted values."
+alternatives = "choice-group for visible radio choices"
+example = "components/forms.html:55"
+verify = "e2e/test_ui_regressions.py::test_shared_form_controls"
+gallery = ["Selected", "Invalid"]
+
+[component.select-form]
+purpose = "Save one required select choice"
+scope = "Shared controls"
+status = "current"
+source = "components/forms.html:53"
+consumer = "select_form("
+inputs = "Destination, select-field data and submit wording"
+variants = "Native POST with check icon"
+states = "Ready, invalid, saving"
+constraints = "Use one submit destination."
+alternatives = "select-field for larger forms"
+example = "settings.html:24"
+verify = "e2e/test_ui_regressions.py::test_shared_form_controls"
+gallery = ["Ready", "Invalid"]
+
+[component.input-field]
+purpose = "Style a native text, numeric, date, multiline or select field"
+scope = "Shared controls"
+status = "current"
+source = "base.css:124"
+consumer = "input-field"
+inputs = "Use .input-field on a native control"
+variants = "Shared styling with .select-field for legacy selectors"
+states = "Placeholder, focus, invalid"
+constraints = "Provide a label and native constraints."
+alternatives = "Use entry-field for linked validation or select-field for a described choice."
+example = "components/forms.html:38"
+verify = "e2e/test_ui_regressions.py::test_shared_field_change"
+gallery = ["Date", "Text"]
+
+[component.entry-field]
+purpose = "Enter a labeled text, number or multiline value"
+scope = "Shared controls"
+status = "current"
+source = "components/forms.html:63"
+consumer = "entry_field("
+inputs = "Name, label, value, placeholder, kind, required, limit, minimum, maximum, validate, error"
+variants = "Text, bounded number or two-row multiline"
+states = "Blank, retained value, required, optional and invalid"
+constraints = "Provide bounds for numbers. Use validate for inline text and number errors."
+alternatives = "select-field for fixed values"
+example = "components/forms.html:107"
+verify = "e2e/test_ui_regressions.py::test_shared_form_controls"
+gallery = ["Text", "Number", "Multiline", "Invalid"]
+
+[component.field-label]
+purpose = "Stack a compact label and control"
+scope = "Shared controls"
+status = "current"
+source = "base.css:278"
+consumer = "field-label"
+inputs = "Native label with a nested field"
+variants = "Compact grid for filters"
+states = "Visible label"
+constraints = "Keep the nested control labelable."
+alternatives = "entry-field includes a full-size label."
+example = "progress/_workouts.html:24"
+verify = "e2e/test_ui_gallery.py::test_gallery_form_actions"
+gallery = ["Filter"]
+
+[component.choice-group]
+purpose = "Choose one radio option by keyboard"
+scope = "Shared controls"
+status = "current"
+source = "components/forms.html:119"
+consumer = "choice_group("
+inputs = "Name, legend, value-label-hint triples and selected value"
+variants = "Single native fieldset"
+states = "Selected, unselected, arrow key focus"
+constraints = "Use one name for the group."
+alternatives = "checkbox for independent choices"
+example = "components/forms.html:143"
+verify = "e2e/test_ui_regressions.py::test_shared_form_controls"
+gallery = ["Regular", "Supplementary"]
+
+[component.checkbox]
+purpose = "Toggle a checkbox independently"
+scope = "Shared controls"
+status = "current"
+source = "components/ui.html:51"
+consumer = "checkbox_option("
+inputs = "Name, value, label and checked flag"
+variants = "Independent or repeated under a legend"
+states = "Checked, unchecked, hover and keyboard focus"
+constraints = "Use a shared name for multiple values."
+alternatives = "choice-group for exclusive selection"
+example = "programs/discover.html:37"
+verify = "e2e/test_ui_gallery.py::test_gallery_form_actions"
+gallery = ["Checked", "Unchecked"]
+selector = ".checkbox-option"
+
+[component.program-basics]
+purpose = "Describe a Program and its duration"
+scope = "Planning editor"
+status = "current"
+source = "components/forms.html:102"
+consumer = "program_basics("
+inputs = "Form values and errors"
+variants = "Name, weeks and description"
+states = "Empty, populated, invalid"
+constraints = "Duration is optional and bounded to 1–52 weeks."
+alternatives = "workout-basics for prescriptions"
+example = "programs/new.html:57"
+verify = "e2e/test_ui_regressions.py::test_shared_form_controls"
+gallery = ["Empty", "Invalid", "Populated"]
+
+[component.workout-basics]
+purpose = "Describe a Workout and its Program role"
+scope = "Planning editor"
+status = "current"
+source = "components/forms.html:137"
+consumer = "workout_basics("
+inputs = "Form values and show_role flag"
+variants = "Standalone or in a Program"
+states = "Empty or populated"
+constraints = "Only show roles for Program placements."
+alternatives = "program-basics for duration"
+example = "workouts/new.html:58"
+verify = "e2e/test_ui_regressions.py::test_shared_form_controls"
+gallery = ["Standalone", "Program"]
+selector = ".workout-basics"
+
+[component.sheet-heading]
+purpose = "Title and close a choice sheet"
+scope = "Shared controls"
+status = "current"
+source = "components/choice_sheet.html:1"
+consumer = "sheet_heading("
+inputs = "Heading id and title"
+variants = "Create menu entries or confirmation heading"
+states = "Open, closed, reduced motion"
+constraints = "Render directly inside a dialog with aria-labelledby."
+alternatives = "confirmation adds a decision and POST."
+example = "components/create.html:27"
+verify = "e2e/test_application_journeys.py::test_plans_can_be_archived_and_restored_from_planning"
+gallery = ["Open"]
+selector = ".choice-heading"
+
+[component.confirmation]
+purpose = "Confirm or cancel a consequential action"
+scope = "Shared controls"
+status = "current"
+source = "components/choice_sheet.html:10"
+consumer = "confirm_action("
+inputs = "Dialog id, question, destination, verb and consequences as text"
+variants = "Archive, remove, stop or complete"
+states = "Cancel without POST or confirm once"
+constraints = "Use a specific verb and state the consequence."
+alternatives = "sheet-heading for a plain dismissal"
+example = "programs/_runs.html:86"
+verify = "e2e/test_application_journeys.py::test_plans_can_be_archived_and_restored_from_planning"
+gallery = ["Open"]
+
+[component.saving]
+purpose = "Mark an action as saving without changing its name"
+scope = "Shared controls"
+status = "current"
+source = "static/account.js:134"
+consumer = "setSaving("
+inputs = "Submit button and pending flag"
+variants = "Optional data-saving status"
+states = "Disabled during save, enabled on failure"
+constraints = "Check disabled before starting the write."
+alternatives = "native-save for ordinary POST"
+example = "static/program-draft.js:279"
+verify = "e2e/test_ui_regressions.py::test_busy_submit_once"
+
+[component.native-save]
+purpose = "Prevent duplicate native submission"
+scope = "Shared controls"
+status = "current"
+source = "static/account.js:141"
+consumer = "guardNativeSave("
+inputs = "One data-save-once button per form"
+variants = "Validated native submission"
+states = "Saving, restored after Back"
+constraints = "Keep dialog cancellation separate."
+alternatives = "saving for asynchronous forms"
+example = "static/account.js:155"
+verify = "e2e/test_ui_regressions.py::test_busy_submit_once"
+
+[component.program-save]
+purpose = "Save a Program draft and announce rejected fields"
+scope = "Planning editor"
+status = "current"
+source = "static/program-draft.js:274"
+consumer = "bindProgramSave("
+inputs = "Draft fields, placements and schedule"
+variants = "Create or update"
+states = "Saving, invalid, retry, redirect"
+constraints = "Keep values until the server accepts the draft."
+alternatives = "native-save for ordinary POST"
+example = "static/program-draft.js:327"
+verify = "e2e/test_ui_regressions.py::test_busy_submit_once"

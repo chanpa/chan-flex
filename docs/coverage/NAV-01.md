@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Shared form controls (#425)
+
+At 390 and 1280 px in both themes, `test_shared_form_controls` follows
+the Workout Cancel link with Enter. It closes the Archive Workout dialog
+with Cancel, checks focus returns to its opener, then reopens it and
+dismisses with Escape. While the Archive POST is held in a child frame,
+the dialog status reads “Saving…”, the disabled busy button keeps its
+name and the form rejects a second submit. Scalar dialog coverage remains
+with #427.
+
 ### Shared foundations (#424)
 
 At 390 and 1280 px in both themes, `test_navigation_foundations` tabs

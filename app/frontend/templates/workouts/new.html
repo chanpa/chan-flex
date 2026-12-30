@@ -54,47 +54,8 @@
                 <p id="draft-count">0 exercises</p>
                 {% include "workouts/_covers.html" %}
             </header>
-            <section class="panel grid gap-4">
-                <label
-                    >Workout name<input
-                        class="input-field"
-                        required
-                        maxlength="100"
-                        name="name"
-                        id="name"
-                        value="{{ form['name'] if form else '' }}"
-                        placeholder="e.g. Push day A"
-                /></label>
-                <label
-                    >Notes <span class="text-faint font-normal">· optional</span
-                    ><textarea
-                        class="input-field"
-                        rows="2"
-                        name="notes"
-                        id="notes"
-                        placeholder="Equipment, warm-up or technique cues…"
-                    >
-{{ form['notes'] if form else '' }}</textarea
-                    >
-                </label>
-                {% if program or nested %}
-                    <fieldset class="draft-role">
-                        <legend>Program role</legend>
-                        {% for role, hint in [("regular", "In the rotation"), ("supplementary", "Optional, outside the rotation")] %}
-                            <label>
-                                <input
-                                    type="radio"
-                                    name="role"
-                                    value="{{ role }}"
-                                    {% if (form.role or "regular") == role %}checked{% endif %}
-                                />
-                                {{ role|capitalize }}
-                                <small>{{ hint }}</small>
-                            </label>
-                        {% endfor %}
-                    </fieldset>
-                {% endif %}
-            </section>
+            {% from "components/forms.html" import workout_basics %}
+            {{ workout_basics(form, program or nested) }}
             <section class="panel">
                 <div class="exercise-order-heading">
                     <h2 class="display text-2xl">

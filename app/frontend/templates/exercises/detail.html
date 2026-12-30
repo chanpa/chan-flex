@@ -206,12 +206,7 @@
                     >
                         {{ icon("Library",16) }} Archive Exercise
                     </button>
-                    {% call confirm_action("archive-exercise","Archive exercise?", "/exercises/" ~ exercise.id ~ "/archive" ~ query_suffix,"Archive") %}
-                        {{ exercise.name }}
-                        will no longer appear in the picker. Existing workouts
-                        and results stay as they are. You can restore it in
-                        Library.
-                    {% endcall %}
+                    {{ confirm_action("archive-exercise","Archive exercise?", "/exercises/" ~ exercise.id ~ "/archive" ~ query_suffix,"Archive", exercise.name ~ " will no longer appear in the picker. Existing workouts and results stay as they are. You can restore it in Library.") }}
                 {% endif %}
             {% endif %}
             {% if exercise.is_shared and not uninstalled and not (exercise.created_by == current_user.id and exercise.source_id) %}

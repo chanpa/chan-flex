@@ -1,0 +1,8 @@
+{% from "components/forms.html" import entry_field %}
+{% if state in ("Invalid", "Number") %}
+  {{ entry_field("weeks", "Weeks", "4.0" if state == "Invalid" else "4", "Any", kind="number", minimum=1, maximum=52, validate=true, error="Enter a whole number." if state == "Invalid" else "") }}
+{% elif state == "Text" %}
+  {{ entry_field("name", "Name", "", "Required", required=true, limit=100) }}
+{% else %}
+  {{ entry_field("notes", "Notes", "Practice", "", kind="multiline") }}
+{% endif %}

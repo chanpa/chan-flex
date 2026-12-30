@@ -1,0 +1,4 @@
+{% from "components/forms.html" import choice_group %}
+<form id="workout-draft">
+  {{ choice_group("role", "Role", [("regular", "Regular", "In rotation"), ("supplementary", "Supplementary", "Optional")], state|lower) }}
+</form>

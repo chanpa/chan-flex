@@ -271,53 +271,59 @@
     },
     true,
   );
-  form.onsubmit = async (event) => {
-    event.preventDefault();
-    const save = form.querySelector("button[type=submit]");
-    if (save.disabled) return;
-    save.disabled = true;
-    const error = byId("placements-error");
-    for (const alert of form.querySelectorAll("[role=alert]"))
-      alert.textContent = "";
-    const data = new FormData(form);
-    data.set(
-      "placements",
-      JSON.stringify(
-        rows.map(({ choices, position_count, days, every, ...row }) => ({
-          ...row,
-          ...(row.role === "regular" ? { days } : { every }),
-        })),
-      ),
-    );
-    try {
-      const res = await fetch(form.action, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: data,
-      });
-      if (
-        res.redirected &&
-        res.ok &&
-        new URL(res.url).pathname.startsWith("/programs/")
-      ) {
-        location.replace(res.url);
-        return;
+  function bindProgramSave() {
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const save = form.querySelector("button[type=submit]");
+      if (save.disabled) return;
+      setSaving(save, true);
+      const error = byId("placements-error");
+      for (const alert of form.querySelectorAll("[role=alert]"))
+        alert.textContent = "";
+      for (const field of form.querySelectorAll("[aria-invalid]"))
+        field.removeAttribute("aria-invalid");
+      const data = new FormData(form);
+      data.set(
+        "placements",
+        JSON.stringify(
+          rows.map(({ choices, position_count, days, every, ...row }) => ({
+            ...row,
+            ...(row.role === "regular" ? { days } : { every }),
+          })),
+        ),
+      );
+      try {
+        const res = await fetch(form.action, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: data,
+        });
+        if (
+          res.redirected &&
+          res.ok &&
+          new URL(res.url).pathname.startsWith("/programs/")
+        ) {
+          location.replace(res.url);
+          return;
+        }
+        const { detail } = await res.json();
+        if (!detail || typeof detail !== "object") throw Error();
+        for (const [key, message] of Object.entries(detail)) {
+          const alert = byId(key + "-error") || error;
+          alert.textContent = message;
+          form.elements.namedItem(key)?.setAttribute("aria-invalid", "true");
+          const section = alert.closest("details");
+          if (section) section.open = true;
+        }
+        form
+          .querySelector("[role=alert]:not(:empty)")
+          ?.scrollIntoView({ block: "center" });
+      } catch {
+        error.textContent = "Unable to save. Please retry.";
       }
-      const { detail } = await res.json();
-      if (!detail || typeof detail !== "object") throw Error();
-      for (const [key, message] of Object.entries(detail)) {
-        const alert = byId(key + "-error") || error;
-        alert.textContent = message;
-        const section = alert.closest("details");
-        if (section) section.open = true;
-      }
-      form
-        .querySelector("[role=alert]:not(:empty)")
-        ?.scrollIntoView({ block: "center" });
-    } catch {
-      error.textContent = "Unable to save. Please retry.";
-    }
-    save.disabled = false;
-  };
+      setSaving(save, false);
+    };
+  }
+  bindProgramSave();
   showRows();
 })();

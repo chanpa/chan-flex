@@ -1,0 +1,2 @@
+{% from "components/forms.html" import select_form %}
+{{ select_form("#save", "zone", "Time zone", ["UTC", "Europe/Helsinki"], "UTC", "Use local training dates.", "Check the selected zone." if state == "Invalid" else "", "Save selection") }}

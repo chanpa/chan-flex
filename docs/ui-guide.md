@@ -67,7 +67,7 @@ the action. The muscle illustration accepts region data and has a separate
 
 Change a value at its linked source. Keep chart values, image choices and
 measured dimensions in the feature. During migration, field and menu focus
-offsets and colors still have local records under #425, #428 and the editor
+offsets and colors still have local records under #428 and the editor
 issues. Compare those uses when changing the shared ring. The check preserves
 existing global selectors at their owner. It also checks the startup markup,
 CSS import sequence and anatomy fragments against the base verbatim.
@@ -78,6 +78,33 @@ With browser dependencies installed, run
 `uv run --locked pytest -q e2e/test_ui_regressions.py`. The frame test edits
 a disposable copy of the source and rebuilds it with Tailwind. It compares
 the header and Discover heading before, during and after that one change.
+
+## Compose a form
+
+Use [action](ui.md#action) for labeled controls. Inside a form a native
+button with no type submits by default. The macro defaults to
+`type="button"` so opening a picker never submits the form.
+Pass `mode="submit"` for a native save or `href` for a link, including
+Cancel when it navigates away. A confirmation has a separate cancel
+button with `formmethod="dialog"` and a destructive submit. Supply
+the destination and consequences as data. Use the existing primary and
+secondary classes directly for native controls with their own behavior.
+
+Use [select-form](ui.md#select-form) for a single required selection with
+guidance and a native POST. For larger forms use select-field, entry-field
+or choice-group. A radio group has one selected value and a legend.
+Checkboxes can have multiple independent values. Program and Workout
+basics compose different field sets. Both reuse entry-field for names
+and multiline input. Legacy editor-specific spacing and focus rules
+remain under #426, #434 and #435.
+
+Use [feedback](ui.md#feedback) for a status or an alert.
+Keep the action label while saving. A native save uses data-save-once.
+An asynchronous handler checks disabled before starting and calls
+setSaving on entry and recovery. Provide a live data-saving region in
+the form. The account script loads these helpers on signed-in pages.
+Run `test_shared_field_change` in `e2e/test_ui_regressions.py` to
+compare the same style change in Settings and New Program.
 
 ## Reproduce the inventory
 

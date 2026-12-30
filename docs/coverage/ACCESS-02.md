@@ -2,11 +2,25 @@
 
 ## Current browser evidence
 
+### Shared form controls (#425)
+
+In `test_shared_form_controls`, the time zone select exposes IANA guidance,
+Enter submits Asia/Tokyo and the redirected page retains that value.
+`test_busy_submit_once` checks one accepted native submit and a stable
+accessible name while saving.
+
 `test_theme_and_account_keyboard_navigation` opens the account menu with Enter, tabs to Settings, dismisses with Escape, checks focus restoration and signs out with the keyboard at 320, 390, 781 and 1280 px.
 
 `test_local_sign_in_sign_out_navigation_and_theme` opens Settings and switches themes from the account menu at 1280 and 390 px. After logout at 390 px, Sign In reappears, the main navigation disappears and `/programs` returns HTTP 403 with a sign-in link to `/auth/login`. `test_exercise_bookmark_and_filtered_return` checks signed-out Exercise details return 403 at both widths.
 
 ## Other evidence and remaining checks
+
+### Shared form controls (#425)
+
+Over HTTP,
+`test_person_can_save_valid_timezone_and_invalid_value_keeps_previous`
+checks that an invalid zone returns 422 with both help and error references
+and retains the previous zone. The account sheet remains under #428.
 
 `test_login_and_session_are_isolated_between_apps` gets 403 on Programs when the second app receives the first app’s signed-in cookie. `test_oauth_state_is_bound_to_its_session_and_signing_key` rejects a different signing key or session. `tests/test_community_publication.py::test_publication_excludes_personal_selections_and_training` selects an alternative, logs a private set note and finishes a Session. The preview keeps the prescription and excludes the note. Confirming again stores the same snapshot as before training. Web flows check cross-user plan and session access at HTTP level. `test_official_previews_are_available_without_personal_copies` checks signed-out denial for Discover and all four direct previews and verifies an unrelated signed-in account still gets 404 for private Program and Workout URLs.  `test_saved_programs_are_private_and_independent_of_personal_programs` verifies that the Saved URL rejects signed-out visits, shows an empty list to another account, and restores the original account’s bookmark on sign-in. `test_update_and_withdraw_require_current_review` denies another account both publication and withdrawal with the author’s current form data. A delayed update leaves the withdrawn preview unavailable. `test_reports_have_no_author_or_ordinary_account_read_routes` checks that the author and another reader see no reporter identity, reason or confirmation even with the confirmation URL. `test_author_cannot_report_own_listing` verifies a 403 and no stored report. These privacy checks use HTTP only. `test_public_actions_recheck_withdrawal_after_preview` verifies that another account cannot see the withdrawn plan in Discover or Published. Direct preview, Save and Follow return 404 without Workout details, a bookmark or a copy. This check uses separate SQLite connections over HTTP.
 

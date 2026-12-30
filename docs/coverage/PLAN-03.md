@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Shared form controls (#425)
+
+At 390 and 1280 px in both themes, `test_shared_form_controls` moves
+focus and selection from Regular to Supplementary with ArrowRight.
+Cancel returns to the Program. The same journey creates a standalone
+Workout and verifies its archive confirmation still works after dismissal.
+`test_plans_can_be_archived_and_restored_from_planning` confirms archive
+and restore for a Workout and Program. Dynamic targets remain under #434.
+
 `test_ordered_exercise_picker` selects an Exercise, interrupts the second page and retries. All 40 results are distinct and the first selection remains marked.
 
 `test_mixed_draft` checks both standalone and nested editors. A validation message remains while another choice is edited, clears after the invalid position changes and clears again after entering the requested duration.
