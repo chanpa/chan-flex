@@ -103,6 +103,7 @@ def template_references():
 
 def ledger(registry):
     print("\n## Source ledger\n")
+    print("Legacy ranges marked with issue numbers have no live example.\n")
     refs = template_references()
     for path, regions in sorted(registry["ledger"].items()):
         print(f"\n### `{path}`\n")
@@ -121,7 +122,7 @@ def main():
     print("# Chan Flex UI components")
     print(
         "\nGenerated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md`. "
-        "Search by purpose, filename, issue or control. See the [contributor guide](ui-guide.md) for the audit method.\n"
+        "Search by purpose, filename, issue or control. See the [contributor guide](ui-guide.md) for the audit method. Start the local gallery with `make gallery`.\n"
     )
     for key, entry in sorted(registry["component"].items()):
         print(f"- [{key}](#{key}) · {entry['purpose']}")
@@ -141,6 +142,13 @@ def main():
         for field in ("inputs", "variants", "states", "constraints", "alternatives"):
             print(f"- **{field.title()}** {entry[field]}")
         print(f"- **Example** {link(entry['example'])}")
+        if states := entry.get("gallery"):
+            print(
+                f"- [Local gallery](http://127.0.0.1:8023/#{key}) · "
+                f"[Scenario](gallery/{key}.html) · {', '.join(states)}"
+            )
+        else:
+            print("- No live example")
         print("- **Consumers** " + ", ".join(consumers(entry)))
         print(f"- **Verify** `{entry['verify']}`")
 

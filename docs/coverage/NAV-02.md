@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Component gallery (#423)
+
+`test_gallery_search_and_focus` checks both theme colors, 390 and 1280 px
+preview widths, the primary action’s keyboard outline and disabled state.
+`test_gallery_tracks_new_example_and_production_edit` checks the state
+selector remains available after registering a component named `preview`.
+`test_gallery_template_and_navigation` opens the real Library empty states
+and reaches Library navigation at both widths. These checks cover examples
+only. No production styling or screenshot baseline changed.
+
 `test_ui_screenshots_training` compares the Dashboard, expanded Program preview, Workout editor and focused logging screen at 390 and 1280 px in both themes. `test_ui_screenshots` covers the Current cards and Exercise record markers at the same widths. `test_training_options_and_resume` switches to light during training and checks that an unsaved note survives the switch and a saved note survives resuming and reloading.
 
 `test_theme_and_account_keyboard_navigation` checks the default dark canvas, an unsaved time zone selection after switching to light, both action labels, a normal reload and the next local login at 320, 390, 781 and 1280 px. `test_local_sign_in_sign_out_navigation_and_theme` changes appearance in the account menu on Progress and reloads. `test_mobile_hold_and_cardio` switches to light during a running hold, reaches overtime and reloads with the paused duration and theme intact.

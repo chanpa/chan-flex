@@ -34,6 +34,8 @@ def repository(tmp_path, monkeypatch):
     git("config", "user.name", "Test")
     git("config", "user.email", "test@example.test")
     shutil.copytree(ROOT / "scripts", "scripts")
+    for path in ("Makefile", ".tool-versions", ".nvmrc"):
+        shutil.copy(ROOT / path, path)
     PAGE.parent.mkdir(parents=True)
     PAGE.write_text('<p>Old</p>\n{{ badge("Draft") }}\n')
     Path("app/application.py").write_text('render("page.html")')
@@ -283,7 +285,6 @@ def test_ci_scope_and_rules():
     git("add", INDEX)
     git("commit", "-qm", "index")
     assert scope("--base", "HEAD^").stdout == "full\n"
-    shutil.copy(ROOT / "Makefile", ".")
     command = ["make", "check-ui", "BASE=HEAD^"]
     result = subprocess.run(command, capture_output=True, text=True)
     assert result.returncode and "ui_index.py" in result.stderr
@@ -586,3 +587,92 @@ def test_new_renderer_inside_existing_source():
     replace(BADGE, "{{ label }}", '<script>document.createElement("a")</script>')
     result = check()
     assert result.returncode and "badge.html" in result.stderr
+
+
+def prepare_gallery():
+    for path in ("pyproject.toml", ".python-version", "uv.lock", "docs/gallery.html"):
+        shutil.copy(ROOT / path, path)
+
+
+@pytest.mark.parametrize("target", ["check-ui", "check-commit"])
+def test_gallery_check_installs_pinned_uv(target, monkeypatch, tmp_path):
+    prepare_gallery()
+    replace(REGISTRY, "[component.badge]", '[component.badge]\ngallery = ["Visible"]')
+    generate()
+    Path("docs/gallery").mkdir()
+    Path("docs/gallery/badge.html").write_text("<b>Trial</b>")
+    git("add", ".")
+
+    # Isolate PATH even on machines where uv ships in /usr/bin.
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    commands = "awk bash cat chmod cut dirname git grep make mkdir mktemp python3 rm sed sh sort tail"
+    for name in commands.split():
+        (tools / name).symlink_to(shutil.which(name))
+    monkeypatch.setenv("PATH", str(tools))
+    monkeypatch.setenv("UV_CALLS", str(tmp_path / "calls"))
+    version = Path(".tool-versions").read_text().split()[1]
+    monkeypatch.setenv("PIN", version)
+    curl = tools / "curl"
+    curl.write_text("""#!/bin/sh
+set -eu
+test "$2" = "https://astral.sh/uv/$PIN/install.sh"
+cat > "$4" <<'INSTALL'
+mkdir -p "$UV_UNMANAGED_INSTALL"
+cat > "$UV_UNMANAGED_INSTALL/uv" <<'UV'
+#!/bin/sh
+if [ "$1" = --version ]; then echo "uv $PIN"; exit; fi
+echo "$*" >> "$UV_CALLS"
+UV
+chmod +x "$UV_UNMANAGED_INSTALL/uv"
+INSTALL
+""")
+    curl.chmod(0o755)
+    subprocess.run(["make", target], check=True)
+    assert "run --locked python scripts/gallery.py --check" in Path("calls").read_text()
+
+
+def test_registered_gallery_example():
+    prepare_gallery()
+    REGISTRY.write_text(
+        REGISTRY.read_text().replace(
+            "[component.badge]", '[component.badge]\ngallery = ["Visible"]'
+        )
+    )
+    generate()
+    result = check()
+    assert result.returncode and "gallery/badge.html" in result.stderr
+    example = Path("docs/gallery/badge.html")
+    example.parent.mkdir()
+    example.write_text('{% from "badge.html" import badge %}{{ badge("Trial") }}')
+    assert check().returncode == 0
+    assert "127.0.0.1:8023/#badge" in INDEX.read_text()
+    example.write_text("   ")
+    result = check()
+    assert result.returncode and "gallery/badge.html" in result.stderr
+
+
+def test_broken_gallery_state_identifies_component():
+    prepare_gallery()
+    REGISTRY.write_text(
+        REGISTRY.read_text().replace(
+            "[component.badge]", '[component.badge]\ngallery = ["Visible", "Pending"]'
+        )
+    )
+    generate()
+    example = Path("docs/gallery/badge.html")
+    example.parent.mkdir()
+    example.write_text("""{% from "badge.html" import badge %}
+    {% if state == 'Visible' %}{{ badge("Trial") }}{% else %}{{ missing() }}{% endif %}""")
+    result = check()
+    assert result.returncode
+    assert "gallery/badge.html" in result.stderr
+    assert "Pending" in result.stderr and "missing" in result.stderr
+
+
+def test_orphan_gallery_example():
+    example = Path("docs/gallery/unlisted.html")
+    example.parent.mkdir()
+    example.write_text("<button>Unknown</button>")
+    result = check()
+    assert result.returncode and "gallery/unlisted.html" in result.stderr

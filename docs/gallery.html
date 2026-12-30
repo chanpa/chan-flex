@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chan Flex · Component gallery</title>
+<style>
+  :root { color-scheme: dark; font: 1rem/1.5 system-ui; background: #101218; color: #eef0f4 }
+  body { margin: auto; max-width: 80rem; padding: 1rem }
+  a { color: #c3ec82 }
+  :focus-visible { outline: 2px solid #c3ec82; outline-offset: 3px }
+  input, select { font: inherit; padding: .4rem; max-width: 100% }
+  ul { max-height: 12rem; overflow: auto; padding: .5rem; list-style: none }
+  li { margin-bottom: .4rem }
+  section { border-top: 1px solid #454955; padding-block: .75rem }
+  label, section a { display: inline-block; margin: .25rem .75rem .25rem 0 }
+  div { overflow: auto }
+  iframe { display: block; border: 0; height: 44rem; margin: auto }
+</style>
+<h1>Component gallery</h1>
+<p>Local examples · Synthetic data · Links and saves inside previews are inactive.</p>
+<label>Search by purpose <input type="search"></label>
+{% set repo = "https://github.com/chanpa/chan-flex/blob/main/" %}
+{% macro source(location, label) %}
+  {% set path, line = location.split(":") %}
+  <a href="{{ repo }}app/frontend/{{ 'templates/' if path.endswith('.html') else '' }}{{ path }}#L{{ line }}">{{ label }}</a>
+{% endmacro %}
+<ul aria-label="Registered components">
+  {% for key, entry in registry.component|dictsort %}
+    <li><a href="#{{ key }}">{{ key }}</a> · {{ entry.purpose }} · {{ entry.status }}
+        {% if key not in examples %} · No live example{% endif %}</li>
+  {% endfor %}
+</ul>
+<details>
+  <summary>Legacy · no live example</summary>
+  <ul>
+    {% for path, regions in registry.ledger.items() %}
+      {% for span, label in regions.items() if label.startswith('#') %}
+        <li>{{ label }} · <a href="{{ repo }}app/frontend/{{ path }}#L{{ span.split('-')[0] }}">{{ path }}:{{ span }}</a></li>
+      {% endfor %}
+    {% endfor %}
+  </ul>
+</details>
+{% for key, entry in registry.component|dictsort %}
+  <section id="{{ key }}" hidden>
+    <h2>{{ key }} · {{ entry.status }}</h2>
+    <p>{{ entry.purpose }} · {{ entry.scope }}</p>
+    <a href="{{ repo }}docs/ui.md#{{ key }}">Index</a>
+    {{ source(entry.source, "Source") }}
+    {{ source(entry.example, "Production example") }}
+    <a href="{{ repo }}{{ entry.verify.split('::')[0] }}">{{ entry.verify.split('::')[1] }}</a>
+    <p><b>Supported states</b> {{ entry.states }}</p>
+    <details>
+      <summary>Inputs, variants and alternatives</summary>
+      {% for field in ("inputs", "variants", "constraints", "alternatives") %}
+        <p><b>{{ field|title }}</b> {{ entry[field] }}</p>
+      {% endfor %}
+    </details>
+    {% if key not in examples %}<p>No live example</p>{% endif %}
+  </section>
+{% endfor %}
+<section id="gallery_preview" hidden>
+  <label>Example state <select id="gallery_state"></select></label>
+  <label>Theme <select id="gallery_theme"><option value="">Dark</option><option value="light">Light</option></select></label>
+  <label>Width <select id="gallery_width"><option value="390">Phone · 390</option><option value="1280">Desktop · 1280</option></select></label>
+  <div><iframe title="Component preview" sandbox="allow-scripts allow-forms"></iframe></div>
+</section>
+<script>
+  const examples = {{ examples|tojson }};
+  const search = document.querySelector("input");
+  const rows = document.querySelectorAll("li");
+  const legacy = document.querySelector("details");
+  search.oninput = () => {
+    for (const row of rows)
+      row.hidden = !row.textContent.toLowerCase().includes(search.value.trim().toLowerCase());
+    legacy.open = !!search.value && !!legacy.querySelector("li:not([hidden])");
+  };
+  const frame = document.querySelector("iframe");
+  const state = document.querySelector("#gallery_state");
+  const theme = document.querySelector("#gallery_theme");
+  const size = document.querySelector("#gallery_width");
+  const preview = document.querySelector("#gallery_preview");
+  function paint() {
+    frame.width = size.value;
+    frame.srcdoc = `<!doctype html><html lang="en" class="${theme.value}">
+      <link rel="stylesheet" href="/static/styles.css">
+      <body class="text-theme training min-h-screen p-4">
+      <script>
+        document.addEventListener("submit", e => {
+          if (e.target.method !== "dialog") e.preventDefault();
+        });
+        document.addEventListener("click", e => {
+          if (e.target.closest("a")) e.preventDefault();
+        });
+      <\/script>
+      ${examples[location.hash.slice(1)][state.value]}`;
+  }
+  function selectEntry() {
+    const key = location.hash.slice(1);
+    for (const section of document.querySelectorAll("section")) section.hidden = section.id !== key;
+    preview.hidden = !Object.hasOwn(examples, key);
+    if (!preview.hidden) {
+      state.replaceChildren(...Object.keys(examples[key]).map(name => new Option(name, name)));
+      paint();
+    }
+    if (key) document.getElementById(key)?.scrollIntoView();
+  }
+  preview.onchange = paint;
+  window.onhashchange = selectEntry;
+  selectEntry();
+</script>
+</html>

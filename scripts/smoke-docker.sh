@@ -28,12 +28,18 @@ import base64
 import json
 import os
 import sqlite3
+from pathlib import Path
 
 import httpx
 from itsdangerous import TimestampSigner
 from app.exercise_catalog import DEFINITIONS
 
 assert os.getuid() != 0
+for path in ("docs/gallery", "docs/gallery.html", "docs/ui.toml", "scripts/gallery.py"):
+    assert not Path(path).exists(), path
+for path in Path("app").rglob("*"):
+    if path.is_file():
+        assert b"Sample circuit" not in path.read_bytes(), path
 with sqlite3.connect("/data/chanflex.db") as db:
     db.execute("INSERT INTO users (id,google_id,email) VALUES ('1','smoke','test@example.test')")
     installed = db.execute("SELECT official_key, id FROM exercises WHERE is_shared AND NOT is_archived").fetchall()
@@ -42,6 +48,8 @@ with sqlite3.connect("/data/chanflex.db") as db:
 
 with httpx.Client(base_url="http://127.0.0.1:8001", headers={"Host":"flex.chanpalizer.com"}) as client:
     assert "/auth/login" in client.get("/").raise_for_status().text
+    for path in ("/gallery", "/docs/gallery/picker-row.html", "/static/gallery.html"):
+        assert client.get(path).status_code == 404, path
     assert "accounts.google.com" in client.get("/auth/login").headers["location"]
     assert "tailwindcss" in client.get("/static/styles.css").raise_for_status().text
     for asset in (

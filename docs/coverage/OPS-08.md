@@ -2,6 +2,20 @@
 
 ## Current browser evidence
 
+### Component gallery (#423)
+
+`test_gallery_search_and_focus` finds the primary action by purpose,
+reloads its link and checks the production source link.
+`test_gallery_examples_load` visits registered states and checks browser
+errors and missing resources. `test_gallery_busy_action` verifies Saving
+is disabled. `test_gallery_picker` goes from loading and empty results to
+retry, selection and success. `test_gallery_recovery_cannot_save` corrects
+invalid rest days and checks that Save sends no write and the server has
+no account endpoint. `test_gallery_tracks_new_example_and_production_edit`
+registers a layout example named `preview` in a disposable copy, opens
+`primary-action` and switches to Disabled. It observes Grid become Mosaic
+after changing only the production macro.
+
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop` requires the follower to open Edit Program, fill Program Name and save at 390px and 1280px. Only the private Workout note is seeded on the restored copy.
 
 ### Official Program discovery (#400)
@@ -834,3 +848,17 @@ assignment with a trailing comment between quoted comment delimiters.
 All 74 ownership and nine inventory cases passed locally.
 No production use moved. Dynamic calls, purpose overlap and deliberate
 behavior differences still need human review.
+
+### Gallery registration and deployment (#423)
+
+`test_gallery_check_installs_pinned_uv` runs `make check-ui` and
+`make check-commit` with no uv on PATH. A stand-in installer checks the
+pinned version and records the gallery check in each case.
+
+`test_gallery_links` checks index links and the legacy label.
+`test_registered_gallery_example`, `test_orphan_gallery_example` and
+`test_broken_gallery_state_identifies_component` check a disposable
+registration, missing, empty and unlisted files and a broken second state.
+`test_gallery_is_local_only` verifies app 404s. The Docker context excludes
+the gallery and data. The image job runs `scripts/smoke-docker.sh` to check
+the built filesystem and HTTP paths. The local Docker daemon was unavailable.

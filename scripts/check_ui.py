@@ -110,6 +110,12 @@ def validate(base):
         else:
             raise ValueError(f"{path}:{first}: register a component ID")
     ui_registry.registrations(registry, files, owners)
+    if any("gallery" in entry for entry in registry["component"].values()):
+        result = subprocess.run(
+            ["uv", "run", "--locked", "python", "scripts/gallery.py", "--check"]
+        )
+        if result.returncode:
+            sys.exit("Fix the gallery examples before regenerating the index.")
     ui_ownership.check_deprecated(previous, original, registry, files)
     ui_ownership.validate_regions(
         registry, files, ranges(registry, files), original_regions

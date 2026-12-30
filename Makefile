@@ -234,7 +234,7 @@ check-commit:
 	bash scripts/check-commit.sh
 
 .PHONY: check-ui
-check-ui:
+check-ui: check-uv
 	python3 scripts/check_ui.py --base "$(or $(BASE),HEAD)"
 
 check-focused: check-quality
@@ -245,3 +245,7 @@ verify-focused:
 
 verify-local: check-uv check-node
 	sh scripts/verify-local.sh
+
+.PHONY: gallery
+gallery: check-uv
+	uv run --locked python scripts/gallery.py

@@ -1,0 +1,28 @@
+{% with kind="Workouts" %}{% include "components/draft_picker.html" %}{% endwith %}
+<button type="button" class="btn-primary" id="open">Choose workouts</button>
+<output></output>
+<script>
+  const state = {{ state|tojson }};
+  const openPicker = document.querySelector("#open");
+  const success = names => document.querySelector("output").textContent = "Added " + names.join(", ");
+  openPicker.onclick = () => {
+    let fail = state === "Retry";
+    draftPicker("workout", async (source, scope, query, offset) => {
+      if (state === "Loading") return new Promise(() => {});
+      if (fail) {
+        fail = false;
+        throw Error("Simulated failure");
+      }
+      const names = state === "Empty" ? [] : ["Sample circuit", "Sample mobility"];
+      const matches = names.filter(name => name.toLowerCase().includes(query.toLowerCase()));
+      return {
+        total: matches.length,
+        items: matches.slice(offset, offset + 1).map(name => ({
+          key: name, item: name, name, detail: source, image: document.createElement("span")
+        }))
+      };
+    }, success);
+  };
+  if (state === "Success") success(["Sample circuit"]);
+  else openPicker.click();
+</script>

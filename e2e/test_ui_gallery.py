@@ -1,0 +1,216 @@
+import os
+import shutil
+import subprocess
+import sys
+from contextlib import contextmanager
+from pathlib import Path
+
+import pytest
+from playwright.async_api import expect
+
+pytestmark = pytest.mark.asyncio(loop_scope="session")
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@contextmanager
+def serving(root):
+    with subprocess.Popen(
+        [sys.executable, "scripts/gallery.py", "--port", "0"],
+        cwd=root,
+        stdout=subprocess.PIPE,
+        text=True,
+        env={"PATH": os.environ["PATH"]},
+    ) as server:
+        try:
+            url = server.stdout.readline().strip()
+            assert url.startswith("http://127.0.0.1:")
+            yield url
+        finally:
+            server.terminate()
+
+
+@pytest.fixture
+def gallery():
+    with serving(ROOT) as url:
+        yield url
+
+
+async def test_gallery_search_and_focus(browser, gallery):
+    page = await browser.new_page(viewport={"width": 1440, "height": 900})
+    await page.goto(gallery)
+    await page.get_by_role("searchbox").fill("submit")
+    await page.get_by_role("link", name="primary-action").click()
+    assert page.url == gallery + "#primary-action"
+    await page.reload()
+    await expect(page.get_by_role("link", name="Source")).to_have_attribute(
+        "href",
+        "https://github.com/chanpa/chan-flex/blob/main/app/frontend/base.css#L153",
+    )
+    frame = page.frame_locator("iframe")
+    button = frame.get_by_role("button", name="Save workout")
+    colors = set()
+    for theme in ("Dark", "Light"):
+        await page.get_by_label("Theme").select_option(label=theme)
+        for width in ("390", "1280"):
+            await page.get_by_label("Width").select_option(width)
+            await expect(button).to_be_visible()
+            assert await button.evaluate("() => innerWidth") == int(width)
+            colors.add(
+                await button.evaluate("() => getComputedStyle(document.body).color")
+            )
+            await page.get_by_label("Width").focus()
+            await page.keyboard.press("Tab")
+            await expect(button).to_be_focused()
+            await expect(button).to_have_css("outline-width", "2px")
+    assert len(colors) == 2
+    await page.get_by_label("Example state").select_option(label="Disabled")
+    await expect(button).to_be_disabled()
+    await page.get_by_role("searchbox").fill("Time zone and Settings")
+    await expect(page.get_by_text("Legacy · no live example")).to_be_visible()
+    await expect(page.get_by_text("#428 Time zone and Settings")).to_be_visible()
+
+
+async def test_gallery_template_and_navigation(browser, gallery):
+    page = await browser.new_page()
+    frame = page.frame_locator("iframe")
+    await page.goto(gallery + "#library-empty")
+    await expect(frame.get_by_text("No saved Workouts yet.")).to_be_visible()
+    await frame.get_by_role("link", name="Discover Workouts").click()
+    await page.get_by_label("Example state").select_option(label="Filtered")
+    await expect(frame.get_by_text("No matches", exact=True)).to_be_visible()
+    await frame.get_by_role("button", name="Clear search").click()
+    await expect(frame.get_by_text("No matches", exact=True)).to_be_visible()
+    await page.goto(gallery + "#main-navigation")
+    for width in ("390", "1280"):
+        await page.get_by_label("Width").select_option(width)
+        await expect(frame.get_by_role("link", name="Library")).to_be_visible()
+
+
+async def test_gallery_picker(browser, gallery):
+    page = await browser.new_page()
+    frame = page.frame_locator("iframe")
+    await page.goto(gallery + "#picker-row")
+    state = page.get_by_label("Example state")
+    await expect(state).to_be_visible()
+    await state.select_option(label="Loading")
+    await expect(frame.get_by_text("Searching…")).to_be_disabled()
+    await state.select_option(label="Empty")
+    await expect(frame.get_by_text("No matches.", exact=False)).to_be_visible()
+    await state.select_option(label="Retry")
+    await frame.get_by_role("button", name="Could not load workouts. Retry").click()
+    await expect(frame.get_by_role("button", name="Select workouts")).to_be_disabled()
+    await frame.get_by_role("button", name="Sample circuit").click()
+    await page.locator("iframe").scroll_into_view_if_needed()
+    await frame.get_by_role("button", name="Add 1 workout").click()
+    await expect(frame.get_by_text("Added Sample circuit")).to_be_visible()
+
+
+async def test_gallery_recovery_cannot_save(browser, gallery):
+    page = await browser.new_page()
+    requests = []
+    page.on("request", lambda r: requests.append((r.method, r.url)))
+    await page.goto(gallery + "#rest-preview")
+    frame = page.frame_locator("iframe")
+    field = frame.get_by_role("spinbutton")
+    await expect(field).to_be_visible()
+    await expect(frame.get_by_role("status")).to_contain_text("Return 4 Jun")
+    await page.get_by_label("Example state").select_option(label="Validation error")
+    await expect(field).to_have_value("-1")
+    await expect(frame.get_by_role("status")).to_be_empty()
+    await field.fill("0")
+    await expect(frame.get_by_role("status")).to_contain_text("No delay")
+    await page.locator("iframe").scroll_into_view_if_needed()
+    await frame.get_by_role("button", name="Save rest days").click()
+    await page.keyboard.press("Escape")
+    await expect(frame.get_by_role("dialog")).to_have_count(0)
+    await expect(frame.get_by_role("button", name="Recovery")).to_be_focused()
+    assert all(method == "GET" and url.startswith(gallery) for method, url in requests)
+    assert (await page.request.post(gallery + "programs/demo/rest")).status == 404
+
+
+async def test_gallery_tracks_new_example_and_production_edit(browser, tmp_path):
+    for folder in ("scripts", "docs", "app/frontend"):
+        shutil.copytree(ROOT / folder, tmp_path / folder)
+    registry = tmp_path / "docs/ui.toml"
+    with registry.open("a") as out:
+        out.write("""
+[component.preview]
+purpose = "Choose how to display results"
+scope = "Library"
+status = "current"
+source = "components/collections.html:113"
+example = "components/collections.html:161"
+consumer = "results("
+verify = "e2e/test_ui_gallery.py::test_gallery_tracks_new_example_and_production_edit"
+inputs = "collection and count"
+variants = "library or catalog"
+states = "Grid and List"
+constraints = "Use plural collection names"
+alternatives = "Collection tabs"
+gallery = ["Three Workouts"]
+""")
+    (tmp_path / "docs/gallery/preview.html").write_text(
+        '{% from "components/collections.html" import results %}{{ results("Workouts", 3) }}'
+    )
+    component = tmp_path / "app/frontend/templates/components/collections.html"
+    page = await browser.new_page()
+    for label in ("Grid view", "Mosaic view"):
+        with serving(tmp_path) as url:
+            await page.goto(url)
+            await page.get_by_role("searchbox").fill("display results")
+            await page.get_by_role("link", name="preview", exact=True).click()
+            state = page.get_by_label("Example state")
+            await expect(state).to_be_visible()
+            frame = page.frame_locator("iframe")
+            await expect(frame.get_by_role("button", name=label)).to_be_visible()
+            await page.get_by_role("searchbox").fill("submit")
+            await page.get_by_role("link", name="primary-action").click()
+            await expect(state).to_contain_text("Disabled")
+            await state.select_option(label="Disabled")
+            await expect(
+                frame.get_by_role("button", name="Save workout")
+            ).to_be_disabled()
+        if label == "Grid view":
+            component.write_text(
+                component.read_text().replace(
+                    '("Grid","Dashboard")', '("Mosaic","Dashboard")'
+                )
+            )
+
+
+async def test_gallery_busy_action(browser, gallery):
+    page = await browser.new_page()
+    await page.goto(gallery + "#primary-action")
+    state = page.get_by_label("Example state")
+    await expect(state).to_contain_text("Busy")
+    await state.select_option(label="Busy")
+    await expect(
+        page.frame_locator("iframe").get_by_role("button", name="Saving…")
+    ).to_be_disabled()
+
+
+async def test_gallery_examples_load(browser, gallery):
+    page = await browser.new_page()
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+    await page.goto(gallery)
+    entries = (
+        page.get_by_role("list", name="Registered components")
+        .get_by_role("listitem")
+        .filter(has_not_text="No live example")
+    )
+    for link in await entries.get_by_role("link").all():
+        await link.click()
+        await expect(
+            page.get_by_role("heading", name=await link.inner_text())
+        ).to_be_visible()
+        state = page.get_by_label("Example state")
+        for name in await state.locator("option").all_text_contents():
+            case = f"{await link.inner_text()} / {name}"
+            async with page.expect_event("framenavigated") as navigation:
+                await state.select_option(label=name)
+            frame = await navigation.value
+            await frame.wait_for_load_state()
+            assert await frame.locator("body").inner_text(), case
+            assert not errors, (case, errors)
