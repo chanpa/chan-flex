@@ -66,11 +66,30 @@ async def test_gallery_search_and_focus(browser, gallery):
     assert len(colors) == 2
     await page.get_by_label("Example state").select_option(label="Disabled")
     await expect(button).to_be_disabled()
-    await page.get_by_role("searchbox").fill("Exercise breadcrumb and destination")
-    await expect(page.get_by_text("Legacy · no live example")).to_be_visible()
-    await expect(
-        page.get_by_text("#429 Exercise breadcrumb and destination")
-    ).to_be_visible()
+
+
+@pytest.fixture
+def gallery_copy(tmp_path):
+    for folder in ("scripts", "docs", "app/frontend"):
+        shutil.copytree(ROOT / folder, tmp_path / folder)
+    return tmp_path
+
+
+async def test_gallery_legacy_search(browser, gallery_copy):
+    with (gallery_copy / "docs/ui.toml").open("a") as out:
+        out.write("""
+[ledger."templates/sample.html"]
+"1-3" = "#100 Sample breadcrumb"
+"4-6" = "#101 Sample toolbar"
+""")
+    page = await browser.new_page()
+    with serving(gallery_copy) as url:
+        await page.goto(url)
+        search = page.get_by_role("searchbox")
+        await search.fill("Sample breadcrumb")
+        await expect(page.get_by_text("Legacy · no live example")).to_be_visible()
+        await expect(page.get_by_text("#100 Sample breadcrumb")).to_be_visible()
+        await expect(page.get_by_text("#101 Sample toolbar")).to_be_hidden()
 
 
 async def test_gallery_template_and_navigation(browser, gallery):
@@ -131,10 +150,8 @@ async def test_gallery_recovery_cannot_save(browser, gallery):
     assert (await page.request.post(gallery + "programs/demo/rest")).status == 404
 
 
-async def test_gallery_tracks_new_example_and_production_edit(browser, tmp_path):
-    for folder in ("scripts", "docs", "app/frontend"):
-        shutil.copytree(ROOT / folder, tmp_path / folder)
-    registry = tmp_path / "docs/ui.toml"
+async def test_gallery_tracks_new_example_and_production_edit(browser, gallery_copy):
+    registry = gallery_copy / "docs/ui.toml"
     with registry.open("a") as out:
         out.write("""
 [component.preview]
@@ -152,13 +169,13 @@ constraints = "Use plural collection names"
 alternatives = "Collection tabs"
 gallery = ["Three Workouts"]
 """)
-    (tmp_path / "docs/gallery/preview.html").write_text(
+    (gallery_copy / "docs/gallery/preview.html").write_text(
         '{% from "components/collections.html" import results %}{{ results("Workouts", 3) }}'
     )
-    component = tmp_path / "app/frontend/templates/components/collections.html"
+    component = gallery_copy / "app/frontend/templates/components/collections.html"
     page = await browser.new_page()
     for label in ("Grid view", "Mosaic view"):
-        with serving(tmp_path) as url:
+        with serving(gallery_copy) as url:
             await page.goto(url)
             await page.get_by_role("searchbox").fill("display results")
             await page.get_by_role("link", name="preview", exact=True).click()
