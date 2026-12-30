@@ -45,7 +45,7 @@ def test_find_scalar_dialog_and_boundaries():
         "Recovery",
         "Save rest days",
         "programs/_preferences.html",
-        "#427",
+        "input-dialog",
         "Equipment setup",
         "Dashboard",
         "Current",
@@ -56,6 +56,17 @@ def test_find_scalar_dialog_and_boundaries():
         "multi-field",
     ):
         assert term in dialogs
+    assert "#427" not in index
+    owner = index.split("### input-dialog\n")[1].split("\n###")[0]
+    for term in (
+        "programs/_preferences.html",
+        "components/input_dialog.html",
+        "text",
+        "number",
+        "gallery/input-dialog.html",
+        "test_shared_input_dialog_change",
+    ):
+        assert term in owner
 
 
 def test_reconcile_frontend_sources():
@@ -115,7 +126,7 @@ def test_follow_response_paths():
 
 def test_find_program_specific_preview():
     preview = generate().split("### rest-preview")[1].split("\n##")[0]
-    assert "program-detail.js" in preview and "programs/_preferences.html" in preview
+    assert "program-detail.js" in preview and "programs/_rest_preview.html" in preview
     assert "Return" in preview and "invalid" in preview
 
 

@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### One-line input dialog (#427)
+
+`test_shared_input_dialog_change` opens Choose exercise on Exercise
+Progress and compares its screenshot before, during and after a
+shared style edit at 390 and 1280 px in light and dark. An unmatched
+search reveals the empty result. Close restores focus without a form
+submit or URL change. `test_progress_controls_and_scoped_records`
+selects Back Squat from the results on phone and desktop.
+
 `test_chart_dates_after_delayed_font_load` holds the local fonts until the phone plot has rendered. It checks that 2 December fits after font loading and the same dates appear after resizing back to 390 px.
 
 `test_repeated_hold_attempt_keeps_positions_sides_and_notes` selects a timed point and checks two separate positions, the left and right sides, fractional loads, literal note text, discomfort including zero, and disabled step controls for a single attempt. The table keeps the note.

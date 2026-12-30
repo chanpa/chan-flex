@@ -2,6 +2,19 @@
 
 ## Current browser evidence
 
+### One-line input dialog (#427)
+
+`test_shared_input_dialog_change` exercises the one production caller
+from Program settings → Recovery. It replaces only the input-dialog
+border radius in a disposable Tailwind build. At 390 and 1280 px in
+both themes the measured radius went from 20px to 32px and back.
+Validation, Escape and focus return worked in all three stages. Saving
+two days in the changed build survived restoration. Progression,
+Archive Workout and Choose exercise retained identical screenshots.
+`test_input_dialog_examples` separately exercises two local gallery
+callers, Name a group (text) and Set a limit (number). Both showed
+the same measurements, rejected invalid input and reset on dismissal.
+
 ### Shared draft editors (#426)
 
 In `test_shared_empty_draft_change` a disposable Tailwind build changes
@@ -298,6 +311,18 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+### One-line input ownership (#427)
+
+`test_find_scalar_dialog_and_boundaries` locates the shared implementation,
+Recovery caller, local examples and alternatives. No #427 ranges remain.
+`test_input_dialog_rejects_caller_overrides` rejects a parent selector,
+a second stylesheet claiming the component or its input, an injected class
+and a copied dialog at the call. It accepts a replacement filter on the
+incoming label and rejects the same filter on rendered output, both inline
+and in a Jinja filter block. The unchanged Recovery caller passed
+`make check-ui BASE=origin/main`. Indirect consumers and semantic duplicates
+still need human review.
 
 ### Shared draft ownership (#426)
 

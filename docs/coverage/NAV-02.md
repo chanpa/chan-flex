@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### One-line input dialog (#427)
+
+At 390 and 1280 px in light and dark themes,
+`test_shared_input_dialog_change` measured the Recovery dialog radius
+at 20px, 32px in a disposable build and 20px after restoration.
+Progression, Archive Workout and Choose exercise produced identical
+dialog screenshots across those three runs within each configuration.
+`test_input_dialog_examples` measured the same changes separately for
+Name a group and Set a limit in the local gallery.
+
 ### Shared draft editors (#426)
 
 In light and dark at 390 and 1280 px, `test_empty_draft_transitions`

@@ -1,0 +1,25 @@
+{% macro input_dialog(id, title, destination, name, label, value, submit, kind="text", required=false, limit=none, minimum=none, maximum=none, description="", recovery=none) %}
+    {% from "components/choice_sheet.html" import sheet_heading %}
+    {% from "components/forms.html" import action, entry_field %}
+    <dialog
+        class="choice-sheet input-dialog"
+        id="{{ id }}"
+        closedby="any"
+        aria-labelledby="{{ id }}-title"
+    >
+        <div>
+            {{ sheet_heading(id ~ "-title",title) }}
+            {% if description %}
+                <p class="text-muted mb-4">{{ description }}</p>
+            {% endif %}
+            <form method="post" action="{{ destination }}">
+                {{ entry_field(name, label, value if value is not none else "", "", kind="number" if kind == "number" else "text", required=required, limit=limit, minimum=minimum, maximum=maximum, autofocus=true) }}
+                {% if recovery %}
+                    {% include "programs/_rest_preview.html" %}
+                {% endif %}
+                {{ action(submit, "submit", symbol="check") }}
+                <span data-saving aria-live="polite"></span>
+            </form>
+        </div>
+    </dialog>
+{% endmacro %}

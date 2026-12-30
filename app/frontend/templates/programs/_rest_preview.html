@@ -1,0 +1,10 @@
+{% from "components/icon.html" import icon %}
+<template id="rest-icons"
+    >{{ icon("check",18) }}{{ icon("moon",18) }}{{ icon("lift",18) }}</template
+>
+<div
+    role="status"
+    id="rest-preview"
+    data-start="{{ recovery.start }}"
+    data-label="{{ 'Last session' if recovery.last else 'If you finish today' }}"
+></div>

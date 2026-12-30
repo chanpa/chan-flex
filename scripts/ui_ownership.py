@@ -65,6 +65,19 @@ class ComponentMarkup(HTMLParser):
         )
 
 
+def renders_directly(text, start):
+    # Filters inside arguments are data. The outer call must end the output.
+    depth = 1
+    for token in re.finditer(r"""(["'])(?:\\.|(?!\1).)*\1|[()]""", text[start:], re.S):
+        if token[0] == "(":
+            depth += 1
+        elif token[0] == ")":
+            depth -= 1
+            if not depth:
+                return re.match(r"\s*-?}}", text[start + token.end() :])
+    return False
+
+
 def template(path, key, entry, text, source, components):
     if re.search(r"{%[- ]*extends\b|<(?:html|body|head)\b", text, re.I):
         return "compose the page from components"
@@ -124,11 +137,15 @@ def template(path, key, entry, text, source, components):
     if re.search(r"\b\w*(?:class(?:es|name)?|style|html|attrs)\s*=", text, re.I):
         return "remove caller styling or HTML arguments"
     tokens = {c["consumer"] for c in components.values()}
-    calls = re.findall(r"{{\s*(\w+\()", text)
+    calls = set()
+    for call in re.finditer(r"{{-?\s*(\w+\()?", text):
+        if not call[1] or not renders_directly(text, call.end()):
+            return "render registered calls directly without transforming their output"
+        calls.add(call[1])
     if (
         entry["consumer"] not in calls
-        or set(calls) - tokens
-        or re.search(r"<|{%\s*(?:include|macro|call)\b", text)
+        or calls - tokens
+        or re.search(r"<|{%[-+]?\s*(?:include|macro|call|filter)\b", text)
     ):
         return "compose registered calls only or register a separate implementation"
 
@@ -251,6 +268,10 @@ def validate_regions(registry, files, regions, original_regions):
     previous = legacy_selectors(original_regions)
     current = legacy_selectors(regions)
     known_selectors = {}
+    private_roots = {
+        entry["selector"] for entry in components.values() if "selector" in entry
+    }
+    stylesheets = {}
     for path, first, label, lines in regions:
         if not label.startswith("@"):
             continue
@@ -266,6 +287,16 @@ def validate_regions(registry, files, regions, original_regions):
         elif path.startswith("templates/"):
             problem = template(path, key, entry, text, source, components)
         elif path.endswith(".css"):
+            # A second file can override a private component even with the
+            # same selector and ledger label as the shared implementation.
+            root = entry.get("selector", "." + entry["consumer"].removesuffix("("))
+            if root in private_roots:
+                owner, stylesheet_path = stylesheets.setdefault(root, (key, path))
+                if (owner, stylesheet_path) != (key, path):
+                    raise ValueError(
+                        f"{path}:{first} ({key}): remove caller override of {root}. "
+                        f"Keep its rules together at {owner} in {stylesheet_path}."
+                    )
             # Existing compound selectors may keep their declarations.
             # Never grant a new parent selector through registry metadata.
             if (path, label) not in known_selectors:

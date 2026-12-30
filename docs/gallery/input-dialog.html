@@ -1,0 +1,9 @@
+{% from "components/input_dialog.html" import input_dialog %}
+<script src="/static/account.js"></script>
+{% if state == "Text" %}
+  <button type="button" commandfor="group" command="show-modal">Name a group</button>
+  {{ input_dialog("group", "Name a group", "/sample/group", "group_name", "Group name", "Saturday", "Save", required=true, limit=30) }}
+{% else %}
+  <button type="button" commandfor="limit" command="show-modal">Set a limit</button>
+  {{ input_dialog("limit", "Set a limit", "/sample/limit", "people", "Participants", 8, "Save", kind="number", minimum=1, maximum=20, required=true) }}
+{% endif %}

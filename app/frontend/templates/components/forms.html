@@ -60,7 +60,7 @@
     </form>
 {% endmacro %}
 
-{% macro entry_field(name, label, value, placeholder, kind="text", required=false, limit=none, minimum=none, maximum=none, error="", validate=false) %}
+{% macro entry_field(name, label, value, placeholder, kind="text", required=false, limit=none, minimum=none, maximum=none, error="", validate=false, autofocus=false) %}
     <label for="{{ name }}">
         <span
             >{{ label }}{% if kind == "multiline" and not required %}
@@ -86,6 +86,7 @@
                 class="input-field"
                 placeholder="{{ placeholder }}"
                 {% if required %}required{% endif %}
+                {% if autofocus %}autofocus{% endif %}
                 {% if limit is not none %}maxlength="{{ limit }}"{% endif %}
                 {% if kind == "number" %}
                     inputmode="numeric" min="{{ minimum }}" max="{{ maximum }}"

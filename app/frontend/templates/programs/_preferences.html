@@ -80,37 +80,8 @@
         {% endif %}
     </div>
     {% if editable %}
-        {% call sheet("rest","Rest between workouts") %}
-            <p class="text-muted mb-4">
-                Count full days after a Regular Workout. You can still start
-                early. Supplementary sessions leave this timing alone.
-            </p>
-            <form method="post" action="/programs/{{ program.id }}/rest">
-                <label
-                    >Full days off between sessions (optional)
-                    <input
-                        class="input-field"
-                        type="number"
-                        name="rest_days"
-                        min="0"
-                        max="999999"
-                        value="{{ program.rest_days if program.rest_days is not none else '' }}"
-                    />
-                </label>
-                <template id="rest-icons"
-                    >{{ icon("check",18) }}{{ icon("moon",18) }}{{ icon("lift",18) }}</template
-                >
-                <div
-                    role="status"
-                    id="rest-preview"
-                    data-start="{{ last_regular or today }}"
-                    data-label="{{ 'Last session' if last_regular else 'If you finish today' }}"
-                ></div>
-                <button class="btn-primary w-full">
-                    {{ icon("check",17) }} Save rest days
-                </button>
-            </form>
-        {% endcall %}
+        {% from "components/input_dialog.html" import input_dialog %}
+        {{ input_dialog("rest", "Rest between workouts", "/programs/" ~ program.id ~ "/rest", "rest_days", "Full days off between sessions (optional)", program.rest_days, "Save rest days", kind="number", minimum=0, maximum=999999, description="Count full days after a Regular Workout. You can still start early. Supplementary sessions leave this timing alone.", recovery=dict(start=last_regular or today, last=last_regular)) }}
         {% call sheet("progression","Progression") %}
             <form method="post" action="/programs/{{ program.id }}/progression">
                 <label
