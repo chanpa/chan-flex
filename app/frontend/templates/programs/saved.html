@@ -15,34 +15,9 @@
         {{ empty_library("Programs", "Saved", library_term) }}
     {% endif %}
     {% if unavailable %}
-        <h2 class="display text-xl font-bold mt-6 text-[var(--gold)]">
-            Unavailable
-        </h2>
-        <p class="mt-2 text-muted">
-            Withdrawal leaves private copies unchanged.
-        </p>
-        <ul data-unavailable class="divide-y divide-theme">
-            {% for listing in unavailable %}
-                <li
-                    class="flex flex-wrap wrap-anywhere items-center justify-between gap-4 py-4"
-                >
-                    <span
-                        ><strong>{{ listing.name }}</strong>
-                        <span class="text-muted"
-                            >by {{ listing.display_name }}</span
-                        ></span
-                    >
-                    <form
-                        method="post"
-                        action="/discover/programs/{{ listing.id }}/unsave{{ library_suffix }}"
-                    >
-                        <button class="btn-ghost" type="submit">
-                            {{ icon("minus",17) }} Remove
-                        </button>
-                    </form>
-                </li>
-            {% endfor %}
-        </ul>
+        {% from "programs/_unavailable.html" import unavailable_programs %}
+        {{ unavailable_programs(unavailable,library_suffix) }}
     {% endif %}
-    {% include "components/preview.html" %}
+    {% from "components/library_cards.html" import preview_host %}
+    {{ preview_host() }}
 {% endblock %}

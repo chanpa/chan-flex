@@ -4,7 +4,7 @@
 >
     {% if matches %}
         <div class="py-5">
-            <h2 class="display text-xl font-bold">Scheduled workouts</h2>
+            <h2 class="display" data-size="section">Scheduled workouts</h2>
             <p class="text-muted text-sm mt-1">
                 Choose which Program gets credit for this session.
             </p>
@@ -14,9 +14,7 @@
                         method="post"
                         action="/programs/{{ plan.id }}/workouts/{{ placement.id }}/start"
                     >
-                        <button
-                            class="btn-ghost whitespace-normal wrap-anywhere"
-                        >
+                        <button class="btn-ghost" data-wrap>
                             {{ icon("play",17) }} Start {{ plan.name }} · Day
                             {{ placement.day_number }} · {{ placement.name }} ·
                             {{ state }}
@@ -55,7 +53,7 @@
                 <select
                     required
                     id="destination-program"
-                    class="select-field min-w-0"
+                    class="select-field"
                     name="program_id"
                 >
                     <option value="">Choose a Program</option>
@@ -79,7 +77,7 @@
                 <h2>Add to a Program</h2>
                 <p>Create a Program first to add this workout to your plan.</p>
             </div>
-            <a class="btn-ghost text-center" href="/programs/new"
+            <a class="btn-ghost" data-wrap href="/programs/new"
                 >{{ icon("plus",17) }} Create a Program</a
             >
         </div>
@@ -109,7 +107,8 @@
             <div class="workout-action">
                 <h2>Your Library</h2>
                 <a
-                    class="btn-ghost text-center"
+                    class="btn-ghost"
+                    data-wrap
                     href="/workouts/{{ listing.source_workout_id }}"
                     >{{ icon("Library",17) }} Open your Workout</a
                 >

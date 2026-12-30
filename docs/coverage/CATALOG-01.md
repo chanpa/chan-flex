@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Previews and bookmarks (#430)
+
+`test_bookmark_round_trip` saves from each preview, reloads, removes from
+a Saved preview and checks the collection, source card and reopened
+preview at both widths. `test_forward_restores_current_bookmark` checks
+Forward after toggles and a pending removal. `test_collection_card_propagation`
+reloads withdrawn items and removes each unavailable bookmark.
+
 ### Collection results (#429)
 
 `test_collection_card_propagation` compares a reader’s available and

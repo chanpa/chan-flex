@@ -188,7 +188,7 @@ and remembers the originating link and position. Explicit Exercise pages keep
 Prev and Next. [Filter chips](ui.md#filter-chips) remove one criterion while
 preserving the others. The shared [empty state](ui.md#library-empty) resets
 Library search or Discover filters and keeps the separate creation link for
-Exercises. Preview dialogs and bookmark synchronization continue in #430.
+Exercises. See [preview navigation](#preview-navigation) for dialog and bookmark behavior.
 Publication management and revision review continue in #431.
 
 Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_collection_cards.py`.
@@ -198,6 +198,35 @@ unrelated headings and the separate unavailable Program row, verifies
 a failed Exercise fetch and retries it by keyboard. To rehearse a copy,
 give saved_grid a temporary import of the unchanged catalog card template.
 Saved titles must fail the comparison even with identical CSS.
+
+## Preview navigation
+
+Use [preview-sheet](ui.md#preview-sheet) with the matching route context.
+A choice sheet closes with its form. A preview has an address, a scrollable
+body, independent actions and a history entry for each nested Exercise.
+The direct page and fetched dialog use the same response. Leave Library
+navigation with collection-heading. Only its marked trail and return link
+travel into the dialog. Discover uses [preview-return](ui.md#preview-return)
+with its filter query. Direct previews hide dialog-only controls.
+
+| Entry | Content and return |
+| --- | --- |
+| Discover, Saved and Published Programs | programs/preview calls program-overview. Its summary and sequence also serve the catalog template in the Program editor. The template omits the bookmark. Revision notice and archived copies have separate owners. |
+| Discover, Saved and Published Workouts | workouts/publication calls workout-overview. Use workout-links for focus jumps and Progress, catalog-actions for scheduled starts and copies, and workout-start for an independent attempt. |
+| Shared and private Exercises | exercises/detail uses exercise-factsheet, exercise-anatomy, exercise-author and exercise-actions. Only private Exercises show the private label and management controls. Cardio supplies measurements instead of a muscle map. |
+| Nested choices | Both sequences and standalone Workouts use preview-position, including publication review and draft templates. Review expands guidance without a link. Draft Exercise links open above the picker. Personal Workout details also use the preview dialog. |
+| Result controls | bookmark-button serves listing-card, remove-bookmark and preview-bookmark. bookmark-sync reads the returned form, including removal of an author’s last legacy bookmark. Saved uses native redirects. Removing a Program there leaves its preview open with a Saved link. Withdrawn Programs have a separate removal row. |
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_preview.py`.
+The title probe adds a star where preview-title captures the name, then
+restores the original loader. At 390 and 1280 px in both themes it checks
+nine source links and their direct addresses, the private Exercise, a
+Program template and its nested Exercise. It checks the unmodified card
+names, URLs and keyboard return separately. All are production paths with
+synthetic data. To rehearse a copy, import an unchanged copy of the title
+in the banner only. The direct Program and Workout comparisons must fail.
+For a repeated same-file definition or a parent CSS override, run the
+disposable registry rehearsals in `tests/test_ui_check.py`.
 
 ## Compose a form
 

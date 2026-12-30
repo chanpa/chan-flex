@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Previews and bookmarks (#430)
+
+`test_publish_workout_variation_on_phone` checks a second account gets 404
+for the original Workout. The public listing omits the owner's link and
+credits the author on the alternative. `test_exercise_bookmark_and_filtered_return`
+checks signed-out access.
+
 ### Collection results (#429)
 
 In `test_choose_official_and_legacy_contribution_by_attribution`, an
@@ -30,6 +37,13 @@ accessible name while saving.
 `test_local_sign_in_sign_out_navigation_and_theme` opens Settings and switches themes from the account menu at 1280 and 390 px. After logout at 390 px, Sign In reappears, the main navigation disappears and `/programs` returns HTTP 403 with a sign-in link to `/auth/login`. `test_exercise_bookmark_and_filtered_return` checks signed-out Exercise details return 403 at both widths.
 
 ## Other evidence and remaining checks
+
+### Previews and bookmarks (#430)
+
+`test_publication_excludes_personal_selections_and_training`,
+`test_workout_publication_is_independent_and_private` and
+`test_personal_exercises_are_isolated_by_owner` check the HTTP boundaries
+for Program, Workout and Exercise data.
 
 ### Shared form controls (#425)
 

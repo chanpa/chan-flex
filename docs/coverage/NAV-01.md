@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Previews and bookmarks (#430)
+
+`test_nested_program_return` and `test_nested_workout_exercise_return`
+restore the nested link, expanded muscles and outer result. The first
+also reloads without an opener and follows the filtered breadcrumb.
+`test_discover_source_bookmark_and_position` measures click-time and
+return scroll at both widths and requires a difference below three pixels.
+
 ### Collection results (#429)
 
 `test_all_library_views_keep_search_and_fit` checks the search and clear

@@ -1024,10 +1024,11 @@ async def open_saved_collection(page, base, collection):
         ("exercises", "Save Exercise", "Remove from Saved"),
     ],
 )
+@pytest.mark.parametrize("width", [390, 1280])
 async def test_forward_restores_current_bookmark(
-    browser, browser_app, collection, save, remove
+    browser, browser_app, width, collection, save, remove
 ):
-    page = await signed_in_page(browser, browser_app, 390)
+    page = await signed_in_page(browser, browser_app, width)
     base = browser_app["base_url"]
     await page.goto(f"{base}/discover/{collection}?source=official")
     card = page.get_by_role("article").first

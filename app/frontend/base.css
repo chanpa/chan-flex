@@ -933,3 +933,10 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
 @media (max-width:600px) {
     .workout-basics { gap:12px; }
 }
+
+.display[data-size="cover"] { @apply text-4xl sm:text-6xl; }
+.display[data-size="compact-cover"] { @apply text-3xl @xs:text-4xl @md:text-5xl @xl:text-6xl leading-none break-words; }
+.display[data-size="section"] { @apply text-xl font-bold; }
+
+.btn-ghost[data-pill] { @apply rounded-full; }
+.btn-ghost[data-wrap] { white-space: normal; overflow-wrap: anywhere; text-align: center; }

@@ -989,3 +989,31 @@ def test_collection_tile_inherits_only_retired_selectors_once():
     for extra in (rule, ".page .tile-copy {color:red}"):
         Path("app/frontend/catalog.css").write_text(rule + extra)
         assert "override" in check().stderr
+
+
+def test_preview_cover_rejects_repeated_or_local_overrides():
+    register("preview-banner", "catalog.css:1", "page.html:1", "preview-banner")
+    replace(PAGE, "<p>Old</p>", '<div class="preview-banner">Title</div>')
+    rule = ".program-intro .preview-banner { align-content: end; }"
+    label = "#430 Preview summary and cover"
+    add_source("catalog.css", rule)
+    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
+    git("add", ".")
+    git("commit", "-qm", "existing preview")
+    replace(REGISTRY, label, "@preview-banner")
+    generate()
+    assert check().returncode == 0
+    git("add", ".")
+    git("commit", "-qm", "registered preview")
+    for extra in (rule, ".page .preview-banner {color:red}"):
+        Path("app/frontend/catalog.css").write_text(rule + extra)
+        assert "override" in check().stderr
+
+
+def test_registered_macro_cannot_be_copied_into_a_second_range():
+    BADGE.write_text(BADGE.read_text() * 2)
+    replace(REGISTRY, '"1-3" = "@badge"', '"1-3" = "@badge"\n"4-6" = "@badge"')
+    generate()
+    result = check()
+    assert result.returncode
+    assert "duplicate" in result.stderr and "badge.html:4" in result.stderr

@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Previews and bookmarks (#430)
+
+`test_preview_propagation` changes the shared heading in an isolated loader.
+The [consumer inventory](../ui-guide.md#preview-navigation) covers Discover,
+Saved and Published, the corresponding direct links, a private Exercise,
+a Program template and its nested Exercise. All show the star in light and
+dark at 390 and 1280 px while result names and links stay unchanged. The
+restored loader reproduces the baseline. `test_ui_screenshots_training`
+checks the expanded Program with baseline updates disabled.
+
 ### Collection results (#429)
 
 The [tile inventory](../ui-guide.md#collection-results) traces twelve
@@ -358,6 +368,14 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+### Previews and bookmarks (#430)
+
+`test_trace_preview_owners` reconciles consumers in the generated index.
+`test_preview_cover_rejects_repeated_or_local_overrides` and
+`test_registered_macro_cannot_be_copied_into_a_second_range` reject local
+overrides and repeated definitions. Semantic copies under new names
+still require review. The remaining Session guard belongs to #443.
 
 ### Collection ownership (#429)
 

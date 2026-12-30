@@ -1,6 +1,5 @@
 {% from "components/icon.html" import icon %}
 <div class="template-scroll">
-    {% from "workouts/_summary.html" import summary with context %}
     <header
         class="my-4"
         data-choices="{{ choices|tojson|forceescape }}"
@@ -9,13 +8,8 @@
         data-cover="{{ workout.cover }}"
         data-revision="{{ revision }}"
     >
-        {% call summary(workout,"Template",workout.positions|length) %}
-            {% if personal %}
-                <p>Library · Private copy</p>
-            {% else %}
-                <p>By {{ snapshot.display_name }} · Revision {{ revision }}</p>
-            {% endif %}
-        {% endcall %}
+        {% from "workouts/_summary.html" import workout_cover with context %}
+        {{ workout_cover(workout,template=true) }}
     </header>
     {% include "workouts/_publication_info.html" %}
     {% for choices in workout.positions %}

@@ -1,16 +1,15 @@
-{% macro summary(workout, badge, count, links="") %}
+{% macro workout_cover(workout, template=false) %}
     <div class="workout-overview">
         <div class="@container min-w-0 flex-1 wrap-anywhere">
             <div
                 class="workout-cover"
-                style="--art:var(--cover-{{ workout.cover or 0 }})"
+                style="--art:var(--cover-{{ [5,[0,workout.cover|int]|max]|min }})"
             >
                 <div
                     class="flex flex-wrap items-center gap-x-2 sm:gap-x-3 gap-y-2 mb-3"
                 >
-                    {% if badge %}
-                        <p class="tag workout-badge">{{ badge }}</p>
-                    {% endif %}
+                    {{ workout_badge("Template" if template else "Community") }}
+                    {% set count=workout.positions|length %}
                     <p class="tag text-muted text-xs sm:text-sm">
                         {{ count }}
                         {{ "Exercise" if count == 1 else "Exercises" }}
@@ -21,12 +20,18 @@
                         {% endif %}
                     </p>
                 </div>
-                <h1
-                    class="display font-extrabold text-3xl @xs:text-4xl @md:text-5xl @xl:text-6xl uppercase tracking-tight leading-none break-words"
-                >
+                <h1 class="display" data-size="compact-cover">
                     {{ workout.name }}
                 </h1>
-                {% if caller is defined %}{{ caller() }}{% endif %}
+                {% if template and personal %}
+                    <p>Library · Private copy</p>
+                {% elif template %}
+                    <p>
+                        By {{ snapshot.display_name }} · Revision {{ revision }}
+                    </p>
+                {% else %}
+                    <p class="mt-3 font-bold">By {{ snapshot.display_name }}</p>
+                {% endif %}
             </div>
             {% if workout.notes %}
                 <p
@@ -35,8 +40,11 @@
                     {{- workout.notes -}}
                 </p>
             {% endif %}
-            {{ links }}
         </div>
-        {% with focus_heading=links %}{% include "workouts/_muscles.html" %}{% endwith %}
+        {% include "workouts/_muscles.html" %}
     </div>
+{% endmacro %}
+
+{% macro workout_badge(label) %}
+    <p class="tag workout-badge">{{ label }}</p>
 {% endmacro %}

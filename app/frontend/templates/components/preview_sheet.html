@@ -1,0 +1,83 @@
+{% macro preview_sheet(kind, name, disabled=false) %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/preview_title.html" import preview_title %}
+    {% set movement = kind == "Exercise" %}
+    {% set personal = movement and not exercise.is_shared %}
+    {% if movement %}
+        {% from "exercises/_preview.html" import exercise_factsheet, exercise_actions with context %}
+    {% elif kind == "Program" %}
+        {% from "programs/_preview.html" import program_overview with context %}
+    {% else %}
+        {% from "workouts/_preview.html" import workout_overview, workout_start with context %}
+    {% endif %}
+    <article
+        {% if not movement %}role="presentation"{% endif %}
+        data-preview
+        {% if disabled %}data-bookmark-disabled{% endif %}
+        class="{% if movement %}
+            exercise-sheet {% if personal %}personal-movement{% endif %}
+        {% else %}
+            workout-sheet {% if kind == 'Program' %}program-sheet{% endif %}
+        {% endif %}"
+    >
+        <div class="preview-head">
+            {% if personal %}
+                <div>
+                    <p class="tag accent-text flex gap-2 items-center">
+                        {{ icon("pulse" if cardio else "lift",16) }}
+                        {{ exercise.exercise_type.value | title }}
+                        · <span>Private</span>
+                    </p>
+                    {{ preview_title(name,"private") }}
+                </div>
+            {% else %}
+                {{ preview_title(name,"exercise" if movement else "dialog") }}
+            {% endif %}
+            <button type="button" aria-label="Close" data-close>
+                {{ icon("close",18) }}
+            </button>
+        </div>
+        <div class="preview-body wrap-anywhere">
+            {% if active_page != "library" %}
+                {{ preview_return(kind,name,back if kind=="Workout" else "/discover/" ~ kind|lower ~ "s" ~ query_suffix) }}
+            {% endif %}
+            {% if movement %}
+                {{ exercise_factsheet() }}
+            {% elif kind == "Program" %}
+                {{ program_overview() }}
+            {% else %}
+                {{ workout_overview() }}
+            {% endif %}
+        </div>
+        <div class="preview-actions">
+            {% if movement %}
+                {{ exercise_actions() }}
+            {% elif kind == "Program" %}
+                {% include "programs/_follow_actions.html" %}
+            {% else %}
+                {{ workout_start() }}
+            {% endif %}
+            {% if not personal %}
+                <button type="button" data-close>Back</button>
+            {% endif %}
+        </div>
+    </article>
+
+    {% from "components/library_cards.html" import preview_host %}
+    {{ preview_host() }}
+{% endmacro %}
+
+{% macro preview_return(kind,name,url) %}
+    {% from "components/shell.html" import breadcrumbs %}
+    {% from "components/forms.html" import action %}
+    <div
+        class="{% if kind=='Program' %}
+            mb-4 wrap-anywhere
+        {% else %}
+            top-container flex-wrap gap-3
+        {% endif %}"
+    >
+        {{ breadcrumbs([("Discover","/discover"),(kind ~ "s",url),(name,none)],collection=kind!="Exercise",editor=kind=="Workout") }}
+        {% if kind=="Workout" %}{{ action("Back to results","preview",url) }}{% endif %}
+    </div>
+{% endmacro %}
