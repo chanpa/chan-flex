@@ -1,93 +1,32 @@
-<fieldset>
-    <legend class="{{ 'sr-only' if collapsible else 'tag text-muted mb-2' }}">
-        Required equipment
-    </legend>
-    <p class="text-muted mb-2">
-        Select all items needed, including accessories. Leave all boxes
-        unchecked if the full list is unknown.
-    </p>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {% for value, label in requirement_options.items() %}
-            <label class="flex items-center gap-2 text-muted text-sm">
-                <input
-                    type="checkbox"
-                    name="requirements"
-                    class="accent-[var(--accent)]"
-                    value="{{ value }}"
-                    {% if value in selected_requirements %}checked{% endif %}
-                />
-                {{ label }}
-            </label>
-        {% endfor %}
-    </div>
-</fieldset>
-
-<script
-    data-items="{{ category_items | tojson | forceescape }}"
-    data-choices="{{ category_choices | tojson | forceescape }}"
->
-    {
-        const script = document.currentScript;
-        const fieldset = script.previousElementSibling;
-        const summary = document.querySelector(
-            "#required-equipment [aria-live]",
-        );
-        const category = document.getElementById("equipment");
-        const required = JSON.parse(script.dataset.items);
-        const choices = JSON.parse(script.dataset.choices);
-        const boxes = Array.from(fieldset.querySelectorAll("input"));
-        const suggested = new Set();
-
-        function updateSummary() {
-            if (!summary) return;
-            const selected = boxes
-                .filter((box) => box.checked)
-                .map((box) => box.labels[0].textContent.trim());
-            summary.textContent =
-                selected.length > 2
-                    ? selected.length + " selected"
-                    : selected.join(", ") || "Not specified";
-        }
-
-        category.addEventListener("change", () => {
-            for (const box of suggested) box.checked = false;
-            suggested.clear();
-            const defaults = [...(required[category.value] || [])];
-            const alternatives = choices[category.value];
-            if (
-                alternatives &&
-                !boxes.some(
-                    (box) => box.checked && alternatives.includes(box.value),
-                )
-            )
-                defaults.push(alternatives[0]);
-            for (const box of boxes) {
-                if (defaults.length && box.value === "none")
-                    box.checked = false;
-                if (!box.checked && defaults.includes(box.value)) {
-                    box.checked = true;
-                    suggested.add(box);
-                }
-            }
-            updateSummary();
-        });
-
-        fieldset.addEventListener("change", (event) => {
-            const changed = event.target;
-            suggested.delete(changed);
-            if (changed.checked) {
-                for (const box of boxes) {
-                    if (
-                        box !== changed &&
-                        (box.value === "none" || changed.value === "none")
-                    ) {
-                        box.checked = false;
-                        suggested.delete(box);
-                    }
-                }
-            }
-            updateSummary();
-        });
-        updateSummary();
-    }
-</script>
+{% macro equipment_requirements(collapsible=false) %}
+    {% from "components/ui.html" import checkbox_option %}
+    <fieldset
+        data-items="{{ category_items | tojson | forceescape }}"
+        data-choices="{{ category_choices | tojson | forceescape }}"
+    >
+        <legend
+            class="{{ 'sr-only' if collapsible else 'tag text-muted mb-2' }}"
+        >
+            Required equipment
+        </legend>
+        <p class="text-muted mb-2">
+            Select all items needed, including accessories. Leave all boxes
+            unchecked if the full list is unknown.
+        </p>
+        <div
+            class="{% if collapsible %}
+                flex flex-wrap gap-1.5
+            {% else %}
+                grid grid-cols-1 sm:grid-cols-2 gap-2
+            {% endif %}"
+        >
+            {% for value,label in requirement_options.items() %}
+                {{ checkbox_option("requirements",value,label,value in selected_requirements,compact=collapsible) }}
+            {% endfor %}
+        </div>
+    </fieldset>
+    <script
+        defer
+        src="/static/exercise-equipment.js?v={{ asset_versions['exercise-equipment.js'] }}"
+    ></script>
+{% endmacro %}

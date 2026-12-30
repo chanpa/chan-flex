@@ -199,9 +199,6 @@ function observeDraftActions() {
     new ResizeObserver(() => {
       document.body.style.setProperty("--draft-height", bar.offsetHeight + "px");
     }).observe(bar);
-    const cancel = bar.querySelector("#cancel-draft");
-    if (cancel && typeof cancelExercise === "function")
-      cancel.onclick = cancelExercise;
   });
 }
 observeDraftActions();

@@ -411,3 +411,18 @@ def test_trace_publication_owners():
         for caller in callers:
             assert caller in entry
     assert "| #431 |" not in index
+
+
+def test_find_private_exercise_creation():
+    index = generate()
+    editor = index.split("### exercise-builder\n")[1].split("\n###")[0]
+    assert "private Exercise" in editor and "exercises/new.html" in editor
+    host = index.split("### private-editor\n")[1].split("\n###")[0]
+    assert "workouts/new.html" in host and "workouts/detail.html" in host
+    for purpose in (
+        "exercise-role-guide",
+        "muscle-assignment",
+        "exercise-measurements",
+    ):
+        assert f"### {purpose}\n" in index
+    assert "#433 " not in index

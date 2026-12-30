@@ -22,13 +22,14 @@
     </div>
 {% endmacro %}
 
-{% macro checkbox_option(name, value, label, checked=false) %}
-    <label class="checkbox-option">
+{% macro checkbox_option(name, value, label, checked=false, compact=false, disabled=false) %}
+    <label class="checkbox-option" {% if compact %}data-compact{% endif %}>
         <input
             type="checkbox"
             name="{{ name }}"
             value="{{ value }}"
             {% if checked %}checked{% endif %}
+            {% if disabled %}disabled{% endif %}
         />
         {{ label }}
     </label>

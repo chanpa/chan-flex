@@ -396,6 +396,44 @@ To rehearse a copy, import an unchanged picker_result in draft_picker.html
 only in the disposable loader. The first Library Workout must fail the
 star assertion even with identical styles.
 
+## Create a private Exercise
+
+Use [exercise-builder](ui.md#exercise-builder) with the private return header.
+It composes the same form for Library, New Workout, New Workout inside a
+Program and Workout detail. [Private-editor](ui.md#private-editor) opens a
+separate document for the last three paths. Validation replaces that document
+and leaves the parent history intact. A successful response supplies the saved
+identity to the parent. The draft picker only finds existing results.
+
+Use [choice-group](ui.md#choice-group) for Track by and Program role.
+[Classification](ui.md#exercise-classification) keeps fitted selects alongside
+each other. The name and [guidance](ui.md#exercise-guidance) have separate
+labels and draft fields without the stacked gap. Use the draft panel density
+for the identity preview and fields so both have room on small screens.
+[Equipment requirements](ui.md#equipment-requirements) shows standard choices
+in management and compact wrapping checkboxes in creation, where they share
+the narrow panel with Other measurements. [Muscle assignment](ui.md#muscle-assignment)
+adds editable roles to the read-only anatomy map. The guide, role buttons and
+both live diagrams use the same role palette.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_exercise_editor.py`.
+The original, changed and restored runs exercise all four production paths
+at 390 and 1280 px in both themes with synthetic data and no gallery callers.
+
+| Disposable change | Observed result |
+| --- | --- |
+| Add ◆ to each shared heading or label in the isolated template loader | Private, identity, name, classification, guidance, role guide, muscle choices, requirements and Other measurements change in every editor. The requirement hint also changes in management. Both Workout role legends and every Track by legend change. |
+| Mark compact checkbox labels and add 2 px letter spacing | Every visible requirement and Other measurement in creation changes. Management checkboxes stay unchanged. |
+| Outline draft panels, give the frame dialog a dotted border and space radio groups by 1 px | Both panels change in all four paths. Only the three embedded paths have a dialog. Program role and Track by both change. |
+| Change input corners from 10 to 21 px and alert spacing to 3 px | Strength fields, revealed Activity and retained guidance change, including after rejected input. Missing primary muscle, activity and name alerts receive focus and the new spacing. Save keeps its markup, colors and corners. |
+| Change Secondary from yellow to magenta in the editor script | Both Forearms diagrams, the role button and the guide change after rejection. The original guide kept a separate yellow constant, which failed this comparison. All four return to yellow on restoration. |
+
+Escape returns focus to the opener. Correcting the errors appends the new
+choice without losing earlier order, notes or load. Workout detail retains its
+duration and notes. Run the separate [spacing check](#change-field-spacing)
+for base density changes. The remaining shared disclosure and Workout layout
+rules belong to the Program and Workout migrations.
+
 ## Ask for one value
 
 Use [input-dialog](ui.md#input-dialog) for a single typed value with a

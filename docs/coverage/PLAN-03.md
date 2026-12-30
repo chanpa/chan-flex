@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Private Exercise editor (#433)
+
+`test_exercise_editor_propagates_shared_designs` cancels with Escape, returns
+focus, reopens and saves a new choice after three rejections. Standalone and
+nested Workouts keep the two earlier choices in order, the unsaved title, load and
+coaching notes. Workout detail retains duration and notes. `test_mixed_draft`
+replaces a choice with a private timed hold.
+`test_cancel_workout_keeps_saved_exercise` saves a rep movement before abandoning
+the Workout.
+
 ### Editor field spacing (#454)
 
 `test_shared_field_spacing` adds rep, timed hold, treadmill and custom cardio

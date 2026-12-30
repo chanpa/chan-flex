@@ -63,7 +63,7 @@ def _equipment_context(selected):
     }
 
 
-def _new_exercise_context(form=None) -> dict:
+def _new_exercise_context(request: Request, form=None) -> dict:
     return {
         **_equipment_context(form.getlist("requirements") if form else []),
         "muscle_groups": list(MuscleGroup),
@@ -83,7 +83,7 @@ def _new_exercise_context(form=None) -> dict:
             if key.startswith("muscles[") and key.endswith("][muscle]")
         ]
         or [None],
-        "exercise_types": list(ExerciseType),
+        "embedded_exercise": request.query_params.get("picker") == "1",
         "activity_types": list(ActivityType),
         "activity_labels": {
             activity.value: activity_type_label(activity) for activity in ActivityType
@@ -215,7 +215,7 @@ async def new_exercise_form(
     return render(
         request=request,
         template="exercises/new.html",
-        context=_new_exercise_context(),
+        context=_new_exercise_context(request),
         current_user=current_user,
         active_page="library",
     )
@@ -488,7 +488,7 @@ async def create_exercise(
             request=request,
             template="exercises/new.html",
             context={
-                **_new_exercise_context(form),
+                **_new_exercise_context(request, form),
                 "errors": errors,
                 "form": form,
             },
@@ -505,7 +505,7 @@ async def create_exercise(
             request=request,
             template="exercises/new.html",
             context={
-                **_new_exercise_context(form),
+                **_new_exercise_context(request, form),
                 "errors": {"name": f"'{body.name}' already exists"},
                 "form": form,
             },

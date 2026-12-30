@@ -126,7 +126,8 @@
     {% for symbol in ["down", "close", "swap", "plus", "sets", "list", "pen"] %}
         <template id="draft-{{ symbol }}">{{ icon(symbol,17) }}</template>
     {% endfor %}
-    {% include "exercises/_picker.html" %}
+    {% from "exercises/_picker.html" import private_editor with context %}
+    {{ private_editor() }}
     {% include "components/preview.html" %}
     <script src="/static/workout-draft.js?v={{ asset_versions['workout-draft.js'] }}"></script>
 {% endblock %}

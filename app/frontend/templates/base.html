@@ -31,7 +31,7 @@
     >
         <a class="skip-content" href="#content">Skip to content</a>
         {% from "components/shell.html" import site_header %}
-        {{ site_header(current_user, active_page) }}
+        {% if not embedded_exercise %}{{ site_header(current_user, active_page) }}{% endif %}
         {% if current_user %}
             <script src="/static/account.js?v={{ asset_versions['account.js'] }}"></script>
         {% endif %}

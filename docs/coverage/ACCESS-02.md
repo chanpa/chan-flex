@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Private Exercise editor (#433)
+
+`test_private_editor_keeps_parent_targets` creates a Personal Exercise in a
+Workout, opens it in Library and checks that Archive and Restore remain available
+to the owner.
+
 ### Publication review (#431)
 
 At 390 and 1280 px in both themes, `test_publication_propagation` compares
@@ -43,6 +49,13 @@ accessible name while saving.
 `test_local_sign_in_sign_out_navigation_and_theme` opens Settings and switches themes from the account menu at 1280 and 390 px. After logout at 390 px, Sign In reappears, the main navigation disappears and `/programs` returns HTTP 403 with a sign-in link to `/auth/login`. `test_exercise_bookmark_and_filtered_return` checks signed-out Exercise details return 403 at both widths.
 
 ## Other evidence and remaining checks
+
+### Private Exercise editor (#433)
+
+`test_personal_exercises_are_isolated_by_owner` posts through Library and the
+embedded picker. Both keep the private identity out of another account’s search,
+Library and Progress. Direct view, edit, equipment, archive and restore requests
+return 404. Creating the same name returns a different identity.
 
 ### Publication review (#431)
 

@@ -986,3 +986,23 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
     .input-field[data-density="fitted"] { padding-inline-start:4px; letter-spacing:-.03em; }
 }
 .input-field[data-choice="inline"] { margin-top:6px; font-weight:500; }
+
+.checkbox-option[data-compact] {
+    min-height:38px; gap:8px; padding:6px 12px; color:var(--ink);
+    border:1px solid var(--line); border-radius:9px; background:transparent;
+}
+.checkbox-option[data-compact]:has(:checked) {
+    color:var(--accent); border-color:var(--accent-border); background:var(--tint);
+}
+.checkbox-option[data-compact] input { width:auto; height:auto; }
+@media (max-width:600px) {
+    .checkbox-option[data-compact] { min-height:42px; }
+}
+
+.panel[data-density=draft] { padding:25px; border-radius:17px; }
+@media (max-width:780px) {
+    .panel[data-density=draft] { padding:16px; }
+}
+@media (max-width:365px) {
+    .panel[data-density=draft] { padding:12px; }
+}

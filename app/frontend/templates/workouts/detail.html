@@ -699,7 +699,8 @@
                         {{ icon("plus",16) }} New private Exercise
                     </button>
                 </form>
-                {% include "exercises/_picker.html" %}
+                {% from "exercises/_picker.html" import private_editor with context %}
+                {{ private_editor() }}
                 {% if add_form %}
                     <a class="btn-ghost text-sm" href="{{ request.url.path }}"
                         >Cancel</a

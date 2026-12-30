@@ -1,0 +1,220 @@
+{% macro exercise_header(picker, collection_suffix) %}
+    {% from "components/icon.html" import icon %}
+    <div class="exercise-builder-head">
+        {% if picker %}
+            <button type="button" data-return-workout>
+                {{ icon("back",16) }} Workout draft
+            </button>
+        {% else %}
+            <nav aria-label="Breadcrumb">
+                <a href="/programs">{{ icon("back",16) }} Library</a> /
+                <a href="/exercises{{ collection_suffix }}">Exercises</a>
+            </nav>
+        {% endif %}
+        <span title="Private to you">{{ icon("eye",15) }} Private</span>
+    </div>
+{% endmacro %}
+
+{% macro exercise_identity(form, is_strength, is_cardio) %}
+    {% from "components/icon.html" import icon %}
+    <section class="panel" data-density="draft">
+        <div class="exercise-identity">
+            <div>
+                <p class="tag accent-text">New Exercise</p>
+                <h1 id="move-name">
+                    {{ (form and form.name) or "My exercise" }}
+                </h1>
+                <p id="move-meta"></p>
+            </div>
+            <div data-preview-art>
+                <div
+                    data-strength-only
+                    {% if not is_strength %}hidden{% endif %}
+                >
+                    {% with thumbnail=true %}{% include "components/anatomy_map.html" %}{% endwith %}
+                </div>
+                <div data-cardio-only {% if not is_cardio %}hidden{% endif %}>
+                    {{ icon("pulse",54) }}
+                </div>
+            </div>
+        </div>
+    </section>
+{% endmacro %}
+
+{% macro exercise_name(form, errors) %}
+    {% from "components/forms.html" import feedback %}
+    <div>
+        <label class="tag" for="name">Exercise name</label>
+        <input
+            type="text"
+            id="name"
+            {% if errors and errors['name'] %}
+                aria-invalid="true" aria-describedby="name-error"
+            {% endif %}
+            name="name"
+            maxlength="100"
+            class="input-field"
+            data-density="draft"
+            placeholder="e.g. Close-grip floor press"
+            value="{{ form.name if form else '' }}"
+        />
+        {% if errors and errors['name'] %}{{ feedback("name-error",errors.name) }}{% endif %}
+    </div>
+{% endmacro %}
+
+{% macro exercise_measurements(is_other, is_cardio, options, selected, errors) %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/ui.html" import checkbox_option %}
+    <div data-other-only {% if not is_other %}hidden{% endif %}>
+        <p class="tag text-muted mb-1">Supported measurements</p>
+        <p class="text-faint text-sm mb-3">
+            Duration is always supported. Choose the other measurements this
+            activity can record.
+        </p>
+        <div class="flex flex-wrap gap-1.5">
+            {% for option in options %}
+                {{ checkbox_option("measurements",option.value,option.label,option.value in selected, compact=true, disabled=not is_other) }}
+            {% endfor %}
+        </div>
+    </div>
+    {% if errors and errors.measurements %}
+        <div data-cardio-only {% if not is_cardio %}hidden{% endif %}>
+            {{ feedback("measurements-error",errors.measurements) }}
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{% macro equipment_disclosure(errors) %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/forms.html" import feedback %}
+    {% from "exercises/_requirements.html" import equipment_requirements with context %}
+    <details
+        id="required-equipment"
+        {% if errors and errors.requirements %}open{% endif %}
+    >
+        <summary>
+            {{ icon("lift",17) }}<span>Required equipment</span
+            ><span aria-live="polite"></span>{{ icon("down",16) }}
+        </summary>
+        <div class="mt-4">
+            {% if errors and errors.requirements %}{{ feedback("requirements-error",errors.requirements) }}{% endif %}
+            {{ equipment_requirements(true) }}
+        </div>
+    </details>
+{% endmacro %}
+
+{% macro exercise_role_guide() %}
+    <div class="exercise-role-guide">
+        <h3 class="font-bold">Role guide</h3>
+        <dl>
+            <dt>Primary</dt>
+            <dd>Main target muscle</dd>
+            <dt>Secondary</dt>
+            <dd>Significantly involved</dd>
+            <dt>Tertiary</dt>
+            <dd>Stabiliser / minor</dd>
+        </dl>
+    </div>
+{% endmacro %}
+
+{% macro muscle_assignment(is_strength, errors) %}
+    {% from "components/forms.html" import feedback %}
+    <div
+        data-strength-only
+        class="exercise-muscles"
+        {% if not is_strength %}hidden{% endif %}
+    >
+        <div data-muscle-heading>
+            <h2 class="font-bold">Muscle groups</h2>
+            <small>Primary required</small>
+        </div>
+        {% if errors and errors['muscles'] %}
+            {{ feedback("muscles-error",errors.muscles) }}
+        {% endif %}
+        <div data-role-options role="group" aria-label="Assign role">
+            {% for role in muscle_roles %}
+                <button
+                    type="button"
+                    data-role="{{ role.value }}"
+                    aria-pressed="{{ 'true' if loop.first else 'false' }}"
+                >
+                    <i aria-hidden="true"></i>{{ role.value|title }}
+                </button>
+            {% endfor %}
+        </div>
+        <div class="region-editor" data-regions>
+            {% with thumbnail=true %}{% include "components/anatomy_map.html" %}{% endwith %}
+            <div class="region-options" data-muscle-options>
+                {% for muscle in muscle_groups %}
+                    <button
+                        type="button"
+                        data-region="{{ muscle.value }}"
+                        aria-pressed="false"
+                    >
+                        {{ muscle.name|replace("_", " ")|capitalize }}<small
+                        ></small>
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+        <div hidden id="muscle-rows">
+            {% for row in muscle_rows if row %}
+                <input
+                    type="hidden"
+                    name="muscles[{{ loop.index0 }}][muscle]"
+                    value="{{ row.muscle }}"
+                />
+                <input
+                    type="hidden"
+                    name="muscles[{{ loop.index0 }}][role]"
+                    value="{{ row.role }}"
+                />
+            {% endfor %}
+        </div>
+        {{ exercise_role_guide() }}
+    </div>
+{% endmacro %}
+
+{% macro exercise_builder(picker) %}
+    {% from "components/forms.html" import choice_group,feedback %}
+    {% from "components/draft_actions.html" import draft_actions %}
+    {% from "components/editor_fields.html" import exercise_classification, exercise_guidance %}
+    {% from "exercises/_navigation.html" import query_suffix, collection_suffix with context %}
+    {% set selected_type = form.get("exercise_type", "strength") if form else "strength" %}
+    {% set selected_activity = form.get("activity_type", "") if form else "" %}
+    {% set is_strength = selected_type != "cardio" %}
+    {% set is_cardio = selected_type == "cardio" %}
+    {% set is_other = is_cardio and selected_activity == "other" %}
+    <div
+        class="exercise-builder"
+        data-colors="{{ role_colors | tojson | forceescape }}"
+    >
+        {{ exercise_identity(form, is_strength, is_cardio) }}
+        {% if errors %}
+            {% for field,message in errors.items() if field not in ['name','muscles','strength_unit','activity_type','measurements','exercise_type','equipment','category','requirements'] %}
+                {{ feedback(field ~ "-error",message) }}
+            {% endfor %}
+        {% endif %}
+        <form
+            method="post"
+            action="/exercises{{ query_suffix }}"
+            id="exercise-builder"
+        >
+            <div class="panel" data-density="draft" data-exercise-fields>
+                {{ exercise_name(form,errors) }}
+                {{ choice_group("exercise_type", "Track by", [("strength","Strength","Reps or holds"),("cardio","Cardio","Time and distance")], selected_type) }}
+                {% if errors and errors.exercise_type %}{{ feedback("exercise_type-error", errors.exercise_type) }}{% endif %}
+                {{ exercise_classification(form, errors, is_strength, is_cardio, selected_activity, activity_types, activity_labels, equipment_list, categories) }}
+                {{ exercise_measurements(is_other, is_cardio, measurement_options, selected_measurements, errors) }}
+                {{ equipment_disclosure(errors) }}
+                {{ muscle_assignment(is_strength, errors) }}
+                {{ exercise_guidance(form) }}
+            </div>
+            {{ draft_actions("exercise", "Create exercise", none if picker else "/exercises" ~ collection_suffix) }}
+        </form>
+    </div>
+    <script
+        defer
+        src="/static/exercise-editor.js?v={{ asset_versions['exercise-editor.js'] }}"
+    ></script>
+{% endmacro %}

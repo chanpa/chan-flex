@@ -115,6 +115,18 @@ def template(path, key, entry, text, source, components):
             )
     # Only the owning macro can load its versioned external renderer.
     asset = {
+        ("templates/components/exercise_editor.html", "exercise-builder"): (
+            "exercise-editor.js",
+            "exercise-controls",
+        ),
+        ("templates/exercises/_requirements.html", "equipment-requirements"): (
+            "exercise-equipment.js",
+            "equipment-suggestions",
+        ),
+        ("templates/exercises/_picker.html", "private-editor"): (
+            "private-editor.js",
+            "embedded-creation",
+        ),
         ("templates/components/collections.html", "collection-tabs"): (
             "results.js",
             "collection-layout",
@@ -124,7 +136,13 @@ def template(path, key, entry, text, source, components):
             "filter-behavior",
         ),
     }.get((path, key))
-    if asset:
+    if asset and re.fullmatch(
+        r"\s*{%[- ]*macro\s+"
+        + re.escape(entry["consumer"])
+        + r".*{%[- ]*endmacro\s*-?%}\s*",
+        text,
+        re.S,
+    ):
         filename, renderer = asset
         if components[renderer]["source"].split(":")[0] == "static/" + filename:
             src = "/static/" + filename + "?v={{ asset_versions['" + filename + "'] }}"
@@ -401,10 +419,12 @@ def legacy_selectors(regions):
     return selectors
 
 
-def retired_layout_selectors(retired, root):
+def retired_layout_selectors(retired, root, declared):
     # A viewport rule tied to the component can transfer only when removed
     # from the ledger in this same file, and only once per occurrence.
     for selector in retired.elements():
+        if declared == "#" + root[1:] and selector == f"html:has({declared}[open])":
+            yield selector
         if f":has({root})" in selector or selector == f"html:has({root}[open])":
             yield selector
 
@@ -479,7 +499,9 @@ def validate_regions(registry, files, regions, original_regions):
                 # Only the component's own class, never an arbitrary selector.
                 root = "." + entry["consumer"].removesuffix("(").replace("_", "-")
                 known_selectors[path, label].extend(
-                    retired_layout_selectors(previous[path] - current[path], root)
+                    retired_layout_selectors(
+                        previous[path] - current[path], root, entry.get("selector")
+                    )
                 )
             existing = known_selectors[path, label]
             if path == "base.css" and key in {
