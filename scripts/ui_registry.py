@@ -21,11 +21,32 @@ def location(files, key, field, reference):
 def verify(key, reference):
     path, _, name = reference.partition("::")
     test = Path(path)
-    if not test.is_file() or not any(
-        isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name
-        for node in ast.parse(test.read_text()).body
+    if (
+        not (test.match("test_*.py") or test.match("*_test.py"))
+        or not name.startswith("test_")
+        or not test.is_file()
+        or not any(
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name == name
+            for node in ast.parse(test.read_text()).body
+        )
     ):
         raise ValueError(f"{key}: fix verify reference {reference}")
+
+
+def is_example(entry, caller, example):
+    if caller.endswith(".css") or not ui_index.is_consumer(entry, example):
+        return False
+    if entry["source"].split(":")[0].endswith(".css") and caller.startswith(
+        "templates/"
+    ):
+        return any(
+            entry["consumer"] in classes.split()
+            for _, classes in re.findall(
+                r"""(?<!\S)class\s*=\s*(["'])(.*?)\1""", example
+            )
+        )
+    return True
 
 
 def registrations(registry, files, owners):
@@ -83,8 +104,8 @@ def registrations(registry, files, owners):
             raise ValueError(
                 f"{key}: point source to its owned definition at {entry['source']}"
             )
-        _, _, example = location(files, key, "example", entry["example"])
-        if not ui_index.is_consumer(entry, example):
+        caller, _, example = location(files, key, "example", entry["example"])
+        if not is_example(entry, caller, example):
             raise ValueError(
                 f"{key}: replace obsolete example {entry['example']} with a real caller"
             )

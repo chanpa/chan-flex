@@ -809,6 +809,16 @@ obsolete examples, new retired calls and the regeneration command.
 accept private rules, bounded sizing, a named variant, registered CSS
 and JS with first callers, nested calls and a shrinking exception.
 `test_commit_snapshot` accepts a good index despite a broken working copy
-and rejects a bad staged line despite a local repair. All 46 cases passed.
+and rejects a bad staged line despite a local repair.
+`test_css_definition_is_not_a_caller`, `test_css_example_must_apply_the_class`
+and `test_registry_diagnostic` reject stylesheet examples, data attributes
+in place of classes and verification links to ordinary functions.
+`test_data_class_does_not_identify_a_component` and `test_nested_caller_override`
+reject misleading attributes and styling added to a nested control.
+`test_no_escape_hatches` checks second interpolations in classes and styles.
+`test_claiming_another_implementation` rejects sibling selectors.
+`test_renderer_ends_at_its_function` and `test_fragment_ends_at_its_registered_root`
+reject extra renderers and unrelated sibling markup. All 59 ownership
+and nine inventory cases passed locally.
 No production use moved. Dynamic calls, purpose overlap and deliberate
 behavior differences still need human review.

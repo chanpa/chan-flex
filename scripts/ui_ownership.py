@@ -1,6 +1,7 @@
 """Constrain what a registered range can own outside its implementation."""
 
 import re
+from html.parser import HTMLParser
 
 from ui_registry import location
 
@@ -14,14 +15,65 @@ ESCAPE = re.compile(
 )
 
 
+def style_expressions(text):
+    for attr, _, value in re.findall(
+        r"""\s(class|style)\s*=\s*(["'])((?:{{.*?}}|(?!\2|{{).)*)\2""",
+        text,
+        re.S | re.I,
+    ):
+        for expression in re.findall(r"{{(.*?)}}", value, re.S):
+            yield attr.lower(), expression
+
+
+class ComponentMarkup(HTMLParser):
+    def __init__(self, components):
+        super().__init__()
+        self.classes = {
+            entry["consumer"]
+            for entry in components.values()
+            if entry["source"].split(":")[0].endswith(".css")
+        }
+        self.override = None
+        self.stack = []
+        self.roots = []
+
+    def handle_starttag(self, tag, attrs):
+        if not self.stack:
+            self.roots.append((tag, dict(attrs)))
+        if (
+            tag
+            not in "area base br col embed hr img input link meta param source track wbr".split()
+        ):
+            self.stack.append(tag)
+        classes = [
+            name
+            for key, value in attrs
+            if key == "class" and value
+            for name in value.split()
+        ]
+        for name in classes:
+            if name in self.classes and (len(classes) != 1 or "style" in dict(attrs)):
+                self.override = f"remove caller styling on .{name}"
+
+    def handle_endtag(self, tag):
+        if self.stack and self.stack[-1] == tag:
+            self.stack.pop()
+
+    def owns_fragment(self, token):
+        if self.stack or not self.roots:
+            return False
+        *support, (_, attrs) = self.roots
+        return all(tag == "template" for tag, _ in support) and (
+            attrs.get("id") == token or token in (attrs.get("class") or "").split()
+        )
+
+
 def template(path, key, entry, text, source, components):
     if re.search(r"{%[- ]*extends\b|<(?:html|body|head)\b", text, re.I):
         return "compose the page from components"
     if re.search(r"<(?:script|style)\b|\son\w+\s*=", text, re.I):
         return "register scripts and styles separately from template markup"
-    for attr, expression in re.findall(
-        r"""\b(class|style)\s*=\s*["'][^>]*?{{(.*?)}}""", text, re.S
-    ):
+    for attr, expression in style_expressions(text):
         if attr == "class" and re.fullmatch(
             r"""\s*['"][\w -]+['"]\s+if\s+.+?\s+else\s+['"][\w -]+['"]\s*""",
             expression,
@@ -31,6 +83,10 @@ def template(path, key, entry, text, source, components):
         if attr == "style" and re.search(r"\|int\b.*\|(?:min|max)\b", expression):
             continue
         return "use named variants or bounded numeric style inputs"
+    markup = ComponentMarkup(components)
+    markup.feed(text)
+    if markup.override:
+        return markup.override
     macro = re.search(r"{%[- ]*macro\s+(\w+)\((.*?)\)", text, re.S)
     if macro:
         if (
@@ -49,14 +105,16 @@ def template(path, key, entry, text, source, components):
     if source.endswith(".css"):
         token = re.escape(entry["consumer"])
         if not re.fullmatch(
-            rf"""\s*<([a-z][\w-]*)\s+[^<>]*?class=["']{token}["'][^<>]*>[^<>]*(?:</\1>)?\s*""",
+            rf"""\s*<([a-z][\w-]*)\s+[^<>]*?(?<=\s)class=["']{token}["'][^<>]*>[^<>]*(?:</\1>)?\s*""",
             text,
         ) or re.search(r"\b(?:style|on\w+)\s*=", text, re.I):
             return "use one native control with only its registered class"
         return
     if path == source and not entry["consumer"].endswith("("):
         return
-    if path == entry.get("fragment") and entry["consumer"] in text:
+    if path == entry.get("fragment"):
+        if not markup.owns_fragment(entry["consumer"]):
+            return "keep fragment markup inside the registered root"
         return
     if re.search(r"\b\w*(?:class(?:es|name)?|style|html|attrs)\s*=", text, re.I):
         return "remove caller styling or HTML arguments"
@@ -68,6 +126,42 @@ def template(path, key, entry, text, source, components):
         or re.search(r"<|{%\s*(?:include|macro|call)\b", text)
     ):
         return "compose registered calls only or register a separate implementation"
+
+
+def owns_renderer(entry, text):
+    # Allow a DOM lookup before the function and a direct event binding after it.
+    name = (
+        entry.get("definition", entry["consumer"])
+        .removeprefix("function ")
+        .removesuffix("(")
+    )
+    header = re.match(
+        r"\s*(?:const \w+ = document\.querySelector\([^()]+\);\s*)?"
+        + r"function\s+"
+        + re.escape(name)
+        + r"\s*\([^()]*\)\s*\{",
+        text,
+    )
+    if not header:
+        return False
+    depth = 1
+    tokens = re.compile(
+        r"""//[^\n]*|/\*.*?\*/|(["'\x60])(?:\\.|(?!\1).)*\1|[{}]""", re.S
+    )
+    for token in tokens.finditer(text, header.end()):
+        if token[0] == "{":
+            depth += 1
+        elif token[0] == "}":
+            depth -= 1
+            if not depth:
+                tail = text[token.end() :].strip()
+                return not tail or re.fullmatch(
+                    r"(?:if \(\w+\) )?document\.querySelector\([^()]+\)\.on\w+ = "
+                    + re.escape(name)
+                    + ";",
+                    tail,
+                )
+    return False
 
 
 def validate_regions(registry, files, regions, original_regions):
@@ -100,7 +194,7 @@ def validate_regions(registry, files, regions, original_regions):
                 r"\s*" + re.escape(token) + r"[^();<>]*\);?\s*", text
             ):
                 problem = "invoke the registered renderer without caller markup"
-        elif entry.get("definition", entry["consumer"]) not in text:
+        elif not owns_renderer(entry, text):
             problem = "register a separate renderer at its source"
         if problem:
             raise ValueError(f"{path}:{first} ({key}): {problem}")
@@ -122,7 +216,9 @@ def stylesheet(entry, text, existing):
         if selector in existing:
             existing.remove(selector)
             continue
-        if not re.fullmatch(re.escape(root) + r"(?:[\s:>\[].*)?", selector):
+        if re.search(r"[+~]", selector) or not re.fullmatch(
+            re.escape(root) + r"(?:[\s:>\[].*)?", selector
+        ):
             return f"remove caller override {selector!r} and style {root} at its owner"
         if re.search(r"[.#][\w-]+", selector[len(root) :]):
             return f"keep {selector!r} within {root} or register a private selector"

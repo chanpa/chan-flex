@@ -121,6 +121,7 @@ def test_unregistered_source(path, source):
         ("badge.html:1", "badge.html:2", "source"),
         ("page.html:2", "page.html:1", "example"),
         ("test_label", "retired", "verify"),
+        ("test_badge.py::test_label", "scripts/ui_index.py::main", "verify"),
         ("#428 Heading", "#428 New", "register"),
         ("[dialog]", "[exclude]\npages = true\n[dialog]", "exclude"),
     ],
@@ -168,6 +169,8 @@ def test_caller_cannot_hide_behind_owner(extra):
     "markup",
     [
         '<b class="{{ extra_class }}">',
+        """<b class="{{ 'warn' if label else 'plain' }} {{ label }}">""",
+        """<b style="width: {{ [size|int, 20]|min }}px; color: {{ label }}">""",
         "{{ label|safe }}",
         "{{ caller() }}",
         '<b style="{{ style }}">',
@@ -214,6 +217,8 @@ def add_source(path, text):
     ("path", "text"),
     [
         ("caller.css", ".page .badge { color: red }"),
+        ("caller.css", ".badge + button { color: red }"),
+        ("caller.css", ".badge:hover ~ a { color: red }"),
         ("caller.css", ".badge .btn-primary { color: red }"),
         ("caller.css", ".unrelated { color: red }"),
         ("caller.js", "document.createElement('button')"),
@@ -377,6 +382,48 @@ def test_first_caller(path, implementation, caller, token):
     assert result.returncode == 0, result.stderr
 
 
+def register_chip(example):
+    register("chip", "chip.css:1", example, "chip")
+    add_source("chip.css", ".chip { color: red }")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@chip"')
+
+
+@pytest.mark.parametrize("override", ['style="color:red"', 'class="chip red"'])
+def test_nested_caller_override(override):
+    register_chip("badge.html:2")
+    replace(BADGE, 'class="badge"', 'class="chip"')
+    generate()
+    assert check().returncode == 0
+    attribute = override if override.startswith("class") else f'class="chip" {override}'
+    replace(BADGE, 'class="chip"', attribute)
+    result = check()
+    assert result.returncode and "badge.html:1" in result.stderr
+
+
+def test_data_class_does_not_identify_a_component():
+    register_chip("page.html:1")
+    replace(REGISTRY, "#428 Heading", "@chip")
+    replace(PAGE, "<p>Old</p>", '<span data-class="chip" class="new">New</span>')
+    generate()
+    result = check()
+    assert result.returncode and "page.html:1" in result.stderr
+
+
+def test_css_example_must_apply_the_class():
+    register_chip("badge.html:2")
+    replace(BADGE, 'class="badge"', 'data-class="chip" class="badge"')
+    generate()
+    result = check()
+    assert result.returncode and "example" in result.stderr
+
+
+def test_css_definition_is_not_a_caller():
+    register_chip("chip.css:1")
+    generate()
+    result = check()
+    assert result.returncode and "example" in result.stderr
+
+
 def test_migrate_part_of_range():
     replace(PAGE, "<p>Old</p>", "<p>Old</p>\n<p>Next</p>")
     replace(REGISTRY, '"1-1" = "#428 Heading"\n"2-2"', '"1-2" = "#428 Heading"\n"3-3"')
@@ -389,6 +436,44 @@ def test_migrate_part_of_range():
     generate()
     result = check()
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "function other() { document.body.append(document.createElement('dialog')) }",
+        "document.body.append(document.createElement('dialog'))",
+    ],
+)
+def test_renderer_ends_at_its_function(extra):
+    register("chip", "render.js:1", "caller.js:1", "chip(")
+    add_source("render.js", "function chip() { return document.createElement('span') }")
+    add_source("caller.js", "chip()")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@chip"')
+    generate()
+    renderer = Path("app/frontend/render.js")
+    replace(renderer, " }", " } " + extra)
+    result = check()
+    assert result.returncode and "render.js:1" in result.stderr
+
+
+def test_fragment_ends_at_its_registered_root():
+    register("preview", "preview.js:1", "page.html:1", "preview")
+    add_source("preview.js", "function preview() {}")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@preview"')
+    replace(REGISTRY, "#428 Heading", "@preview")
+    replace(
+        REGISTRY,
+        "[component.preview]",
+        '[component.preview]\nfragment = "templates/page.html"',
+    )
+    replace(PAGE, "<p>Old</p>", '<div id="preview"></div>')
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    replace(PAGE, "</div>", "</div><button>Other</button>")
+    result = check()
+    assert result.returncode and "page.html:1" in result.stderr
 
 
 def test_new_renderer_inside_existing_source():
