@@ -5,8 +5,6 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
-import ui_index
-
 FIELDS = "purpose scope status source inputs variants states constraints example verify alternatives consumer".split()
 
 
@@ -41,18 +39,27 @@ def html_attributes(attrs):
 
 
 class ClassExample(HTMLParser):
-    def __init__(self, line, token):
+    def __init__(self, line, token, allow_conditional):
         super().__init__()
         self.line = line
         self.token = token
+        self.allow_conditional = allow_conditional
         self.found = False
 
     def handle_starttag(self, tag, attrs):
         first, _ = self.getpos()
         last = first + self.get_starttag_text().count("\n")
+        if not first <= self.line <= last:
+            return
         classes = html_attributes(attrs).get("class") or ""
-        if first <= self.line <= last and self.token in classes.split():
+        if self.token in classes.split():
             self.found = True
+        elif self.allow_conditional:
+            # The index includes literal Jinja alternatives. Registered examples
+            # still require the class itself.
+            branch = r"""(?:{{\s*|\belse\s+)["']([^"']+)["']"""
+            if self.token in re.findall(branch, classes):
+                self.found = True
 
 
 JS_TOKENS = re.compile(
@@ -82,11 +89,24 @@ def example_source(caller, lines, class_example):
     return source
 
 
-def is_example(entry, caller, lines, line):
+def is_consumer(entry, text):
+    text = re.sub(r"{#.*?#}|<!--.*?-->|/\*.*?\*/", "", text)
+    if text.lstrip().startswith(("//", "{#", "<!--", "/*")):
+        return False
+    token = entry["consumer"]
+    end = "" if token.endswith("(") else r"(?![\w-])"
+    return (
+        re.search(r"(?<![\w-])" + re.escape(token) + end, text)
+        and "macro " not in text
+        and "function " not in text
+    )
+
+
+def is_example(entry, caller, lines, line, *, allow_conditional=False):
     class_example = entry["source"].split(":")[0].endswith(".css")
     source = example_source(caller, lines, class_example)
     text = source.split("\n")[line - 1]
-    if caller.endswith(".css") or not ui_index.is_consumer(entry, text):
+    if caller.endswith(".css") or not is_consumer(entry, text):
         return False
     if not class_example:
         return True
@@ -105,13 +125,13 @@ def is_example(entry, caller, lines, line):
         )
     if caller.startswith("templates/"):
         # A class attribute can be on a continuation line of an opening tag.
-        markup = ClassExample(line, entry["consumer"])
+        markup = ClassExample(line, entry["consumer"], allow_conditional)
         markup.feed(source)
         return markup.found
     return False
 
 
-def registrations(registry, files, owners):
+def registrations(registry, files, owners, template_references):
     unknown = registry.keys() - {
         "ledger",
         "component",
@@ -121,7 +141,7 @@ def registrations(registry, files, owners):
     }
     if unknown:
         raise ValueError(f"remove unsupported sections {sorted(unknown)}")
-    for path in ui_index.template_references():
+    for path in template_references:
         if path not in files:
             raise ValueError(f"register missing template or fix reference to {path}")
     for source in registry["dialog"]["source"]:

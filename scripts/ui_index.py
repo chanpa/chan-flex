@@ -6,6 +6,8 @@ import tomllib
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import ui_registry
+
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "app/frontend"
 
@@ -17,25 +19,23 @@ def link(location):
     return f"[{location}](../app/frontend/{path}#L{line})"
 
 
-def is_consumer(entry, text):
-    text = re.sub(r"{#.*?#}|<!--.*?-->|/\*.*?\*/", "", text)
-    if text.lstrip().startswith(("//", "{#", "<!--", "/*")):
-        return False
-    token = entry["consumer"]
-    end = "" if token.endswith("(") else r"(?![\w-])"
-    return (
-        re.search(r"(?<![\w-])" + re.escape(token) + end, text)
-        and "macro " not in text
-        and "function " not in text
-    )
+def uses_component(entry, caller, lines, line):
+    text = lines[line - 1]
+    if not entry["source"].split(":")[0].endswith(".css"):
+        return ui_registry.is_consumer(entry, text)
+    return ui_registry.is_example(entry, caller, lines, line, allow_conditional=True)
 
 
 def consumers(entry):
     for pattern in ("templates/**/*.html", "static/**/*.js"):
         for path in sorted(FRONTEND.glob(pattern)):
-            name = path.relative_to(FRONTEND).as_posix().removeprefix("templates/")
-            for line, text in enumerate(path.read_text().splitlines(), 1):
-                if is_consumer(entry, text):
+            caller = path.relative_to(FRONTEND).as_posix()
+            name = caller.removeprefix("templates/")
+            lines = path.read_text().splitlines()
+            for line, text in enumerate(lines, 1):
+                if entry["consumer"] in text and uses_component(
+                    entry, caller, lines, line
+                ):
                     yield link(f"{name}:{line}")
                     break
 
