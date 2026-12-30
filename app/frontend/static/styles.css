@@ -11997,6 +11997,18 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
     transform: translateX(3px);
   }
 }
+.input-dialog {
+  border-radius: 20px;
+  width: min(94vw, 460px);
+}
+.input-dialog label {
+  display: grid;
+  gap: 8px;
+  margin-block: 6px 20px;
+}
+.input-dialog button[type=submit] {
+  width: 100%;
+}
 .schedule-description, .reminder-sheet form > p {
   color: var(--muted);
   font-size: 15px;

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from playwright.async_api import expect
+from ui_probe import input_dialog_probe as input_dialog_probe
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 ROOT = Path(__file__).resolve().parents[1]
@@ -246,3 +247,49 @@ async def test_gallery_form_actions(browser, gallery):
     await expect(frame.get_by_role("alert")).to_contain_text("retry")
     await state.select_option(label="Success")
     await expect(frame.get_by_role("status")).to_have_text("Saved")
+
+
+@pytest.mark.parametrize("theme", ["Light", "Dark"])
+@pytest.mark.parametrize("width", ["390", "1280"])
+async def test_input_dialog_examples(
+    browser, gallery, rounder_input_dialog, theme, width
+):
+    page = await browser.new_page(viewport={"width": 1440, "height": 900})
+    frame = page.frame_locator("iframe")
+    pattern = "**/static/styles.css*"
+    for radius in ("20px", "32px", "20px"):
+        if radius == "32px":
+            await page.route(
+                pattern, lambda route: route.fulfill(path=rounder_input_dialog)
+            )
+        else:
+            await page.unroute(pattern)
+        await page.goto(gallery + "#input-dialog")
+        await page.reload()
+        await page.get_by_label("Theme").select_option(label=theme)
+        await page.get_by_label("Width").select_option(width)
+        for state, title, role, label, value, invalid in (
+            ("Text", "Name a group", "textbox", "Group name", "Saturday", ""),
+            ("Number", "Set a limit", "spinbutton", "Participants", "8", "0"),
+        ):
+            await page.get_by_label("Example state").select_option(label=state)
+            trigger = frame.get_by_role("button", name=title)
+            await trigger.click()
+            dialog = frame.get_by_role("dialog", name=title)
+            assert await dialog.evaluate("() => innerWidth") == int(width)
+            assert await dialog.evaluate(
+                "() => document.documentElement.classList.contains('light')"
+            ) == (theme == "Light")
+            await expect(dialog).to_have_css("border-radius", radius)
+            field = dialog.get_by_role(role, name=label)
+            await expect(field).to_be_focused()
+            await expect(field).to_have_value(value)
+            await field.fill(invalid)
+            await dialog.get_by_role("button", name="Save").click()
+            await expect(field).to_be_focused()
+            await dialog.get_by_role("button", name="Close").click()
+            await expect(trigger).to_be_focused()
+            await trigger.click()
+            await expect(field).to_have_value(value)
+            await page.keyboard.press("Escape")
+            await expect(trigger).to_be_focused()

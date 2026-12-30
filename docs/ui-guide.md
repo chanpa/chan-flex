@@ -133,6 +133,23 @@ the form. The account script loads these helpers on signed-in pages.
 Run `test_shared_field_change` in `e2e/test_ui_regressions.py` to
 compare the same style change in Settings and New Program.
 
+## Ask for one value
+
+Use [input-dialog](ui.md#input-dialog) for a single typed value with a
+native POST. Give the dialog and field distinct, unique identifiers. Open
+it with `showModal()` from a button outside the dialog. Keep the dialog
+outside other forms. The heading handles Close independently of validation.
+The field accepts text by default or a bounded whole number. Pass the
+Program return preview through the named recovery option only.
+
+Keep the rules for a private selector together in one stylesheet. Change
+[the shared rule](../app/frontend/create.css#L83) for all callers.
+Run `test_shared_input_dialog_change` in `e2e/test_ui_regressions.py`
+and `test_input_dialog_examples` in `e2e/test_ui_gallery.py` to compare
+production and synthetic callers separately. The tests rebuild in a
+temporary directory, serve the changed CSS and restore the original.
+The [inventory](ui.md#input-dialog) links the production call and gallery.
+
 ## Reproduce the inventory
 
 From the repository root, run the following commands. Generation reads the

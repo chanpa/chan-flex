@@ -2,6 +2,17 @@
 
 ## Current browser evidence
 
+### One-line input dialog (#427)
+
+`test_recovery_input_dialog` opens Recovery with keyboard focus on the
+named number field and restores focus to Recovery on Close, Escape and
+outside click. Only Save sends a POST. `test_shared_input_dialog_change`
+also checks that closing the Progress picker inside its GET form sends
+no submit event and returns focus. `test_recovery_short_viewport`
+reaches Save and the input in both directions at 150% root text size
+after shrinking to 390 × 340 px. A physical keyboard overlay remains
+a manual check.
+
 ### Shared form controls (#425)
 
 At 390 and 1280 px in both themes, `test_shared_form_controls` follows
@@ -9,8 +20,7 @@ the Workout Cancel link with Enter. It closes the Archive Workout dialog
 with Cancel, checks focus returns to its opener, then reopens it and
 dismisses with Escape. While the Archive POST is held in a child frame,
 the dialog status reads “Saving…”, the disabled busy button keeps its
-name and the form rejects a second submit. Scalar dialog coverage remains
-with #427.
+name and the form rejects a second submit.
 
 ### Shared foundations (#424)
 
@@ -137,4 +147,4 @@ Recovery, checked the Return preview and dismissed with Escape at 390 and
 1280 px. `test_dashboard_trains_across_two_programs` saved rest days.
 The HTTP test `test_signed_in_person_sees_navigation_on_not_found_page`
 retained account identity and logout on a 404. The index adds no runtime
-route. The shared dialog presentation proof remains for #427.
+route.

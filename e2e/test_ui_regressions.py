@@ -1,8 +1,6 @@
 import asyncio
 import os
 import re
-import shutil
-import subprocess
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -12,6 +10,7 @@ from PIL import Image, ImageChops
 from playwright.async_api import Page, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
+from ui_probe import build_probe, input_dialog_probe as input_dialog_probe
 
 from app.db.models import (
     Program,
@@ -463,27 +462,6 @@ def heavier_fields(tmp_path_factory):
     )
 
 
-def build_probe(tmp_path_factory, original, replacement, stylesheet="base.css"):
-    root = Path(__file__).resolve().parents[1]
-    build = tmp_path_factory.mktemp("probe")
-    shutil.copytree(root / "app/frontend", build / "frontend")
-    (build / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
-    source = build / "frontend" / stylesheet
-    source.write_text(source.read_text().replace(original, replacement, 1))
-    subprocess.run(
-        [
-            build / "node_modules/.bin/tailwindcss",
-            "-i",
-            "frontend/input_styles.css",
-            "-o",
-            "probe.css",
-        ],
-        cwd=build,
-        check=True,
-    )
-    return build / "probe.css"
-
-
 @pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_shared_frame_change(ui_page, narrower_frame, theme, width):
@@ -780,3 +758,147 @@ async def test_shared_draft_focus(ui_page, wider_draft_focus):
             control = page.get_by_label(field).first
             await control.focus()
             await expect(control).to_have_css("outline-width", "6px", timeout=1500)
+
+
+async def test_recovery_input_dialog(ui_page, visual_history, browser_now, monkeypatch):
+    monkeypatch.setattr(
+        "app.routes.program.local_today", lambda zone: browser_now.date()
+    )
+    page = ui_page
+    path = f"/programs/{visual_history['program_id']}"
+    await page.goto(path)
+    saves = []
+    page.on("request", lambda r: saves.append(r.url) if r.method == "POST" else None)
+    trigger = page.get_by_role("button", name="Recovery")
+    dialog = page.get_by_role("dialog", name="Rest between workouts")
+    field = dialog.get_by_role(
+        "spinbutton", name="Full days off between sessions (optional)"
+    )
+    save = dialog.get_by_role("button", name="Save rest days")
+    await trigger.click()
+    await expect(field).to_be_focused()
+    await expect(field).to_have_value("")
+    for invalid in ("-1", "1.5", "1000000"):
+        await field.fill(invalid)
+        await save.click()
+        await expect(field).to_be_focused()
+        await expect(dialog.get_by_role("status")).to_be_empty()
+    await dialog.get_by_role("button", name="Close").click()
+    await expect(trigger).to_be_focused()
+    await trigger.click()
+    await expect(field).to_have_value("")
+    await field.fill("2")
+    preview = dialog.get_by_role("status")
+    await expect(preview).to_contain_text("Return 14 Mar")
+    assert not saves
+    await save.click()
+    await expect(trigger).to_contain_text("2 rest days")
+    await page.reload()
+    for dismiss in ("Escape", "outside"):
+        await trigger.click()
+        await expect(field).to_have_value("2")
+        await expect(preview).to_contain_text("Return 14 Mar")
+        await field.fill("0")
+        await expect(preview).to_contain_text("No delay")
+        if dismiss == "Escape":
+            await page.keyboard.press("Escape")
+        else:
+            await page.mouse.click(2, 2)
+        await expect(trigger).to_be_focused()
+    assert saves == [visual_history["base_url"] + path + "/rest"]
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_shared_input_dialog_change(
+    ui_page, visual_history, rounder_input_dialog, theme, width
+):
+    page = ui_page
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    program = f"/programs/{visual_history['program_id']}"
+    progress = f"/progress/exercises?exercise_id={visual_history['exercise_id']}"
+    await page.goto("/workouts/new")
+    await page.get_by_label("Workout name").fill("Archive check")
+    async with page.expect_navigation():
+        await page.get_by_role("button", name="Create workout").click()
+    workout = page.url
+
+    async def check(radius, saved=""):
+        await page.goto(program)
+        trigger = page.get_by_role("button", name="Recovery")
+        await trigger.click()
+        dialog = page.get_by_role("dialog")
+        await expect(dialog).to_have_css("border-radius", radius)
+        await expect(dialog).to_have_accessible_name("Rest between workouts")
+        days = dialog.get_by_role("spinbutton", name="Full days off")
+        await expect(days).to_be_focused()
+        await expect(days).to_have_value(saved)
+        await days.fill("-1")
+        save = dialog.get_by_role("button", name="Save rest days")
+        await save.click()
+        await expect(days).to_be_focused()
+        await page.keyboard.press("Escape")
+        await expect(trigger).to_be_focused()
+        if radius == "32px":
+            await trigger.click()
+            await expect(days).to_have_value("")
+            await days.fill("2")
+            await expect(dialog.get_by_role("status")).to_contain_text("Return")
+            await save.click()
+            await expect(trigger).to_contain_text("2 rest days")
+        controls = []
+        for url, opener, close in (
+            (program, "Progression", "Close"),
+            (workout, "Archive Workout", "Cancel"),
+            (progress, "Choose exercise", "Close"),
+        ):
+            await page.goto(url)
+            button = page.get_by_role("button", name=opener)
+            await button.click()
+            await expect(dialog).to_be_visible()
+            await page.evaluate("document.fonts.ready")
+            controls.append(await dialog.screenshot(animations="disabled"))
+            if url == progress:
+                await dialog.evaluate("""dialog => {
+                    const filters = dialog.closest('form');
+                    filters.addEventListener('submit', () => filters.dataset.submitted = 'yes');
+                }""")
+                await dialog.get_by_role("searchbox").fill("missing-exercise")
+                await expect(
+                    dialog.get_by_text("No matching exercises.")
+                ).to_be_visible()
+            await dialog.get_by_role("button", name=close, exact=True).click()
+            await expect(button).to_be_focused()
+            await expect(page).to_have_url(url)
+            if url == progress:
+                await expect(page.locator("form[data-submitted]")).to_have_count(0)
+        return controls
+
+    before = await check("20px")
+    pattern = "**/static/styles.css*"
+    await page.route(pattern, lambda route: route.fulfill(path=rounder_input_dialog))
+    assert await check("32px") == before
+    await page.unroute(pattern)
+    assert await check("20px", saved="2") == before
+
+
+async def test_recovery_short_viewport(ui_page, visual_history):
+    page = ui_page
+    await page.goto(f"/programs/{visual_history['program_id']}")
+    await page.add_style_tag(content="html { font-size: 150% !important }")
+    opener = page.get_by_role("button", name="Recovery")
+    await opener.press("Enter")
+    dialog = page.get_by_role("dialog", name="Rest between workouts")
+    field = dialog.get_by_role("spinbutton")
+    await field.fill("7")
+    await page.set_viewport_size({"width": 390, "height": 340})
+    await page.keyboard.press("Tab")
+    save = dialog.get_by_role("button", name="Save rest days")
+    await expect(save).to_be_focused()
+    await expect(save).to_be_in_viewport(ratio=1)
+    assert await dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
+    await page.keyboard.press("Shift+Tab")
+    await expect(field).to_be_in_viewport(ratio=1)
+    await page.keyboard.press("Escape")
+    await expect(opener).to_be_focused()

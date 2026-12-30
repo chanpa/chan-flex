@@ -251,6 +251,10 @@ def validate_regions(registry, files, regions, original_regions):
     previous = legacy_selectors(original_regions)
     current = legacy_selectors(regions)
     known_selectors = {}
+    private_roots = {
+        entry["selector"] for entry in components.values() if "selector" in entry
+    }
+    stylesheets = {}
     for path, first, label, lines in regions:
         if not label.startswith("@"):
             continue
@@ -266,6 +270,16 @@ def validate_regions(registry, files, regions, original_regions):
         elif path.startswith("templates/"):
             problem = template(path, key, entry, text, source, components)
         elif path.endswith(".css"):
+            # A second file can override a private component even with the
+            # same selector and ledger label as the shared implementation.
+            root = entry.get("selector", "." + entry["consumer"].removesuffix("("))
+            if root in private_roots:
+                owner, stylesheet_path = stylesheets.setdefault(root, (key, path))
+                if (owner, stylesheet_path) != (key, path):
+                    raise ValueError(
+                        f"{path}:{first} ({key}): remove caller override of {root}. "
+                        f"Keep its rules together at {owner} in {stylesheet_path}."
+                    )
             # Existing compound selectors may keep their declarations.
             # Never grant a new parent selector through registry metadata.
             if (path, label) not in known_selectors:

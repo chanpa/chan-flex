@@ -2,6 +2,17 @@
 
 ## Current browser evidence
 
+### One-line input dialog (#427)
+
+With 11 March as today, `test_recovery_input_dialog` starts blank,
+blocks −1, 1.5 and 1000000, clears the invalid preview and discards
+edits on Close. Two days preview a 14 March return. One POST saves
+two days and reload restores both the number and preview. Zero shows
+no delay. Escape and outside dismissal send no further request.
+`test_dashboard_trains_across_two_programs` checks the resulting return
+dates after actual Regular Workouts. `test_edit_program` also saves
+multiline Progression independently on phone and desktop.
+
 ### Shared draft editors (#426)
 
 In both themes at 390 and 1280 px, `test_empty_draft_transitions` removes
@@ -40,6 +51,10 @@ without a Workout number.
 For #373, `test_placement_return_and_week` opens Monday from the local week at 320 and 1280 px, checks focus, saves a Workout, reloads and verifies Monday and flexible Tuesday without horizontal overflow. `test_dashboard_trains_across_two_programs` covers the saved setup, rest advice and rotation. Compared Program detail and placement with the pinned prototype at 390 and 1280 px in both themes. The selected weekday now receives focus in the schedule sheet.
 
 ## Other evidence and remaining checks
+
+`tests/test_dashboard_suggestions.py::test_personal_rest_days` reads back
+the saved two days after invalid requests and verifies explicit zero
+and clearing the value separately.
 
 `test_edit_program_preserves_placement_and_rejects_stale_draft` posts two different Workouts on Friday and verifies rejection without a partial save.
 

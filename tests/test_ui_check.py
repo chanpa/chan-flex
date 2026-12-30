@@ -872,3 +872,39 @@ def test_retired_viewport_selector_cannot_be_claimed_through_metadata():
     replace(REGISTRY, 'scope = "Shared"', 'scope = "Shared"\nselector = ".other"')
     generate()
     assert "override" in check().stderr
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        ".program .input-dialog { border-radius: 0 }",
+        ".input-dialog { border-radius: 0 }",
+        ".input-dialog input { color: red }",
+        "{{ input_dialog('Draft', extra_class='local') }}",
+        '<dialog class="input-dialog"><input></dialog>',
+    ],
+)
+def test_input_dialog_rejects_caller_overrides(override):
+    replace(
+        REGISTRY,
+        'consumer = "badge("',
+        'consumer = "input_dialog("\nselector = ".input-dialog"',
+    )
+    replace(BADGE, "badge(", "input_dialog(")
+    replace(BADGE, '<b class="badge">', '<b class="input-dialog">')
+    replace(PAGE, "badge(", "input_dialog(")
+    add_source("create.css", ".input-dialog { border-radius: 20px }")
+    assert check().returncode == 0
+    if override.startswith("."):
+        add_source("plans.css", override)
+        target = "plans.css"
+    else:
+        replace(
+            PAGE,
+            '{{ input_dialog("Draft") }}',
+            '{{ input_dialog("Draft") }}' + override,
+        )
+        generate()
+        target = "page.html"
+    result = check()
+    assert result.returncode and target in result.stderr

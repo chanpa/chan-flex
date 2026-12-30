@@ -167,3 +167,11 @@ function observeDraftActions() {
   });
 }
 observeDraftActions();
+
+function resetInputDialogs() {
+  document.addEventListener("beforetoggle", (event) => {
+    if (event.newState === "closed" && event.target.matches("dialog.input-dialog"))
+      event.target.querySelector("form[method=post]").reset();
+  }, true);
+}
+resetInputDialogs();
