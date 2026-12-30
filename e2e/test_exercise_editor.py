@@ -1,5 +1,7 @@
 """Rehearse shared Exercise editor changes in the running application."""
 
+import asyncio
+
 import pytest
 from browser_helpers import signed_in_page
 from jinja2 import ChoiceLoader, DictLoader
@@ -327,3 +329,70 @@ async def test_exercise_editor_propagates_shared_designs(
         await page.unroute(script)
         await page.unroute(pattern)
     assert await compare("restored") == baseline
+
+
+@pytest.mark.parametrize("embedded", [False, True])
+async def test_exercise_save_once(browser, browser_app, embedded):
+    page = await signed_in_page(browser, browser_app)
+    base = browser_app["base_url"]
+    if embedded:
+        workout = await page.request.post(base + "/workouts", form={"name": "Walk"})
+        await page.goto(workout.url)
+        await page.get_by_role("button", name="New private Exercise").click()
+        editor = page.frame_locator('iframe[title="New private Exercise"]')
+    else:
+        await page.goto(base + "/exercises/new")
+        editor = page
+    await editor.get_by_role("radio", name="Cardio").check()
+    await editor.get_by_label("Activity").select_option("walking")
+    await editor.get_by_label("Exercise name").fill("Quiet walk")
+    save = editor.get_by_role("button", name="Create exercise", exact=True)
+    url = await save.evaluate("button => button.form.action")
+    # Keep the native form observable while Chromium awaits its response.
+    if not embedded:
+        await save.evaluate("""button => {
+            const target = document.createElement("iframe");
+            target.hidden = true;
+            target.name = button.form.target = "exercise-result";
+            document.body.append(target);
+        }""")
+    attempts = []
+    release = asyncio.Event()
+
+    async def hold(route):
+        attempts.append(route.request.method)
+        await release.wait()
+        await route.fulfill(status=503 if embedded else 204)
+
+    await page.route(url, hold)
+    try:
+        async with page.expect_request(url):
+            await save.evaluate("button => button.click()")
+        await expect(save).to_be_disabled()
+        await expect(save).to_have_accessible_name("Create exercise")
+        await expect(save).to_have_attribute("aria-busy", "true")
+        assert await save.evaluate("""button => {
+            let prevented = false;
+            button.ownerDocument.defaultView.addEventListener("submit", event => {
+                prevented = event.defaultPrevented;
+            }, {once: true});
+            button.form.requestSubmit();
+            return prevented;
+        }""")
+        saving = editor.get_by_role("status").filter(has_text="Saving…")
+        await expect(saving).to_be_visible()
+        assert attempts == ["POST"]
+    finally:
+        release.set()
+    if embedded:
+        await expect(
+            editor.get_by_text("Unable to save. Please retry.")
+        ).to_be_focused()
+        await expect(saving).to_have_count(0)
+        await expect(save).to_be_enabled()
+        await expect(save).to_have_attribute("aria-busy", "false")
+        await expect(editor.get_by_label("Exercise name")).to_have_value("Quiet walk")
+        await page.unroute(url, hold)
+        await save.click()
+        await expect(page.locator("#selected-exercise-name")).to_have_text("Quiet walk")
+    await page.close()

@@ -25,7 +25,9 @@ function openPrivateExercise(onSelect, query = "") {
   async function submit(form) {
     const save = form.querySelector("button[type=submit]");
     if (save.disabled) return;
-    save.disabled = true;
+    const retry = form.querySelector("[data-save-error]");
+    retry.hidden = true;
+    setSaving(save, true);
     try {
       const response = await fetch(form.action, {
         method: "POST",
@@ -43,8 +45,7 @@ function openPrivateExercise(onSelect, query = "") {
       dialog.close();
       onSelect(selection);
     } catch {
-      save.disabled = false;
-      const retry = form.querySelector("[data-save-error]");
+      setSaving(save, false);
       retry.hidden = false;
       retry.tabIndex = -1;
       retry.focus();

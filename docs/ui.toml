@@ -276,7 +276,7 @@ verify = "e2e/test_ui_regressions.py::test_shared_input_dialog_change"
 [ledger."templates/components/draft_actions.html"]
 "1-8" = "@draft-empty"
 "9-61" = "@draft-items"
-"62-101" = "@draft-actions"
+"62-105" = "@draft-actions"
 
 [ledger."templates/components/draft_picker.html"]
 "1-72" = "@draft-picker"
@@ -4443,7 +4443,7 @@ verify = "e2e/test_exercise_editor.py::test_exercise_editor_propagates_shared_de
 definition = "function equipmentSuggestions("
 
 [ledger."static/private-editor.js"]
-"1-62" = "@embedded-creation"
+"1-63" = "@embedded-creation"
 
 [component.embedded-creation]
 purpose = "Submit a private Exercise without losing the parent draft"

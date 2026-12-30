@@ -2684,7 +2684,7 @@ Mark an action as saving without changing its name
 - **Alternatives** native-save for ordinary POST
 - **Example** [static/program-draft.js:283](../app/frontend/static/program-draft.js#L283)
 - No live example
-- **Consumers** [static/account.js:125](../app/frontend/static/account.js#L125), [static/program-draft.js:283](../app/frontend/static/program-draft.js#L283)
+- **Consumers** [static/account.js:125](../app/frontend/static/account.js#L125), [static/private-editor.js:30](../app/frontend/static/private-editor.js#L30), [static/program-draft.js:283](../app/frontend/static/program-draft.js#L283)
 - **Verify** `e2e/test_ui_regressions.py::test_busy_submit_once`
 
 ### secondary-action
@@ -3793,7 +3793,7 @@ Legacy ranges marked with issue numbers have no live example.
 
 ### `static/private-editor.js`
 
-- [1-62](../app/frontend/static/private-editor.js#L1-L62) [embedded-creation](#embedded-creation)
+- [1-63](../app/frontend/static/private-editor.js#L1-L63) [embedded-creation](#embedded-creation)
 
 ### `static/program-detail.js`
 
@@ -3997,7 +3997,7 @@ Referenced by [components/exercise_editor.html:180](../app/frontend/templates/co
 
 - [1-8](../app/frontend/templates/components/draft_actions.html#L1-L8) [draft-empty](#draft-empty)
 - [9-61](../app/frontend/templates/components/draft_actions.html#L9-L61) [draft-items](#draft-items)
-- [62-101](../app/frontend/templates/components/draft_actions.html#L62-L101) [draft-actions](#draft-actions)
+- [62-105](../app/frontend/templates/components/draft_actions.html#L62-L105) [draft-actions](#draft-actions)
 
 ### `templates/components/draft_picker.html`
 
