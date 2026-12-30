@@ -26,14 +26,18 @@
     </a>
 {% endmacro %}
 
-{% macro breadcrumbs(items) %}
+{% macro breadcrumbs(items, collection=false) %}
     <nav class="breadcrumbs" aria-label="Breadcrumb">
         {% for label, href in items %}
             /
             {% if href %}
                 <a href="{{ href }}">{{ label }}</a>
             {% else %}
-                <span class="breadcrumb-active">{{ label }}</span>
+                <span
+                    class="breadcrumb-active"
+                    {% if collection %}aria-current="page"{% endif %}
+                    >{{ label }}</span
+                >
             {% endif %}
         {% endfor %}
     </nav>

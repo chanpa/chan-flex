@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Collection headings (#455)
+
+`test_collection_heading_propagation` checks that Sessions remains a
+section label above the reopened report and that its primary title matches
+the final breadcrumb. `test_collection_heading_keyboard` follows Back to
+Sessions with Enter. `test_contextual_progress_shortcuts_and_return_navigation`
+checks contextual return navigation.
+
 `test_session_filters_and_later_record` checks that the first Exercise and a later personal record open automatically while the intervening Exercise stays collapsed.
 
 `test_review_next_targets` opens review from a Finished Session in Chromium.

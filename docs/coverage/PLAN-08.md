@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Collection headings (#455)
+
+`test_collection_heading_propagation` checks the Discover title,
+current breadcrumb and creation links across all three catalogs. Direct
+Discover previews omit the collection heading. Saved and Published Program
+and Workout pages keep the item name at level one.
+`test_nested_program_return` checks the return path through the preview.
+
 `test_direct_preview_keyboard_focus` opens saved Program, Workout and Exercise URLs directly at 320 × 568 and 390 × 844. It checks Back to results, the bookmark and both workout disclosures when applicable. Focus clears the pinned actions and navigation.
 
 `test_program_filters_keep_multiple_goals_and_equipment` opens the two-column choices with a keyboard at 390 and 1280 px. Two goals and multiple pieces of equipment persist together. It checks live counts, removing one chip, Escape and Clear all.

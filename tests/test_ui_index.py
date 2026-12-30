@@ -145,6 +145,7 @@ def test_find_styles_by_rollout():
         ("catalog.css", "#preview .workout-sheet .top-container", "#430"),
         ("catalog.css", ".preview-banner", "#430"),
         ("catalog.css", ".catalog-fields", "#429"),
+        ("catalog.css", ".collection-heading", "[collection-heading]"),
         ("dashboard.css", ".reminder-row", "#439"),
         ("dashboard.css", "details[open] > .reminder-toggle svg", "#439"),
         ("editors.css", ".order-picker::backdrop", "#432"),
@@ -158,7 +159,15 @@ def test_find_styles_by_rollout():
         ("sessions.css", "#log-effort[aria-disabled=", "#444"),
     ):
         source = (ROOT / "app/frontend" / filename).read_text().splitlines()
-        lines = [i for i, line in enumerate(source, 1) if selector in line]
+        lines = [
+            i
+            for i, line in enumerate(source, 1)
+            if selector in line
+            and not (
+                selector == ".collection-heading"
+                and line.strip().startswith(selector + " +")
+            )
+        ]
         assert lines, selector
         ranges = re.findall(
             re.escape(f"../app/frontend/{filename}#L") + r"(\d+)-L(\d+)\) (.*)",
@@ -192,7 +201,7 @@ def test_foundation_consumers_use_classes():
     typography = (
         index.split("### typography\n")[1].split("**Consumers**")[1].splitlines()[0]
     )
-    assert "components/collections.html#L83" in typography
+    assert "home/dashboard.html#L11" in typography
     assert "sessions/_cardio.html" not in typography
     assert "progress/_efforts.html" not in typography
     assert "active-session.js" not in typography

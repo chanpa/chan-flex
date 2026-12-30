@@ -27,14 +27,51 @@
     </script>
 {% endmacro %}
 
-{% macro detail_heading(section, trail, preview=false) %}
+{% macro collection_heading(section, root=none, trail=[], variant="page", action=none, href=none, label=none, query_suffix="") %}
+    {% from "components/shell.html" import breadcrumbs %}
     <div
-        class="tab-heading collection-heading {% if section == 'Library' %}library-heading{% endif %}"
-        {% if preview %}data-preview-nav{% endif %}
+        class="collection-heading"
+        {% if section == "Library" %}data-library{% endif %}
+        {% if section == "Progress" %}data-period{% endif %}
+        {% if variant == "preview" %}data-preview-nav{% endif %}
     >
-        {{ trail }}
-        <p class="headline progress-heading">{{ section }}</p>
-        {% if caller is defined %}{{ caller() }}{% endif %}
+        {{ breadcrumbs([(section, root)] + trail, collection=true) }}
+        {% if variant == "page" %}
+            <h1 class="headline progress-heading">{{ section }}</h1>
+        {% else %}
+            <p class="headline progress-heading">{{ section }}</p>
+        {% endif %}
+        {% if action == "create" %}
+            {% from "components/create.html" import create_menu %}
+            {{ create_menu(primary=true) }}
+        {% elif action == "new" %}
+            {% set collection = trail[-1][0] %}
+            <a
+                href="/{{ collection|lower }}/new{{ query_suffix if collection == 'Exercises' else '' }}"
+                data-new
+                class="btn-primary"
+            >
+                {{ icon("plus", 17) }} New {{ collection[:-1] }}
+            </a>
+        {% elif action == "progress" %}
+            <a
+                href="/progress"
+                data-progress
+                class="inline-flex items-center gap-2"
+                >{{ icon("Progress") }} Progress</a
+            >
+        {% elif action == "report" %}
+            <a class="plan-link" href="/sessions" id="report-back"
+                >{{ icon("back",17) }} <span>Back to Sessions</span></a
+            >
+        {% elif action == "edit" %}
+            <a class="plan-link" href="{{ href }}"
+                >{{ icon("pen",16) }} {{ label }}</a
+            >
+        {% elif action == "return" %}
+            {% import "components/forms.html" as forms %}
+            {{ forms.action(label, "preview", href) }}
+        {% endif %}
     </div>
 {% endmacro %}
 
@@ -61,28 +98,10 @@
     </nav>
 {% endmacro %}
 
-{% macro creation_action(destination, query_suffix="") %}
-    <a
-        href="/{{ destination|lower }}/new{{ query_suffix if destination == 'Exercises' else '' }}"
-        class="btn-primary"
-    >
-        {{ icon("plus", 17) }} New {{ destination[:-1] }}
-    </a>
-{% endmacro %}
-
 {% set catalogs = [('Programs', '/discover/programs'), ('Workouts','/discover/workouts'),('Exercises', '/discover/exercises')] %}
 
 {% macro discover(destination, query_suffix="") %}
-    <div class="tab-heading collection-heading">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-            / <a href="/discover">Discover</a> /
-            <span class="breadcrumb-active" aria-current="page"
-                >{{ destination }}</span
-            >
-        </nav>
-        <h1 class="display progress-heading">Discover</h1>
-        {{ creation_action(destination, query_suffix) }}
-    </div>
+    {{ collection_heading("Discover", "/discover", [(destination, none)], action="new", query_suffix=query_suffix) }}
 
     {{ tabs("Discover destinations", catalogs, destination) }}
 {% endmacro %}

@@ -946,3 +946,30 @@ def test_navigation_transfer_rejects_caller_overrides():
     ):
         Path("app/frontend/base.css").write_text(original + extra)
         assert "override" in check().stderr
+
+
+def test_registered_call_can_split_a_legacy_range_without_reusing_lines():
+    PAGE.write_text('<p>Before</p>\n<p>Old</p>\n<p>After</p>\n{{ badge("Draft") }}\n')
+    replace(REGISTRY, '"1-1" = "#428 Heading"\n"2-2"', '"1-3" = "#428 Heading"\n"4-4"')
+    replace(REGISTRY, "page.html:2", "page.html:4")
+    generate()
+    git("add", ".")
+    git("commit", "-qm", "legacy section")
+    replace(PAGE, "<p>Old</p>", '{{ badge("New") }}')
+    replace(
+        REGISTRY,
+        '"1-3" = "#428 Heading"',
+        '"1-1" = "#428 Heading"\n"2-2" = "@badge"\n"3-3" = "#428 Heading"',
+    )
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    valid = PAGE.read_text()
+    for changed in (
+        valid.replace("After", "Before"),
+        valid.replace("After", "Old"),
+        valid.replace("After", "New"),
+        valid.replace("Before", "Old").replace("After", "Before"),
+    ):
+        PAGE.write_text(changed)
+        assert "changed migration exception" in check().stderr

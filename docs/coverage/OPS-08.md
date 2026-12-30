@@ -2,6 +2,26 @@
 
 ## Current browser evidence
 
+### Collection headings (#455)
+
+The [collection-heading index](../ui.md#collection-heading) traces ten calls.
+`test_collection_heading_propagation` changes the first breadcrumb label once
+in an isolated template loader. In Chromium, 21 collection views, four alternate
+routes and 13 detail paths changed at 390 and 1280 px in both themes. Six
+fetched previews kept the changed breadcrumb without a repeated title.
+Dashboard and card title images stayed identical. Restoring the loader
+restored every heading image and bounding box. Six gallery examples are
+separate. In a disposable rehearsal, pointing only sessions/list at the
+unchanged template copy failed on /sessions at 390 px in light mode with
+identical CSS.
+
+`test_collection_heading_actions` compares the Progress link’s computed styles
+with and without the Sessions parent class and checks New and Create alignment
+at both widths in each theme. In a disposable Chromium
+comparison against c488eaf, all 24 images matched across the four combinations
+for Sessions, Current and Discover headings, a report link, an empty Saved
+collection and published Exercise actions.
+
 ### Site shell and account controls (#428)
 
 `test_main_navigation_propagation` follows the single production call
@@ -325,6 +345,16 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+### Collection headings (#455)
+
+`test_find_styles_by_rollout` checks the heading rules in the index separately
+from the adjacent tabs. The publication controls wrap independently of the
+single heading action and empty-state links, so their alignment has its own
+migrating CSS registration under #429.
+
+For #455, `test_registered_call_can_split_a_legacy_range_without_reusing_lines`
+checks that only untouched lines in order can surround a migration.
 
 ### Site shell and account controls (#428)
 

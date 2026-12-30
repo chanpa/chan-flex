@@ -26,7 +26,9 @@ existing work for that rollout issue. It can describe an existing shared
 implementation awaiting registration. Keep it in place if it works.
 Migrate whole ranges or remove individual whole lines. Keep each remaining
 line unchanged, once and in source order within its original file and range.
-Adjust shifted boundaries and remove obsolete entries. Never add a new
+When a registered call or rule replaces the middle of a range, repeat
+the same frozen label after it. Only the remaining original lines can
+continue that range. Adjust shifted boundaries and remove obsolete entries. Never add a new
 exception or cover a page with one range. A component can own several
 ranges. Totals count outstanding ranges, so two copies of the same design
 remain visible until both migrate.
@@ -97,8 +99,8 @@ Extend `base.html` with a title and registered calls in the content block.
 The [site header](ui.md#site-header) selects public sign-in or Main and
 account controls from the signed-in user and active destination. A
 [breadcrumb](ui.md#breadcrumbs) accepts ordered label and URL pairs.
-Pass no URL for the current page. Leave collection headings with their
-existing owners until #455.
+Pass no URL for the current page. For a section title and its actions, use
+[collection-heading](#collection-headings).
 
 Use [sign-in](ui.md#sign-in) for the header, landing hero and login recovery.
 The hero has a larger action over a dark photo. Recovery links use full
@@ -114,6 +116,50 @@ Run `uv run --locked pytest -q e2e/test_main_navigation.py` to change only
 the visible navigation labels in a temporary template loader, then
 restore them. The test compares account controls, active destinations,
 editor exclusions, the training view and signed-out entry.
+
+## Collection headings
+
+Use [collection-heading](ui.md#collection-heading) for a section label,
+breadcrumb and optional action. Breadcrumbs alone have no title or action
+layout. Main navigation selects the section across the entire site.
+
+Pass a section and its root URL, then the remaining label and URL pairs.
+Omit URLs on the current item. The default page variant supplies the h1.
+Use detail when the item or report has its own level-one heading. Preview
+also marks the navigation for transfer into a dialog. Only the breadcrumb
+and optional return link travel with the loaded content.
+
+The index lists ten calls. Follow the four list calls to 21 collection views.
+
+| Caller | Route and composition |
+| --- | --- |
+| programs/_navigation | Current at /programs opens Create. Programs, Workouts and Exercises each show New on Unarchived, Archived, Saved and Published. The three list templates also serve Archived. Programs and Workouts have separate Saved and Published templates. exercises/collection serves both. |
+| components/collections through components/discovery | Programs, Workouts and Exercises inherit the same catalog at /discover/{collection}. New Exercise carries the query string. /discover opens Programs. Older /programs/discover, /workouts/discover and /exercises/mine links share the current destinations. |
+| sessions/list | /sessions keeps Progress above the history filters. |
+| progress/_header | /progress and /progress/programs share overview.html. /progress/workouts and /progress/exercises have separate bodies. Period swaps replace only the results. |
+
+The other six calls serve the following detail paths.
+
+- programs/detail includes the archived Workouts view. workouts/detail covers
+  standalone and nested Workouts. Both show Edit only when available.
+- exercises/detail covers private and archived Exercises, publication
+  management and shared Library previews. Edit opens the private disclosure.
+- programs/preview, workouts/publication and the shared Exercise path use
+  Library for Saved and authorized Published links. Workout previews have a
+  compact return action because the same link must fit beside the breadcrumb
+  inside the dialog. Plain Discover previews keep their own navigation.
+  [preview.js](../app/frontend/static/preview.js) transfers marked navigation
+  only. Nested personal Exercise previews leave the page heading behind.
+- sessions/detail labels reopened reports. [Collection links](ui.md#collection-links)
+  restore the referring view where available and open Exercise editing.
+  A just-finished report and active training use their own controls.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_collection_heading.py`.
+The propagation check edits the section label inside the breadcrumb so the
+change remains visible after a dialog removes the title. To rehearse a copy,
+point only sessions/list at a temporary copy of the unchanged collections
+template in the overlay. The Sessions assertion must fail with unchanged CSS.
+Six synthetic gallery states are separate from the route count.
 
 ## Compose a form
 

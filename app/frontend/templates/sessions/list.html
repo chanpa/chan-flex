@@ -3,17 +3,8 @@
 {% from "components/icon.html" import icon %}
 {% block content %}
     <div class="session-history">
-        <div class="tab-heading collection-heading">
-            <nav class="breadcrumbs" aria-label="Breadcrumb">
-                / <span class="breadcrumb-active">Sessions</span>
-            </nav>
-            <h1 class="display progress-heading">Sessions</h1>
-            <a
-                href="/progress"
-                class="progress-link inline-flex self-center items-center gap-2"
-                >{{ icon("Progress") }} Progress</a
-            >
-        </div>
+        {% from "components/collections.html" import collection_heading %}
+        {{ collection_heading("Sessions", action="progress") }}
 
         <label class="relative block"
             ><svg

@@ -8,7 +8,6 @@
         <p class="tag text-muted">{{ label }}</p>
     </div>
 {% endmacro %}
-{% from "components/collections.html" import detail_heading %}
 {% from "components/icon.html" import icon %}
 {% block title %}
     {{ ws.display_workout_name }}
@@ -39,57 +38,8 @@
                 </nav>
             </div>
         {% else %}
-            {% set trail %}
-                <nav class="breadcrumbs" aria-label="Breadcrumb">
-                    / <a href="/sessions">Sessions</a> /
-                    <span class="breadcrumb-active" aria-current="page"
-                        >{{ ws.display_workout_name }}</span
-                    >
-                </nav>
-            {% endset %}
-            {% call detail_heading("Sessions", trail) %}
-                <a class="plan-link" href="/sessions" id="report-back"
-                    >{{ icon("back",17) }} <span>Back to Sessions</span></a
-                >
-                <script>
-                    const originPage =
-                        document.referrer && new URL(document.referrer);
-                    if (
-                        originPage &&
-                        originPage.origin === location.origin &&
-                        history.length > 1
-                    ) {
-                        const back = document.querySelector("#report-back");
-                        const section = originPage.pathname.split("/")[1];
-                        const label = {
-                            progress: "Progress",
-                            sessions: "Sessions",
-                            programs: "Library",
-                            workouts: "Library",
-                            "": "Dashboard",
-                        }[section];
-                        if (
-                            label &&
-                            originPage.pathname !== location.pathname
-                        ) {
-                            back.querySelector("span").textContent =
-                                "Back to " + label;
-                            back.href = originPage.href;
-                            back.onclick = (event) => {
-                                if (
-                                    event.ctrlKey ||
-                                    event.metaKey ||
-                                    event.shiftKey ||
-                                    event.altKey
-                                )
-                                    return;
-                                event.preventDefault();
-                                history.back();
-                            };
-                        }
-                    }
-                </script>
-            {% endcall %}
+            {% from "components/collections.html" import collection_heading %}
+            {{ collection_heading("Sessions", "/sessions", [(ws.display_workout_name, none)], "detail", action="report") }}
         {% endif %}
         <div
             class="report-cover"

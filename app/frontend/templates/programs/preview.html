@@ -4,12 +4,11 @@
 
 {% block content %}
     {% from "components/icon.html" import icon %}
-    {% from "components/collections.html" import detail_heading, library_breadcrumb %}
     {% set catalog_preview=true %}
     {% if active_page == "library" %}
+        {% from "components/collections.html" import collection_heading %}
         {% set view = "Published" if from_published else "Saved" %}
-        {% set trail = library_breadcrumb(view, "/programs/" ~ view|lower ~ library_return(listing.id), listing.name) %}
-        {{ detail_heading("Library", trail, preview=true) }}
+        {{ collection_heading("Library", "/programs", [(view, "/programs/" ~ view|lower ~ library_return(listing.id)), (listing.name, none)], "preview") }}
     {% endif %}
     <div data-preview class="workout-sheet program-sheet">
         <div class="preview-head">

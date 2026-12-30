@@ -1,0 +1,8 @@
+{% from "components/icon.html" import icon %}
+<div class="library-actions">
+    <a class="btn-primary" href="#preview">{{ icon("eye",16) }}{{ "Preview update" if state == "Published" else "Review and republish" }}</a>
+    {% if state == "Published" %}
+        <a class="btn-ghost" href="#listing">{{ icon("up",16) }}View public listing</a>
+        <button class="btn-ghost" type="button">{{ icon("close",16) }} Withdraw</button>
+    {% endif %}
+</div>
