@@ -134,7 +134,7 @@ async def test_gallery_tracks_new_example_and_production_edit(browser, tmp_path)
     registry = tmp_path / "docs/ui.toml"
     with registry.open("a") as out:
         out.write("""
-[component.layout-options]
+[component.preview]
 purpose = "Choose how to display results"
 scope = "Library"
 status = "current"
@@ -149,7 +149,7 @@ constraints = "Use plural collection names"
 alternatives = "Collection tabs"
 gallery = ["Three Workouts"]
 """)
-    (tmp_path / "docs/gallery/layout-options.html").write_text(
+    (tmp_path / "docs/gallery/preview.html").write_text(
         '{% from "components/collections.html" import results %}{{ results("Workouts", 3) }}'
     )
     component = tmp_path / "app/frontend/templates/components/collections.html"
@@ -158,9 +158,18 @@ gallery = ["Three Workouts"]
         with serving(tmp_path) as url:
             await page.goto(url)
             await page.get_by_role("searchbox").fill("display results")
-            await page.get_by_role("link", name="layout-options").click()
+            await page.get_by_role("link", name="preview", exact=True).click()
+            state = page.get_by_label("Example state")
+            await expect(state).to_be_visible()
             frame = page.frame_locator("iframe")
             await expect(frame.get_by_role("button", name=label)).to_be_visible()
+            await page.get_by_role("searchbox").fill("submit")
+            await page.get_by_role("link", name="primary-action").click()
+            await expect(state).to_contain_text("Disabled")
+            await state.select_option(label="Disabled")
+            await expect(
+                frame.get_by_role("button", name="Save workout")
+            ).to_be_disabled()
         if label == "Grid view":
             component.write_text(
                 component.read_text().replace(

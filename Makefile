@@ -234,7 +234,7 @@ check-commit:
 	bash scripts/check-commit.sh
 
 .PHONY: check-ui
-check-ui:
+check-ui: check-uv
 	python3 scripts/check_ui.py --base "$(or $(BASE),HEAD)"
 
 check-focused: check-quality

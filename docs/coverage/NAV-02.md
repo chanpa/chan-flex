@@ -6,6 +6,8 @@
 
 `test_gallery_search_and_focus` checks both theme colors, 390 and 1280 px
 preview widths, the primary action’s keyboard outline and disabled state.
+`test_gallery_tracks_new_example_and_production_edit` checks the state
+selector remains available after registering a component named `preview`.
 `test_gallery_template_and_navigation` opens the real Library empty states
 and reaches Library navigation at both widths. These checks cover examples
 only. No production styling or screenshot baseline changed.

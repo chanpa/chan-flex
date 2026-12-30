@@ -12,8 +12,9 @@ is disabled. `test_gallery_picker` goes from loading and empty results to
 retry, selection and success. `test_gallery_recovery_cannot_save` corrects
 invalid rest days and checks that Save sends no write and the server has
 no account endpoint. `test_gallery_tracks_new_example_and_production_edit`
-registers a layout example in a disposable copy and observes Grid become
-Mosaic after changing only the production macro.
+registers a layout example named `preview` in a disposable copy, opens
+`primary-action` and switches to Disabled. It observes Grid become Mosaic
+after changing only the production macro.
 
 `test_community_revision_withdraw_and_republish_on_phone_and_desktop` requires the follower to open Edit Program, fill Program Name and save at 390px and 1280px. Only the private Workout note is seeded on the restored copy.
 
@@ -849,6 +850,10 @@ No production use moved. Dynamic calls, purpose overlap and deliberate
 behavior differences still need human review.
 
 ### Gallery registration and deployment (#423)
+
+`test_gallery_check_installs_pinned_uv` runs `make check-ui` and
+`make check-commit` with no uv on PATH. A stand-in installer checks the
+pinned version and records the gallery check in each case.
 
 `test_gallery_links` checks index links and the legacy label.
 `test_registered_gallery_example`, `test_orphan_gallery_example` and

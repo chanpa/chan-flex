@@ -58,10 +58,10 @@
     {% if key not in examples %}<p>No live example</p>{% endif %}
   </section>
 {% endfor %}
-<section id="preview" hidden>
-  <label>Example state <select id="state"></select></label>
-  <label>Theme <select id="theme"><option value="">Dark</option><option value="light">Light</option></select></label>
-  <label>Width <select id="width"><option value="390">Phone · 390</option><option value="1280">Desktop · 1280</option></select></label>
+<section id="gallery_preview" hidden>
+  <label>Example state <select id="gallery_state"></select></label>
+  <label>Theme <select id="gallery_theme"><option value="">Dark</option><option value="light">Light</option></select></label>
+  <label>Width <select id="gallery_width"><option value="390">Phone · 390</option><option value="1280">Desktop · 1280</option></select></label>
   <div><iframe title="Component preview" sandbox="allow-scripts allow-forms"></iframe></div>
 </section>
 <script>
@@ -75,10 +75,10 @@
     legacy.open = !!search.value && !!legacy.querySelector("li:not([hidden])");
   };
   const frame = document.querySelector("iframe");
-  const state = document.querySelector("#state");
-  const theme = document.querySelector("#theme");
-  const size = document.querySelector("#width");
-  const preview = document.querySelector("#preview");
+  const state = document.querySelector("#gallery_state");
+  const theme = document.querySelector("#gallery_theme");
+  const size = document.querySelector("#gallery_width");
+  const preview = document.querySelector("#gallery_preview");
   function paint() {
     frame.width = size.value;
     frame.srcdoc = `<!doctype html><html lang="en" class="${theme.value}">

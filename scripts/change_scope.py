@@ -64,6 +64,9 @@ def changed_scope(args):
             or subprocess.check_output(["git", "ls-files", "docs/ui.toml"])
         )
     ):
+        # Install in the checkout on make check-commit's PATH before switching
+        # to the disposable index snapshot. Keep stdout for the scope result.
+        subprocess.run(["make", "check-uv"], stdout=sys.stderr, check=True)
         check_snapshot([sys.executable, "scripts/check_ui.py"], True)
     return "docs" if docs_only else "full"
 
