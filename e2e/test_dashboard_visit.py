@@ -185,7 +185,7 @@ async def test_dashboard_visit(browser, browser_app):
         await choice(group, 3, "Omit").check()
         await choice(group, 4, "Before").check()
         await expect(group.get_by_text("Visit order · ~6 min")).to_be_visible()
-        await expect(group.get_by_role("status")).to_have_text(
+        await expect(group.get_by_role("status", name="Visit order")).to_have_text(
             "Practice · Placement 4 → Lift"
         )
         await group.get_by_role("button", name="Start visit").click()
@@ -285,7 +285,7 @@ async def test_dashboard_visit(browser, browser_app):
         ).to_be_visible()
         group = await arrange("Pull")
         await choice(group, 3, "After").check()
-        await expect(group.get_by_role("status")).to_have_text(
+        await expect(group.get_by_role("status", name="Visit order")).to_have_text(
             "Pull → Practice · Placement 3"
         )
         await group.get_by_role("button", name="Start visit").click()
@@ -297,7 +297,9 @@ async def test_dashboard_visit(browser, browser_app):
         group = await arrange("Lift")
         await expect(choice(group, 3, "After")).to_be_checked()
         await choice(group, 3, "Omit").check()
-        await expect(group.get_by_role("status")).to_have_text("Lift")
+        await expect(group.get_by_role("status", name="Visit order")).to_have_text(
+            "Lift"
+        )
         await group.get_by_role("button", name="Start visit").click()
         await finish_workout(page)
         await expect(visit).to_have_count(0)
@@ -347,7 +349,7 @@ async def test_dashboard_visit(browser, browser_app):
             await expect(label).to_be_visible()
             assert await label.evaluate("el => el.scrollWidth <= el.clientWidth")
             await option.get_by_role("radio", name=order).check()
-        await expect(group.get_by_role("status")).to_have_text(
+        await expect(group.get_by_role("status", name="Visit order")).to_have_text(
             f"Practice · Placement 2 · {names[0]} → Lift → Practice · Placement 2 · {names[1]}"
         )
     finally:
