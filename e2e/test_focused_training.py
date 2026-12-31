@@ -411,6 +411,42 @@ async def test_review_waits_for_prior_sets(browser, browser_app, edit, delay_req
     await page.close()
 
 
+@pytest.mark.parametrize(
+    ("action", "endpoint", "count"),
+    [("Log set 1", "log", "2 saved results"), ("Undo", "undo", "1 saved result")],
+)
+async def test_discard_waits_for_saved_count(
+    browser, browser_app, action, endpoint, count
+):
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(
+        f"{browser_app['base_url']}/sessions/{browser_app['active_session_id']}"
+    )
+    await page.get_by_role("button", name="Log set 1").click()
+    await expect(page.get_by_role("link", name="Playwright Back Squat")).to_be_visible()
+    if action == "Undo":
+        await page.get_by_role("button", name="Log set 1").click()
+        await expect(page.get_by_role("button", name="Log set 2")).to_be_visible()
+
+    pending = asyncio.Queue()
+    await page.route(f"**/{endpoint}", pending.put_nowait, times=1)
+    await page.get_by_role("button", name=action).click()
+    route = await asyncio.wait_for(pending.get(), timeout=10)
+    response = await route.fetch()
+    dialog = page.get_by_role("dialog")
+    discard = dialog.get_by_role("button", name="Discard workout")
+    try:
+        assert response.ok
+        await page.get_by_role("button", name="Workout options").click()
+        await expect(discard).to_be_disabled()
+    finally:
+        await route.fulfill(response=response)
+    await discard.click()
+    await expect(dialog).to_contain_text(count)
+    await dialog.get_by_role("button", name="Keep training").click()
+    await page.close()
+
+
 async def test_finished_session_replaces_stale_correction(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     await page.goto(

@@ -1046,13 +1046,13 @@ export function initializeTraining({resultReview, lastResultText}) {
     const remaining = efforts.filter(unfinished);
     progress.max = efforts.length || 1;
     progress.value = efforts.length - remaining.length;
-    // The final reply can arrive before an earlier set from the same
-    // exercise. Its card may already be complete on the server.
+    // The final reply can mark a card complete before an earlier set response arrives.
     const saving = exerciseList.querySelector('[aria-disabled="true"], [data-discomfort] select:disabled');
-    // A keyboard user can focus Finish while waiting for a save. Keep focus
-    // stable, but block opening the review until the accepted totals are known.
+    const waitingForTotals = Boolean(saving || undo.disabled);
+    document.querySelector('[data-option="discard"]').disabled = waitingForTotals;
+    // Keep Finish focusable for keyboard users while waiting for accepted totals.
     headerFinish.disabled = false;
-    if (saving || undo.disabled) headerFinish.setAttribute("aria-disabled", "true");
+    if (waitingForTotals) headerFinish.setAttribute("aria-disabled", "true");
     else headerFinish.removeAttribute("aria-disabled");
     const allDone = cards.length > 0 && cards.every(completed) && !remaining.length;
     const pending = saving && summary.hidden;

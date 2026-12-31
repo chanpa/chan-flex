@@ -2155,13 +2155,13 @@ Discard one Active Session and its saved results
 - sessions/_options.html · current · [sessions/_options.html:77](../app/frontend/templates/sessions/_options.html#L77)
 - **Inputs** Active Session ID and live count
 - **Variants** Workout options
-- **States** Review, cancel or confirm
-- **Constraints** Explain what remains. Post only the chosen attempt.
+- **States** Waiting for saves or Undo, review, cancel or confirm
+- **Constraints** Wait for accepted totals before opening. Explain what remains. Post only the chosen attempt.
 - **Alternatives** Finished Session deletion requires a different intent.
 - **Example** [sessions/_options.html:97](../app/frontend/templates/sessions/_options.html#L97)
 - No live example
 - **Consumers** [sessions/_options.html:97](../app/frontend/templates/sessions/_options.html#L97)
-- **Verify** `e2e/test_training_review.py::test_training_review_propagation`
+- **Verify** `e2e/test_focused_training.py::test_discard_waits_for_saved_count`
 
 ### discomfort
 
