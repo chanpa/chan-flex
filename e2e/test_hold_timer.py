@@ -341,9 +341,8 @@ async def test_mobile_hold_and_cardio(browser, browser_app, monkeypatch):
     await page.get_by_role("button", name="Keep training").click()
     await confirm_finish(page)
     await dialog.get_by_text("Discard timer and finish").click()
-    await expect(
-        page.locator(".result-list").get_by_text("9 seconds", exact=False)
-    ).to_have_count(1)
-    await expect(page.locator(".result-list")).to_contain_text(
+    results = page.locator(".panel[data-results]")
+    await expect(results.get_by_text("9 seconds", exact=False)).to_have_count(1)
+    await expect(results).to_contain_text(
         re.compile(r"Left\s+12(?:\.0)?\s*kg\s*·\s*9\s+seconds")
     )
