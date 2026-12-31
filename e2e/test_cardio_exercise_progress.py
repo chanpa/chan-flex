@@ -225,6 +225,18 @@ async def test_cardio_exercise_chart_selection_and_drilldown(
     await expect(page).to_have_url(selected)
     await expect(page.get_by_role("navigation", name="Progress views")).to_be_visible()
     await expect(efforts).to_be_in_viewport()
+    await expect(point).to_have_attribute("aria-current", "true")
+    await expect(efforts.locator(".attempt-note")).to_have_text(["Lap 3", "Lap 4"])
+    await expect(efforts).to_contain_text("Average pace · 2:40 min/100m")
+    await page.get_by_role("link", name="Show table", exact=True).click()
+    row = page.get_by_role("row").filter(has_text="Lap 3")
+    await expect(row).to_be_visible()
+    await expect(row).to_contain_text("2:40 min/100m")
+    date = await row.get_by_role("rowheader").inner_text()
+    await expect(point).to_have_attribute("aria-label", re.compile(re.escape(date)))
+    await expect(row.get_by_role("rowheader").get_by_role("link")).to_have_attribute(
+        "href", f"/sessions/{cardio_history}"
+    )
     await expect(metric).to_have_value("pace")
     await page.goto(f"{base_url}/progress/exercises")
     await choose_exercise(page, "Indoor Row")
@@ -362,7 +374,9 @@ async def test_saved_result_propagation(
             "Browser Test Workout"
         )
         await page.locator(".report-records a").filter(has_text="Fastest 100 m").click()
-        winner = page.locator(".trend-panel svg a").filter(has_text="Fastest 100 m")
+        winner = page.locator("[data-trend-panel] svg a").filter(
+            has_text="Fastest 100 m"
+        )
         await expect(winner).to_have_accessible_name(
             re.compile("Fastest 100 m" + mark + ":")
         )

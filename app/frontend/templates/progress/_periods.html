@@ -1,0 +1,54 @@
+{% import "progress/_frequency_chart.html" as chart %}
+{% set weekly = tab == "programs" %}
+{% set periods = points if weekly else buckets %}
+{% set span = [periods|length * 24, 640]|max %}
+<svg
+    {% if not weekly %}id="frequency-chart"{% endif %}
+    class="frequency-chart w-full"
+    style="--plot-span: {{ '100%' if periods|length <= 16 else ([1000000, (span+52)|int]|min) ~ 'px' }}"
+    viewBox="0 0 {{ span+52 }} 240"
+    role="group"
+    aria-labelledby="{{ 'program-chart-title program-chart-description' if weekly else 'frequency-chart-title frequency-chart-description' }}"
+    preserveAspectRatio="none"
+>
+    {% if weekly %}
+        <title id="program-chart-title">
+            {{- 'Weekly ' ~ metric_label|lower ~ ' for ' ~ program.name -}}
+        </title>
+        <desc id="program-chart-description">
+            Each bar shows {{ metric_label|lower }} for a Monday through Sunday
+            local week. Weeks without a value appear as gaps. Select a week to
+            inspect its Finished Sessions.
+        </desc>
+    {% else %}
+        <title id="frequency-chart-title">
+            {{- bucket|capitalize ~ ' ' ~ ('training frequency' if metric=='sessions' else metric_label|lower) -}}
+        </title>
+        <desc id="frequency-chart-description">
+            Select a bar to see its contributing sessions. {{ total_sessions }}
+            qualifying {{ 'session' if total_sessions==1 else 'sessions' }} ·
+            {{ timezone_name }}
+        </desc>
+    {% endif %}
+    <text class="chart-axis chart-unit" x="0" y="20">
+        {{ unit if weekly else metric_ui.metric_units[metric] }}
+    </text>
+    {{ chart.guides(chart_ticks, span) }}
+    {% for item in periods %}
+        {% set value = item.value if weekly else item["values"][metric] %}
+        {% set sessions = item.session_count if weekly else item.count %}
+        {% set date = item.start.strftime('%b %-d, %Y') %}
+        {% set result = point_text(item,metric,unit)|trim if weekly else metric_ui.value_text(metric,value)|trim %}
+        {% set tooltip = ('Week of ' ~ date if weekly else item.start.strftime('%B %Y') if bucket=='monthly' else date) ~ ': ' ~ result %}
+        <a
+            {% if focus_start==item.start and focus_end==item.end %}aria-current="true"{% endif %}
+            href="{{ progress_nav.period_url(item.start,item.end) }}"
+            tabindex="0"
+            aria-label="{{ 'Week of ' if weekly }}{{ date }}: {{ result.split()|join(' ') }}{{ ', ' ~ metric_ui.metric_count(sessions,'sessions').split()|join(' ') if weekly }}. View sessions"
+        >
+            <title>{{- tooltip.split()|join(' ') -}}</title>
+            {{ chart.period_bar(loop.index0,periods|length,value,chart_top,sessions,span) }}
+        </a>
+        {{ chart.date_label(loop.index0,periods|length,item.start,span,not weekly and bucket=="monthly") }}
+    {% endfor %}
+</svg>

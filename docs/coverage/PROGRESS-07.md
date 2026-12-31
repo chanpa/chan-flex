@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+### Progress charts and attempts (#442)
+
+`test_personal_records_agree_across_exercise_overview_and_finished_session`
+follows the 62 kg result, previous 60 kg and 2 kg improvement.
+
 ### Session history and reports (#440)
 
 `test_filter_session_history_and_return` checks a positive personal record
@@ -16,6 +21,10 @@ Browser checks in `test_progress_visuals.py` and `e2e/test_cardio_exercise_progr
 `test_progress_visuals` follows a strength record star to the 62 kg row in both themes and opens its original session. `test_ui_screenshots` checks the crowded four-star chart at both widths against the existing Linux images.
 
 ## Other evidence and remaining checks
+
+The HTTP cases `test_epley_tie_with_a_single_does_not_earn_a_record` and
+`test_personal_records_compare_lifetime_baselines_before_filters_and_recalculate_on_delete`
+cover ties and earlier results outside the applied filter.
 
 `test_fractional_load_in_exercise_chart_and_record` checks the same fractional values and gains in Exercise and Overview records and the Finished Session report, including 12.0625 kg and the 0.0625 kg gain.
 

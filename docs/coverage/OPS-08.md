@@ -2,6 +2,20 @@
 
 ## Current browser evidence
 
+### Progress charts and attempts (#442)
+
+`test_metric_propagation` checks all four tabs in Chromium at 390 and 1280 px in
+both themes. The [consumer inventory](../ui-guide.md#progress-charts-and-attempts)
+maps the isolated metric label edit and additional result changes to each initial
+response and two HTMX replacements. Restoration checks the same labels,
+selections, destinations and unrelated headings.
+
+The same edit in `test_conditional_metric_propagation` reaches Cardio, timed
+hold and bodyweight Exercise summaries, optional Overview Cardio totals and
+read-only Overview totals. The test compares the response and rendered labels
+on direct load and two HTMX swaps in each phase. A rehearsal that omitted the
+edit for read-only cards failed with zero of four expected markers.
+
 ### Progress filters and calendar (#441)
 
 `test_progress_propagation` checks all four production views at 390 and
@@ -518,6 +532,9 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+`test_find_progress_results` follows the index. The ownership fixtures reject a
+copied metric card, a local card override and a duplicate attempt renderer.
 
 `test_find_progress_replacements` follows the shared GET form, date pair
 and tabs through the index with no remaining #441 ranges.

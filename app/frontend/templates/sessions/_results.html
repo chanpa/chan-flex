@@ -124,10 +124,8 @@
                     data-comparison
                 >
                     {% for item in exercise_comparison %}
-                        <span
-                            class="tag {{ 'progress-up' if item.direction == 'up' else 'progress-down' if item.direction == 'down' else 'text-faint' }}"
-                            >{{ item.label }}</span
-                        >
+                        {% from "progress/_direction.html" import comparison_tag %}
+                        {{ comparison_tag(item) }}
                     {% endfor %}
                     <span class="tag text-faint">vs prior</span>
                 </div>

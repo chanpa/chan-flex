@@ -418,9 +418,6 @@
   .scroll-mt-20 {
     scroll-margin-top: calc(var(--spacing) * 20);
   }
-  .scroll-mt-24 {
-    scroll-margin-top: calc(var(--spacing) * 24);
-  }
   .list-decimal {
     list-style-type: decimal;
   }
@@ -1464,6 +1461,7 @@ main:focus {
   font-weight: 700;
 }
 .progress-table {
+  width: 100%;
   border-collapse: collapse;
   font-size: .9rem;
 }
@@ -3212,6 +3210,37 @@ body.training {
   display: block;
   padding-inline: calc(var(--spacing) * 5);
   padding-block: calc(var(--spacing) * 2);
+}
+.progress-link[data-resistance] {
+  display: block;
+  padding-block: calc(var(--spacing) * 3);
+}
+.panel[data-progress-panel] {
+  background: linear-gradient(140deg, var(--surface), transparent), var(--card);
+  padding: 25px;
+}
+.panel[data-attempt-panel] {
+  border-color: var(--accent-border);
+  overflow-wrap: anywhere;
+  scroll-margin-top: 6rem;
+}
+.panel[data-plan-history] {
+  overflow-x: auto;
+}
+@media (max-width: 1060px) {
+  .panel[data-progress-panel] {
+    padding: 18px;
+  }
+}
+@media (max-width: 780px) {
+  .panel[data-trend-panel] {
+    padding: 17px 17px 15px;
+  }
+}
+@media (max-width: 370px) {
+  .panel[data-trend-panel] {
+    padding: 13px;
+  }
 }
 .home-heading, .home-counts, .home-links > a, .training-totals {
   display: flex;
@@ -8111,16 +8140,12 @@ body > main:has(#program-draft) {
   gap: var(--progress-gap);
   align-items: start;
 }
-#progress-view .panel {
-  background: linear-gradient(140deg, var(--surface), transparent), var(--card);
-  padding: 25px;
-}
 #progress-view h2:where(:not([id$="-progress-title"]):not([data-sheet-title])), #progress-view h3 {
   font: 700 23px/1.2 Barlow, sans-serif;
   letter-spacing: -.03em;
   text-transform: none;
 }
-#progress-view .trend-panel {
+#progress-view [data-trend-panel] {
   scroll-margin-block: 96px;
 }
 .chart-heading, .measure-picker, .chart-action, .plot-hint, .progress-cardio h2, .all-records {
@@ -8188,20 +8213,20 @@ body > main:has(#program-draft) {
   height: 216px;
   min-height: 0;
 }
-#progress-view .trend-panel .chart-axis {
+#progress-view [data-trend-panel] .chart-axis {
   font-size: 13px;
 }
 #progress-view .chart-unit {
   font-weight: bold;
   fill: var(--secondary-ink);
 }
-.trend-panel svg line {
+[data-trend-panel] svg line {
   vector-effect: non-scaling-stroke;
 }
-.trend-panel svg line:not(:first-of-type) {
+[data-trend-panel] svg line:not(:first-of-type) {
   stroke-dasharray: 3 4;
 }
-.trend-panel .frequency-bar {
+[data-trend-panel] .frequency-bar {
   fill: light-dark(#569338, #a8cd4c);
   rx: 5px;
 }
@@ -8211,18 +8236,18 @@ body > main:has(#program-draft) {
 .frequency-chart a:is(:hover, :focus-visible) .frequency-bar {
   fill: var(--chart);
 }
-.trend-panel .period-target {
+[data-trend-panel] .period-target {
   rx: calc(6px * var(--sx, 1));
   ry: calc(6px * var(--sy, 1));
 }
-.trend-panel a:is(:hover, :focus-visible, [aria-current]) .period-target {
+[data-trend-panel] a:is(:hover, :focus-visible, [aria-current]) .period-target {
   fill: url(#selection-fade);
 }
-.trend-panel svg a:focus-visible {
+[data-trend-panel] svg a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-.trend-panel .selection-mark {
+[data-trend-panel] .selection-mark {
   visibility: hidden;
   pointer-events: none;
   fill: var(--accent);
@@ -8232,7 +8257,7 @@ body > main:has(#program-draft) {
   height: calc(3px * var(--sy, 1));
   rx: 4px;
 }
-.trend-panel a[aria-current] .selection-mark {
+[data-trend-panel] a[aria-current] .selection-mark {
   visibility: visible;
 }
 .plot-hint {
@@ -8276,7 +8301,7 @@ body > main:has(#program-draft) {
   top: 0;
   background: var(--card);
 }
-.trend-panel:has(#frequency-table:target) :is(#chart-view, a[href="#frequency-table"]), .trend-panel:not(:has(#frequency-table:target)) :is(#frequency-table, a[href="#chart-view"]) {
+[data-trend-panel]:has(#frequency-table:target) :is(#chart-view, a[href="#frequency-table"]), [data-trend-panel]:not(:has(#frequency-table:target)) :is(#frequency-table, a[href="#chart-view"]) {
   display: none;
 }
 .progress-overview tr[aria-current] {
@@ -8312,11 +8337,11 @@ body > main:has(#program-draft) {
   align-items: center;
   gap: 12px;
 }
-.progress-awards .chart-heading {
+#progress-awards .chart-heading {
   align-items: center;
   margin-bottom: 10px;
 }
-.progress-awards .chart-heading > svg {
+#progress-awards .chart-heading > svg {
   color: var(--gold);
 }
 .all-records {
@@ -8501,9 +8526,6 @@ body > main:has(#program-draft) {
   .progress-metric:has(.metric-delta) .metric-label {
     grid-column: 1/-1;
   }
-  #progress-view .panel {
-    padding: 18px;
-  }
   .progress-analysis {
     grid-template-columns: minmax(0,1.6fr) minmax(0,1fr);
     gap: 14px;
@@ -8587,9 +8609,6 @@ body > main:has(#program-draft) {
   .progress-analysis {
     display: contents;
   }
-  #progress-view .trend-panel {
-    padding: 17px 17px 15px;
-  }
   #progress-view h2:where(:not([id$="-progress-title"]):not([data-sheet-title])), #progress-view h3 {
     font-size: 21px;
   }
@@ -8635,7 +8654,7 @@ body > main:has(#program-draft) {
   #progress-view .metric-grid, #progress-view .progress-compare {
     order: 1;
   }
-  #progress-view .progress-awards {
+  #progress-view #progress-awards {
     order: 2;
     margin-top: 0;
   }
@@ -8756,9 +8775,6 @@ body > main:has(#program-draft) {
   }
 }
 @media (max-width: 370px) {
-  #progress-view .trend-panel {
-    padding: 13px;
-  }
   .progress-switch[data-switch=metric] button {
     padding-inline: 8px;
   }
@@ -8797,29 +8813,29 @@ body > main:has(#program-draft) {
     justify-self: start;
   }
 }
-.trend-panel :is(.exercise-chart circle, polygon.record-gold, .workout-chart circle) {
+[data-trend-panel] :is(.exercise-chart circle, polygon.record-gold, .workout-chart circle) {
   transform-box: fill-box;
   transform-origin: center;
   transform: scale(var(--sx, 1), var(--sy, 1));
 }
-.trend-panel .change-mark {
+[data-trend-panel] .change-mark {
   transform-box: fill-box;
   transform-origin: center;
   transform: scale(var(--sx, 1), var(--sy, 1)) rotate(45deg);
 }
-.trend-panel polyline {
+[data-trend-panel] polyline {
   vector-effect: non-scaling-stroke;
 }
-.trend-panel :is(.exercise-chart circle[r="5"], .workout-chart circle[r="7"]) {
+[data-trend-panel] :is(.exercise-chart circle[r="5"], .workout-chart circle[r="7"]) {
   fill: var(--card);
   stroke: var(--chart);
   stroke-width: 2px;
   r: 4px;
 }
-.trend-panel a:is(:hover, :focus-visible, [aria-current]) :is(circle[r="5"], circle[r="7"]) {
+[data-trend-panel] a:is(:hover, :focus-visible, [aria-current]) :is(circle[r="5"], circle[r="7"]) {
   fill: var(--chart);
 }
-.trend-panel a:is(:hover, :focus-visible, [aria-current]):not(:has(.record-gold)) circle[r="13"] {
+[data-trend-panel] a:is(:hover, :focus-visible, [aria-current]):not(:has(.record-gold)) circle[r="13"] {
   fill: var(--accent-glow);
   r: 11px;
 }
@@ -8917,14 +8933,14 @@ body > main:has(#program-draft) {
     display: none;
   }
 }
-.plan-history {
+[data-plan-history] {
   order: 3;
 }
-.plan-history .chart-heading {
+[data-plan-history] .chart-heading {
   margin-bottom: 12px;
   align-items: center;
 }
-.plan-history table, .trend-table table {
+[data-plan-history] table, .trend-table table {
   overflow-wrap: normal;
 }
 #progress-view :is(#plan-table, #exercise-results) {
@@ -9027,33 +9043,33 @@ body > main:has(#program-draft) {
   .progress-switch[data-switch=bucket] {
     width: fit-content;
   }
-  #progress-view .plan-history .progress-table {
+  #progress-view [data-plan-history] .progress-table {
     font-size: 13px;
   }
-  .plan-history .progress-table :is(td,th) {
+  [data-plan-history] .progress-table :is(td,th) {
     padding-inline: 5px;
   }
-  .plan-history tbody tr {
+  [data-plan-history] tbody tr {
     border-top: 1px solid var(--line);
   }
-  .plan-progress:has(#workout-progress-filters) .plan-history tbody tr {
+  .plan-progress:has(#workout-progress-filters) [data-plan-history] tbody tr {
     padding-block: 10px;
   }
-  .plan-history td[data-label] {
+  [data-plan-history] td[data-label] {
     overflow-wrap: anywhere;
   }
 }
-#progress-view .history-details:not(:target, :has(:target)), .history-preview:has(+ .history-details:target, + .history-details :target) {
+#progress-view [data-history-details]:not(:target, :has(:target)), [data-history-preview]:has(+ [data-history-details]:target, + [data-history-details] :target) {
   display: none;
 }
-.history-preview {
+[data-history-preview] {
   order: 3;
 }
-.history-preview .chart-heading {
+[data-history-preview] .chart-heading {
   margin-bottom: 16px;
   align-items: center;
 }
-.history-preview summary {
+[data-history-preview] summary {
   margin-top: 16px;
   font-weight: 700;
 }
@@ -9089,20 +9105,20 @@ body > main:has(#program-draft) {
   text-overflow: ellipsis;
   font-size: 14px;
 }
-.history-preview .other-measures summary {
+[data-history-preview] .other-measures summary {
   margin-top: 24px;
   gap: 12px;
   font-size: 16px;
 }
-.history-details :is(tr, div[role=region]) {
+[data-history-details] :is(tr, div[role=region]) {
   scroll-margin-block: 96px;
 }
-.history-details :is(tr:target, tr:has(:target)) {
+[data-history-details] :is(tr:target, tr:has(:target)) {
   background: var(--tint);
   box-shadow: inset 3px 0 var(--accent);
 }
 @media (max-width: 780px) {
-  .history-preview .chart-heading {
+  [data-history-preview] .chart-heading {
     margin-bottom: 22px;
   }
   .history-entry {
@@ -9125,17 +9141,13 @@ body > main:has(#program-draft) {
     overflow-wrap: anywhere;
   }
 }
-#progress-view:has(.attempt-details:not([hidden])) .history-details:has([data-attempt]:target) {
+#progress-view:has(#attempt-details:not([hidden])) [data-history-details]:has([data-attempt]:target) {
   display: none;
 }
-#progress-view:has(.attempt-details:not([hidden])) .history-preview {
+#progress-view:has(#attempt-details:not([hidden])) [data-history-preview] {
   display: block;
 }
-.attempt-details {
-  border-color: var(--accent-border);
-  overflow-wrap: anywhere;
-}
-.attempt-details .period-heading > div {
+#attempt-details .period-heading > div {
   min-width: 0;
 }
 .attempt-results > [data-detail] {
@@ -9174,10 +9186,10 @@ body > main:has(#program-draft) {
   min-height: 0;
   padding-block: 8px;
 }
-.attempt-details .period-stepper span {
+#attempt-details .period-stepper span {
   display: inline-block;
 }
-.history-details .attempt-lines > li {
+[data-history-details] .attempt-lines > li {
   padding-bottom: 6px;
 }
 .attempt-position {
@@ -9187,6 +9199,13 @@ body > main:has(#program-draft) {
 .attempt-note {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.attempt-lines {
+  :where(& > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 1) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 1) * calc(1 - var(--tw-space-y-reverse)));
+  }
 }
 .workout-overview {
   display: grid;

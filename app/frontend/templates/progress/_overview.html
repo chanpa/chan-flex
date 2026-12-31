@@ -1,7 +1,7 @@
 {% import "progress/_controls.html" as controls with context %}
 {% import "progress/_metrics.html" as metric_ui with context %}
 {% from "components/icon.html" import icon %}
-{% import "progress/_frequency_chart.html" as chart %}
+
 {% set frequency = {"daily":"day","weekly":"week","monthly":"month"}[bucket] %}
 <div id="progress-view" class="progress-overview" data-progress-grid>
     {% from "progress/_filters.html" import progress_filters with context %}
@@ -10,7 +10,12 @@
     {{ metric_ui.overview_cards(statistics[:4], "Overview statistics") }}
     {{ metric_ui.comparison() }}
     <div class="progress-analysis">
-        <section class="panel trend-panel" aria-labelledby="frequency-title">
+        <section
+            class="panel"
+            data-progress-panel
+            data-trend-panel
+            aria-labelledby="frequency-title"
+        >
             <div class="chart-heading">
                 <div>
                     {{ controls.title_picker(metric_label ~ " per " ~ frequency, metric_options, "frequency-title") }}
@@ -23,59 +28,18 @@
                 {% endif %}
             </div>
             {% if has_matches %}
-                {% set span = [buckets|length * 24, 640]|max %}
                 <div id="chart-view" tabindex="-1">
                     <div
                         class="overflow-x-auto"
                         role="group"
                         aria-label="{{ bucket|capitalize }} {{ 'training frequency' if metric=='sessions' else metric_label|lower }} chart"
                     >
-                        <svg
-                            id="frequency-chart"
-                            class="frequency-chart w-full"
-                            style="--plot-span: {{ "100%" if buckets|length <= 16 else (span + 52) ~ "px" }}"
-                            viewBox="0 0 {{ span+52 }} 240"
-                            role="group"
-                            aria-labelledby="frequency-chart-title frequency-chart-description"
-                            preserveAspectRatio="none"
-                        >
-                            <title id="frequency-chart-title">
-                                {{- bucket|capitalize ~ ' ' ~ ('training frequency' if metric=='sessions' else metric_label|lower) -}}
-                            </title>
-                            <desc id="frequency-chart-description">
-                                Select a bar to see its contributing sessions.
-                                {{ total_sessions }} qualifying
-                                {{ 'session' if total_sessions==1 else 'sessions' }}
-                                · {{ timezone_name }}
-                            </desc>
-                            <text class="chart-axis chart-unit" x="0" y="20">
-                                {{ metric_ui.units[metric] }}
-                            </text>
-                            {{ chart.guides(chart_ticks, span) }}
-                            {% for item in buckets %}
-                                {% set value=item["values"][metric] %}
-                                {% set tooltip = item.start.strftime('%B %Y' if bucket == 'monthly' else '%b %-d, %Y') ~ ': ' ~ metric_ui.value_text(metric,value)|trim %}
-                                <a
-                                    {% if focus_start==item.start and focus_end==item.end %}aria-current="true"{% endif %}
-                                    href="{{ progress_nav.period_url(item.start,item.end) }}"
-                                    tabindex="0"
-                                    aria-label="{{ item.start.strftime('%b %-d, %Y') }}: {{ metric_ui.value_text(metric,value)|trim }}. View sessions"
-                                >
-                                    <title>
-                                        {{- tooltip.split()|join(" ") -}}
-                                    </title>
-                                    {{ chart.bar(loop.index0, buckets|length, value, chart_top, item.count, span) }}
-                                </a>
-                                {{ chart.date_label(loop.index0, buckets|length, item.start, span, bucket=="monthly") }}
-                            {% endfor %}
-                        </svg>
+                        {% include "progress/_periods.html" %}
                     </div>
-                    <div class="plot-hint">
-                        {{ icon("target",14) }} Select a bar for details
-                    </div>
+                    {% include "progress/_plan_chart.html" %}
                 </div>
                 <div class="trend-table" id="frequency-table" tabindex="-1">
-                    <table class="progress-table w-full">
+                    <table class="progress-table">
                         <caption class="sr-only">
                             Training sessions by {{ frequency }}
                         </caption>

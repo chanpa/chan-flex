@@ -1211,6 +1211,7 @@ def test_workout_targets_inherit_only_their_retired_styles():
     "owner,filename,function",
     [
         ("filter-updates", "progress.js", "bindProgressFilters"),
+        ("attempt-selection", "progress.js", "bindAttempts"),
         ("visit-preview", "schedule.js", "previewVisit"),
         ("elapsed-clock", "session-dialogs.js", "elapsedClock"),
         ("workout-position", "workout-draft.js", "position"),
@@ -1357,3 +1358,41 @@ def test_progress_response_cannot_copy_filters():
     )
     result = check()
     assert result.returncode and "reuse Progress controls" in result.stderr
+
+
+def test_progress_summary_cannot_copy_a_metric_card():
+    partial = "progress/_plan_totals.html"
+    (PAGE.parent / "progress").mkdir()
+    register("plan-totals", partial + ":1", partial + ":1", "plan-totals")
+    add_source("templates/" + partial, '<section class="plan-totals"></section>')
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@plan-totals"')
+    generate()
+    assert check().returncode == 0
+    replace(
+        PAGE.parent / partial,
+        "</section>",
+        '<article class="progress-metric"><strong>2 sets</strong></article></section>',
+    )
+    result = check()
+    assert result.returncode and "metric-card" in result.stderr
+
+
+def test_metric_card_rejects_plan_specific_styles():
+    register("metric-card", "progress.css:1", "page.html:1", "progress-metric")
+    replace(PAGE, "<p>Old</p>", '<article class="progress-metric">2 sets</article>')
+    replace(REGISTRY, "#428 Heading", "@metric-card")
+    rule = ".progress-metric { padding:18px }"
+    add_source("progress.css", rule)
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@metric-card"')
+    generate()
+    assert check().returncode == 0
+    git("add", ".")
+    git("commit", "-qm", "register shared card")
+    mask = ".plan-totals .progress-metric { padding:10px }"
+    Path("app/frontend/progress.css").write_text(rule + mask)
+    result = check()
+    assert (
+        result.returncode
+        and "override" in result.stderr
+        and mask.split(" {")[0] in result.stderr
+    )

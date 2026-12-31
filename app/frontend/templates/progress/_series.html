@@ -1,0 +1,33 @@
+{% import "progress/_dates.html" as axis %}
+{% set exercise_series = tab=="exercises" %}
+{% set samples = points if exercise_series else attempts %}
+<svg
+    class="{{ 'exercise-chart w-full' if exercise_series else 'w-full workout-chart' }}"
+    style="min-width:{{ [1000000, (samples|length * 24)|int]|min }}px"
+    viewBox="0 0 720 240"
+    role="group"
+    aria-labelledby="{{ 'exercise-chart-title exercise-chart-desc' if exercise_series else 'workout-chart-title workout-chart-description' }}"
+    preserveAspectRatio="none"
+>
+    {% if exercise_series %}
+        {% set chart_title = metric_label ~ ' for ' ~ display_name %}
+        <title id="exercise-chart-title">{{- chart_title -}}</title>
+        <desc id="exercise-chart-desc">
+            Each point represents one Finished Session. The table below lists
+            its {{ 'efforts' if is_cardio else 'sets' }} and session link.
+        </desc>
+        {{ controls.series(metric_unit,chart_ticks,chart_segments) }}
+        {% include "progress/_exercise_points.html" %}
+    {% else %}
+        <title id="workout-chart-title">
+            {{- metric_label ~ ' for ' ~ workout.name -}}
+        </title>
+        <desc id="workout-chart-description">
+            Each point represents one qualifying Finished Session. Select a
+            point to open its details. Missing measurements appear as gaps.
+        </desc>
+        {{ controls.series("minutes" if metric=="cardio_duration" else metric_ui.metric_units[metric],chart_ticks,chart_segments) }}
+        {% include "progress/_workout_points.html" %}
+    {% endif %}
+    {{ axis.session_dates(samples,"date" if exercise_series else "local_date") }}
+</svg>

@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Progress charts and attempts (#442)
+
+`test_metric_propagation` compares the 682 kg Program week and its session URL
+with the table through two range changes.
+`test_cardio_workout_and_program_progress_filters_and_drills_into_session` follows
+the week reporting 1.25 km and one session.
+
 `test_frequency_chart_fits_sixteen_weeks` checks each bar’s pointer target and the linked session for the last partial week. `test_program_progress_shows_weekly_chart_table_and_session_drilldown` also verifies the date heading, session count and 480 kg total from the table.
 
 `test_cardio_workout_and_program_progress_filters_and_drills_into_session` drills into an empty week and returns to a week with training. The selected Run and metric constrain the sessions available from the Program. `test_progress_session_history_dialog` checks keyboard focus and the selected date range when opening Sessions after switching measures.

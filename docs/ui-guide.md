@@ -764,6 +764,60 @@ a local field mask and duplicate filter behavior. For a manual negative
 check, point only one fragment at an unchanged copy in the temporary
 loader. Its response must fail the Apply dates comparison.
 
+## Progress charts and attempts
+
+Start with [metric card](ui.md#metric-card). It can select a measure,
+jump to details or display a read-only total. The [period plot](ui.md#period-plot)
+groups results into bars, including empty intervals. The
+[attempt plot](ui.md#attempt-plot) draws a line through contiguous
+measurements and leaves gaps. Both use the same scale guides, selection
+target, tooltip and [legend](ui.md#plot-hint). Pass coordinates, ordered
+samples and tick labels from the selected series. The templates bound
+plot width and derive hit areas from the number of samples.
+
+| Production view | Card callers | Chart and table path |
+| --- | --- | --- |
+| Overview | Overview cards in the training and optional Cardio sections | Frequency and its table link to the same filtered period. |
+| Programs | Plan totals and More totals | Weekly bars and training weeks link to contributing sessions. |
+| Workouts | Plan totals and More totals | Attempt points and prescription diamonds link to Workout rows. |
+| Exercises | Exercise summary for strength, holds or Cardio | Dots and record stars link to recorded sets or efforts. |
+
+The [attempt renderer](ui.md#attempt-selection) copies saved result nodes
+from the table and links from the history dialog. Without JavaScript the
+same fragment reaches the actual row. The [record amount](ui.md#record-amount)
+shows the improvement on the individual effort and in highlights.
+The [comparison tag](ui.md#comparison-tag) compares performance with
+the preceding attempt on Workout details and Finished Sessions.
+An eligible hold review links to the existing confirmation journey.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_progress_propagation.py e2e/test_progress_visuals.py e2e/test_ui_regressions.py::test_ui_screenshots e2e/test_ui_regressions.py::test_ui_screenshots_training`.
+The propagation probe uses four production views with synthetic data,
+no gallery examples and a temporary Jinja loader. At 390 and 1280 px in
+both themes it compares each initial one-year response and the returned
+and inserted four-week and three-month fragments. For read-only Overview
+cards, keep an empty custom range and change the interval from Day to
+Week to Month so all three responses retain the empty state.
+
+- Underline and prefix the label once in `metric_card`. Every card,
+  including expanded totals, takes the change. The Progress heading
+  screenshot stays identical. The Exercise point and row show 62 kg.
+  On the other views, 682 kg in the latest week or attempt contributes
+  to 1,162 kg overall. Follow the table toggle both ways and compare the
+  row link with the session or period selected by the chart.
+- Repeat the label edit for timed holds (35 seconds), bodyweight
+  results (5.5 kg added) and Cardio (1.25 km). Check the same distance
+  in Overview alongside 10 min and 85 kcal. In the empty range, all
+  four Overview cards retain zero values and have no buttons.
+- In a separate pass, thicken the guides, mark tick labels, switch
+  Select to Choose in the legend and mark the chart links and record
+  improvements. History values change on the three subject views and
+  the attempt result changes for Exercise and Workout. Mark comparison
+  tags on the Workout and report while leaving their headings alone.
+- Restore the loader and repeat. The ownership fixtures reject a copied
+  card in plan totals, a local card padding rule and a second attempt
+  renderer. For a live negative check, use a pristine copy of the card
+  for just one caller. Its returned fragment must fail the marker check.
+
 ## Ask for one value
 
 Use [input-dialog](ui.md#input-dialog) for a single typed value with a

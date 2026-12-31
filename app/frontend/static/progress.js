@@ -81,6 +81,15 @@ function setupProgress(view, syncProgressHistory) {
       );
   bindProgressFilters(view);
   progressPlots(view);
+  if (view.querySelector("#attempt-details")) bindAttempts(view);
+  const keep = view.querySelector(".hold-review > button");
+  if (keep)
+    keep.onclick = () => {
+      keep.closest("section").hidden = true;
+      const status = view.querySelector("#load-status");
+      status.textContent = "Your current targets are unchanged.";
+      status.focus();
+    };
   const sessionHistory = view.querySelector("#session-history");
   if (sessionHistory) {
     const opener = view.querySelector('[aria-controls="session-history"]');
@@ -166,7 +175,7 @@ function bindProgressFilters(view) {
     // Keep the trend visible when a metric is changed from a card
     // below the chart on phones or above it on shorter desktops.
     form.elements.metric?.addEventListener("change", () => {
-      view.querySelector(".trend-panel")?.scrollIntoView({
+      view.querySelector("[data-trend-panel]")?.scrollIntoView({
         block: "nearest",
       });
     });
@@ -236,7 +245,7 @@ function bindProgressFilters(view) {
     for (const card of view.querySelectorAll("[data-jump]")) {
       card.onclick = () => {
         const target = document.getElementById(card.dataset.jump);
-        if (target.closest(".history-details")) location.hash = target.id;
+        if (target.closest("[data-history-details]")) location.hash = target.id;
         else {
           target.scrollIntoView({ block: "start" });
           target.focus({ preventScroll: true });
@@ -414,4 +423,96 @@ function progressPlots(view) {
     };
     plot.addEventListener("focusout", hide);
   }
+}
+
+function bindAttempts(view) {
+  const panel = view.querySelector("#attempt-details");
+  // The table is newest first. Include gaps when stepping, even if
+  // there's no marker for this measure on the chart.
+  const rows = Array.from(view.querySelectorAll("tr[data-attempt]")).reverse();
+  const links = Array.from(view.querySelectorAll("[data-trend-panel] svg a"));
+  const sessions = new Map(
+    Array.from(view.querySelectorAll("#session-history a"), (link) => [
+      link.pathname,
+      link,
+    ]),
+  );
+  const [close, previous, next] = panel.querySelectorAll("button");
+  const trend = view.querySelector("[data-trend-panel]");
+  const results = panel.querySelector(".attempt-results");
+  close.onclick = () => {
+    location.hash = trend.id;
+  };
+
+  function revealAttempt() {
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView();
+  }
+  // Clicking an already-selected point or history link doesn't fire
+  // hashchange. Bring its panel back into view without another entry.
+  view.addEventListener("click", (event) => {
+    if (
+      panel.hidden ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    if (event.target.closest("a")?.getAttribute("href") === location.hash) {
+      event.preventDefault();
+      revealAttempt();
+    }
+  });
+
+  function selectAttempt(event) {
+    // Closing the Sessions dialog returns focus to its opener.
+    if (event?.oldURL.endsWith("#session-history") && !panel.hidden) return;
+    const index = rows.findIndex((row) => row.id === location.hash.slice(1));
+    const selection = rows[index];
+    const session = sessions.get(selection?.querySelector("a").pathname);
+    const marker = links.find(
+      (link) => link.getAttribute("href") === location.hash,
+    );
+    for (const link of links) {
+      if (link === marker) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+      if (marker) link.tabIndex = link === marker ? 0 : -1;
+    }
+    panel.hidden = !session;
+    if (!session) {
+      results.replaceChildren();
+      return;
+    }
+
+    previous.disabled = !rows[index - 1];
+    next.disabled = !rows[index + 1];
+    previous.onclick = () => {
+      location.hash = rows[index - 1].id;
+    };
+    next.onclick = () => {
+      location.hash = rows[index + 1].id;
+    };
+    panel.querySelector("h2").textContent = selection.dataset.attempt;
+    panel.querySelector(".period-stepper span").textContent =
+      selection.dataset.result;
+
+    // Reuse the filtered table and session history so notes, records
+    // and totals are always the same in both views.
+    const details = Array.from(
+      selection.querySelectorAll("[data-detail]"),
+    ).reverse();
+    // Strength records are in the summary column before the sets.
+    results.replaceChildren(
+      ...details.map((detail) => detail.cloneNode(true)),
+      session.cloneNode(true),
+    );
+    marker?.scrollIntoView({ block: "nearest", inline: "center" });
+    revealAttempt();
+  }
+  addEventListener("hashchange", selectAttempt);
+  view.addEventListener("htmx:beforeCleanupElement", () =>
+    removeEventListener("hashchange", selectAttempt),
+  );
+  selectAttempt();
 }

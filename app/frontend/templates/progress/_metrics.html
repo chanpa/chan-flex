@@ -1,14 +1,14 @@
 {% from "components/icon.html" import icon %}
-{%
-    set icons = {
-    "sessions":"cal","duration":"clock","time":"clock","volume":"lift","records":"trophy","sets":"sets","reps":"repeat","weight":"lift","e1rm":"target","cardio_duration":"pulse","cardio_distance":"Discover","cardio_calories":"flame","distance":"Discover","calories":"flame","pace":"timer","longest":"timer","hold_time":"clock","hold_sets":"sets","heaviest":"lift","at_target":"target","heart_rate":"pulse"
-    }
-%}
-{% macro glyph(key, size=18) %}
+{% macro metric_glyph(key, size=18) %}
+    {%
+        set icons = {
+        "sessions":"cal","duration":"clock","time":"clock","volume":"lift","records":"trophy","sets":"sets","reps":"repeat","weight":"lift","e1rm":"target","cardio_duration":"pulse","cardio_distance":"Discover","cardio_calories":"flame","distance":"Discover","calories":"flame","pace":"timer","longest":"timer","hold_time":"clock","hold_sets":"sets","heaviest":"lift","at_target":"target","heart_rate":"pulse"
+        }
+    %}
     {{ icon("pulse" if key == "duration" and is_cardio else icons.get(key,"Progress"), size) }}
 {% endmacro %}
 
-{% macro count(value, unit) -%}
+{% macro metric_count(value, unit) -%}
     {% set displayed_unit = unit[:-1] if value|abs == 1 and unit in ['sessions','records','minutes','sets','reps','seconds','efforts'] else unit %}
     {{- value|format_metric("volume") if unit == "kg" else value|format_measure(4 if unit == "km" else 2) }}
     {{ displayed_unit -}}
@@ -26,15 +26,15 @@
         {% elif seconds % 60 %}
             {{ seconds|format_duration }}
         {% else %}
-            {{ count(seconds // 60, "minutes") }}
+            {{ metric_count(seconds // 60, "minutes") }}
         {% endif %}
     {% elif compact and key in ["sessions","records","sets","reps"] %}
         {{ value|format_measure }}
     {% else %}
-        {{ count(value, units[key]) }}
+        {{ metric_count(value, metric_units[key]) }}
     {% endif %}
 {%- endmacro %}
-{% set units = {"sessions":"sessions","records":"records","duration":"minutes","volume":"kg","cardio_duration":"seconds","cardio_distance":"km","cardio_calories":"kcal","hold_time":"seconds","sets":"sets","reps":"reps"} %}
+{% set metric_units = {"sessions":"sessions","records":"records","duration":"minutes","volume":"kg","cardio_duration":"seconds","cardio_distance":"km","cardio_calories":"kcal","hold_time":"seconds","sets":"sets","reps":"reps"} %}
 
 {% macro sparkline(points) %}
     {% if points %}
@@ -63,12 +63,12 @@
     {% endif %}
 {% endmacro %}
 
-{% macro card(key, label, value, stat=none, target=none, enabled=true, change=none) %}
+{% macro metric_card(key, label, value, stat=none, target=none, enabled=true, change=none) %}
     <article
         class="progress-metric"
         aria-label="{{ stat.label if stat else label }}"
     >
-        <div class="metric-label">{{ glyph(key) }}{{ label }}</div>
+        <div class="metric-label">{{ metric_glyph(key) }}{{ label }}</div>
         {% if enabled %}
             <button
                 type="button"
@@ -92,7 +92,7 @@
         {% if change is not none or (stat and stat.change is not none) %}
             {% set delta = change if change is not none else stat.change %}
             <span
-                class="metric-delta {{ 'positive' if delta>0 }}"
+                class="{{ 'metric-delta positive' if delta>0 else 'metric-delta' }}"
                 {% if stat %}title="{{ 'Previous period · ' ~ value_text(key, stat.previous)|trim }}"{% endif %}
             >
                 {% if delta==0 %}No change{% else %}{{ "+" if delta>0 else "−" }}{% if change is not none %}{{ delta|abs|format_measure(1) }}%{% else %}{{ value_text(key, delta|abs, true)|trim }}{% endif %}{% endif %}
@@ -112,7 +112,7 @@
 {% macro overview_cards(items, title) %}
     <section class="metric-grid" aria-label="{{ title }}">
         {% for item in items %}
-            {{ card(item.key, labels[item.key], value_text(item.key, item.value, true), stat=item, enabled=item.key in metric_options and has_matches) }}
+            {{ metric_card(item.key, labels[item.key], value_text(item.key, item.value, true), stat=item, enabled=item.key in metric_options and has_matches) }}
         {% endfor %}
     </section>
 {% endmacro %}

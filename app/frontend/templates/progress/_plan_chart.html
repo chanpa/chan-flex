@@ -1,11 +1,14 @@
 <div class="plot-hint">
-    {% if tab=="workouts" and attempts|selectattr("prescription_change")|list %}
+    {% if tab=="exercises" and scope_records %}
+        <span>{{ icon("star",14) }} Personal record</span>
+    {% elif tab=="workouts" and attempts|selectattr("prescription_change")|list %}
         <span class="prescription-change">Prescription changed</span>
     {% endif %}
     {{ icon("target",14) }}
-    Select a {{ "point" if tab=="workouts" else "bar" }} for details
+    Select a {{ "point" if tab in ["workouts","exercises"] else "bar" }} for
+    details
 </div>
-{% if metric=="volume" %}
+{% if tab in ["workouts","programs"] and metric=="volume" %}
     <small class="measure-help"
         >Load × completed reps. Holds and cardio are excluded.</small
     >

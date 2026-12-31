@@ -1,5 +1,14 @@
-{% from "components/icon.html" import icon %}
+{% macro record_amount(record) %}
+    <span class="award-value">
+        <b>{{ record.value|format_metric(record.metric) }} {{ record.unit }}</b>
+        <small
+            >+{{ record.improvement|format_metric(record.metric) }}
+            {{ record.unit }}</small
+        >
+    </span>
+{% endmacro %}
 {% macro awards(records) %}
+    {% from "components/icon.html" import icon %}
     {% if records %}
         <ul
             class="progress-awards"
@@ -19,13 +28,7 @@
                             {% if record.context %}· {{ record.context }}{% endif %}
                         </small>
                     </span>
-                    <span class="award-value">
-                        <b>{{ value }}</b>
-                        <small
-                            >+{{ record.improvement|format_metric(record.metric) }}
-                            {{ record.unit }}</small
-                        >
-                    </span>
+                    {{ record_amount(record) }}
                 </li>
             {% endfor %}
         </ul>
@@ -42,7 +45,7 @@
 {% endmacro %}
 
 {% macro cardio(point) %}
-    <ol class="attempt-lines space-y-1" data-detail>
+    <ol class="attempt-lines" data-detail>
         {% for effort in point.efforts %}
             <li>
                 <strong>Effort {{ loop.index }}</strong>
@@ -62,7 +65,7 @@
 
 {% macro strength(sets) %}
     {% set repeated = sets[0].position != sets[-1].position %}
-    <ul class="attempt-lines space-y-1" data-detail>
+    <ul class="attempt-lines" data-detail>
         {% for set in sets %}
             {% if repeated and loop.changed(set.position) %}
                 <li class="attempt-position">Position {{ set.position }}</li>
@@ -81,9 +84,9 @@
                             Weight not recorded ·
                         {% endif %}
                         {% if set.duration_seconds %}
-                            {{ metric_ui.count(set.duration_seconds, "seconds") }}
+                            {{ metric_ui.metric_count(set.duration_seconds, "seconds") }}
                         {% else %}
-                            {{ metric_ui.count(set.reps, "reps") if set.reps is not none else "Reps not recorded" }}
+                            {{ metric_ui.metric_count(set.reps, "reps") if set.reps is not none else "Reps not recorded" }}
                         {% endif %}
                     </b>
                     {{ annotations(set, loop.last or set.workout_exercise_id != loop.nextitem.workout_exercise_id) }}

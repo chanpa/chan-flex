@@ -13,13 +13,19 @@
             {{ icon("next") }}
         </button>
     {% endmacro %}
-    <div id="focused-sessions" tabindex="-1" class="panel" aria-live="polite">
+    <div
+        id="focused-sessions"
+        tabindex="-1"
+        class="panel"
+        data-progress-panel
+        aria-live="polite"
+    >
         {% set first = selection.first if selection and selection.period else focus_start %}
         {% set last = selection.last if selection and selection.period else focus_end %}
         <div data-period-heading>
             <div>
                 <span
-                    >{{ metric_ui.count(focus_sessions|length, "sessions") }}</span
+                    >{{ metric_ui.metric_count(focus_sessions|length, "sessions") }}</span
                 >
                 <h2
                     {% if first == last %}aria-label="{{ first.strftime('Sessions on %b %-d, %Y') }}"{% endif %}
@@ -47,7 +53,7 @@
                 {{ step("Previous",selection.previous) }}
                 <b>
                     {% if not selection.period %}
-                        {{ metric_ui.count(focus_sessions|length, "sessions") }}
+                        {{ metric_ui.metric_count(focus_sessions|length, "sessions") }}
                     {% else %}
                         {{ metric_label }}
                         ·

@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Progress charts and attempts (#442)
+
+`test_repeated_hold_attempt_keeps_positions_sides_and_notes` checks the recorded
+positions, separate sides and saved notes in the selected attempt.
+`test_retry_exercise_metric_with_attempt_selected` keeps 62 kg visible after a
+failed switch and reaches 682 kg on retry.
+
 ### Progress filters and calendar (#441)
 
 `test_exercise_progress_search_filters_metrics_and_drills_into_history`

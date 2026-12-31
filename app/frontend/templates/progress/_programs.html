@@ -1,7 +1,7 @@
 {% from "components/icon.html" import icon %}
 {% import "progress/_metrics.html" as metric_ui with context %}
 {% import "progress/_controls.html" as controls with context %}
-{% import "progress/_frequency_chart.html" as chart %}
+
 {% macro point_text(point, metric, unit) -%}
     {% if point.cardio_display %}
         {{ point.cardio_display }}
@@ -46,11 +46,12 @@
             {% elif not has_matches %}
                 {{ controls.empty_results("No qualifying Finished Sessions for this Program in the selected dates.") }}
             {% else %}
-                {% set span = [points|length * 24, 640]|max %}
                 {% include "progress/_plan_totals.html" %}
                 <div class="progress-analysis">
                     <div
-                        class="panel trend-panel"
+                        class="panel"
+                        data-progress-panel
+                        data-trend-panel
                         id="chart-view"
                         tabindex="-1"
                     >
@@ -61,67 +62,24 @@
                             role="group"
                             aria-label="Weekly Program progression chart"
                         >
-                            <svg
-                                class="frequency-chart w-full"
-                                style="--plot-span: {{ "100%" if points|length <= 16 else (span + 52) ~ "px" }}"
-                                viewBox="0 0 {{ span + 52 }} 240"
-                                role="group"
-                                aria-labelledby="program-chart-title program-chart-description"
-                                preserveAspectRatio="none"
-                            >
-                                <title id="program-chart-title">
-                                    {{- 'Weekly ' ~ metric_label|lower ~ ' for ' ~ program.name -}}
-                                </title>
-                                <desc id="program-chart-description">
-                                    Each bar shows {{ metric_label|lower }} for
-                                    a Monday through Sunday local week. Weeks
-                                    without a value appear as gaps. Select a
-                                    week to inspect its Finished Sessions.
-                                </desc>
-                                <text
-                                    class="chart-axis chart-unit"
-                                    x="0"
-                                    y="20"
-                                >
-                                    {{ unit }}
-                                </text>
-                                {{ chart.guides(chart_ticks, span) }}
-                                {% for point in points %}
-                                    <a
-                                        href="{{ progress_nav.period_url(point.start, point.end) }}"
-                                        {% if point.start == focus_start and point.end == focus_end %}aria-current="true"{% endif %}
-                                        tabindex="0"
-                                        aria-label="Week of {{ point.start.strftime('%b %-d, %Y') }}: {{ point_text(point, metric, unit)|trim }}, {{ point.session_count }} {{ 'session' if point.session_count == 1 else 'sessions' }}. View sessions"
-                                    >
-                                        {% set tooltip %}
-                                            Week of
-                                            {{ point.start.strftime('%b %-d, %Y') }}:
-                                            {{ point_text(point, metric, unit)|trim }}
-                                        {% endset %}
-                                        <title>
-                                            {{- tooltip.split()|join(" ") -}}
-                                        </title>
-                                        {{ chart.bar(loop.index0, points|length, point.value, chart_top, point.session_count, span) }}
-                                    </a>
-                                    {{ chart.date_label(loop.index0, points|length, point.start, span) }}
-                                {% endfor %}
-                            </svg>
+                            {% include "progress/_periods.html" %}
                         </div>
                         {% include "progress/_plan_chart.html" %}
                     </div>
                     {% include "progress/_highlights.html" %}
                 </div>
                 {% include "progress/_history.html" %}
-                <div class="panel plan-history history-details overflow-x-auto">
+                <div
+                    class="panel"
+                    data-progress-panel
+                    data-plan-history
+                    data-history-details
+                >
                     <div class="chart-heading">
                         <h2>Training weeks</h2>
                         {{ controls.table_link("chart-view","Show chart","Progress") }}
                     </div>
-                    <table
-                        id="plan-table"
-                        tabindex="-1"
-                        class="progress-table w-full"
-                    >
+                    <table id="plan-table" tabindex="-1" class="progress-table">
                         <caption class="sr-only">
                             Weekly {{ metric_label|lower }} for
                             {{ program.name }}

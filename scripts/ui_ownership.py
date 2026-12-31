@@ -129,6 +129,11 @@ def template(path, key, entry, text, source, components):
         and re.search(r"<(?:dialog|form|input|label|select|button)\b", text, re.I)
     ):
         return "reuse Progress controls inside the response layout"
+    if key != "metric-card" and re.search(
+        r"""\bclass\s*=\s*["'][^"']*\b(?:progress-metric|metric-label|metric-delta)\b""",
+        text,
+    ):
+        return "reuse metric-card for Progress summaries"
     # Only allow the existing fragment selection after progress_header().
     if path.startswith("templates/progress/") and path != source:
         routes = {
@@ -534,6 +539,25 @@ EDITOR_STYLES = {
 
 
 PROGRAM_STYLES = {
+    "#442 Progress direction": "comparison-tag",
+    "#442 Progress table, links and chart axis": "progress-table plot-guides",
+    "#442 Progress statistics": "hold-metrics",
+    "#442 Exercise chart and frequency bar focus": "attempt-plot period-bar",
+    "#442 Session history rows": "history-dialog",
+    "#442 Metric cards and sparklines": "metric-grid metric-card metric-sparkline metric-comparison",
+    "#442 Chart headers and actions": "metric-sparkline analysis-layout trend-heading measure-menu chart-action",
+    "#442 Plot labels, targets, hints and table": "plot-guides period-bar plot-target plot-hint progress-enhancement frequency-table",
+    "#442 Awards and records": "record-highlights record-award record-dialog record-amount",
+    "#442 Cardio overview, responsive metrics and awards": "metric-card analysis-layout record-award",
+    "#442 Responsive chart layout, table and metrics": "analysis-layout trend-heading exercise-table plot-hint metric-grid record-highlights",
+    "#442 Responsive comparison and awards": "metric-comparison record-award record-dialog",
+    "#442 Compact records and metric labels": "record-dialog metric-grid metric-card",
+    "#442 Narrow trend and metric switch": "analysis-layout",
+    "#442 Compact metrics, award links and selected points": "record-award metric-card attempt-plot workout-points",
+    "#442 Plan totals, Hold review and tables": "analysis-layout hold-metrics hold-review exercise-table attempt-table plan-history plot-hint plan-totals",
+    "#442 Measures and Hold records": "more-totals hold-metrics",
+    "#442 Mobile charts, plan history and history disclosures": "frequency-trend plan-history result-history history-entry",
+    "#442 Attempt details": "attempt-details prescription-change effort-layout attempt-steps strength-lines effort-notes",
     "#438 Current Program grid": "followed-programs",
     "#438 Dashboard Program header and Run status layout": "program-header",
     "#438 Dashboard header corners": "program-header",
@@ -602,12 +626,36 @@ def component_selectors(regions, path, first, lines, key):
     )
     # Only the original slice at this position may transfer. In particular,
     # splitting a mixed range cannot grant all its selectors to each owner.
+    if path == "progress.css":
+        # The panel variants moved to surfaces. Project this position back
+        # through just those retired lines, once, on the migration base.
+        for retired in (220, 221, 222, 223, 398, 435, 488, 614):
+            if first >= retired:
+                first += 1
     for old_path, start, owner, block in regions:
         if path != old_path or not start <= first < start + len(block):
             continue
         if key in PROGRAM_STYLES.get(owner, transfers.get(owner, "")).split():
             offset = first - start
             original = block[offset : offset + len(lines)]
+            if owner.startswith("#442 ") and path == "progress.css":
+                # Preserve only the old rules with the new panel hooks.
+                original = [
+                    line.replace(".trend-panel", "[data-trend-panel]")
+                    .replace(".history-details", "[data-history-details]")
+                    .replace(".history-preview", "[data-history-preview]")
+                    .replace(".plan-history", "[data-plan-history]")
+                    .replace(".attempt-details", "#attempt-details")
+                    .replace(
+                        ".progress-awards .chart-heading",
+                        "#progress-awards .chart-heading",
+                    )
+                    .replace(
+                        "#progress-view .progress-awards",
+                        "#progress-view #progress-awards",
+                    )
+                    for line in original
+                ]
             if owner.startswith("#438 "):
                 # The shared title and Run action replace these indirect
                 # overrides. Keep the surrounding layout at its exact lines.
@@ -748,6 +796,7 @@ def validate_regions(registry, files, regions, original_regions):
                 existing.extend(migrated_selectors(original_regions, first, len(lines)))
             if path in (
                 "base.css",
+                "progress.css",
                 "dashboard.css",
                 "resume.css",
                 "catalog.css",

@@ -16,11 +16,19 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [activity-preview](#activity-preview) · Check the current streak and open Progress
 - [activity-scale](#activity-scale) · Read the activity intensity scale
 - [add-exercises](#add-exercises) · Enable Add exercises when the draft is ready
+- [analysis-layout](#analysis-layout) · Arrange the plot and record panel
 - [anatomy](#anatomy) · Show worked muscles with a legend or compact illustration
 - [archive-expansion](#archive-expansion) · Expand archived Workouts in place
 - [archived-copies](#archived-copies) · Choose an archived Program copy to restore
 - [assign-workout](#assign-workout) · Add an editable copy to a Program
 - [assignment-sources](#assignment-sources) · Add an editable copy to an existing Program
+- [attempt-dates](#attempt-dates) · Label attempt dates without collisions
+- [attempt-details](#attempt-details) · Inspect the selected Finished Session below a chart
+- [attempt-plot](#attempt-plot) · Draw a responsive line chart of Finished Sessions
+- [attempt-selection](#attempt-selection) · Reveal and focus a chart selection on navigation
+- [attempt-steps](#attempt-steps) · Step between individual attempts
+- [attempt-table](#attempt-table) · Read elapsed time and results for each Workout
+- [attempt-target](#attempt-target) · Size the hit area for a single attempt
 - [availability](#availability) · Explain why training cannot be paused or archived
 - [availability-guard](#availability-guard) · Check active training before changing availability
 - [award-label](#award-label) · Label recent records with dates
@@ -31,6 +39,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [breadcrumbs](#breadcrumbs) · Show a slash-separated path back to a parent
 - [calendar-grid](#calendar-grid) · Locate dates by weekday and month
 - [cardio-fields-form](#cardio-fields-form) · Set applicable cardio measurements
+- [cardio-lines](#cardio-lines) · Inspect the recorded Cardio occurrences
 - [cardio-measures](#cardio-measures) · Read measurements with their saved units
 - [cardio-outcome](#cardio-outcome) · Compare a Cardio occurrence with its target
 - [cardio-prescription](#cardio-prescription) · Read captured Cardio targets
@@ -40,6 +49,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [catalog-filters](#catalog-filters) · Search the catalog and preview combined filters in a dialog
 - [catalog-grid](#catalog-grid) · Browse public results in a responsive grid or list
 - [catalog-scopes](#catalog-scopes) · Choose a source or Exercise type directly
+- [chart-action](#chart-action) · Switch between a trend and its accessible table
 - [checkbox](#checkbox) · Toggle a checkbox independently
 - [choice-group](#choice-group) · Choose one radio option by keyboard
 - [choice-label](#choice-label) · Identify a movement beside its thumbnail
@@ -53,6 +63,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [collection-search](#collection-search) · Search a selected collection
 - [collection-tabs](#collection-tabs) · Switch destinations or views and show the current one
 - [collection-tile](#collection-tile) · Read a result title, source and facts in one shared card
+- [comparison-tag](#comparison-tag) · Compare a result with a previous attempt
 - [completed-run](#completed-run) · Choose what to do after completing a Run
 - [completed-today](#completed-today) · Open today’s scheduled finish
 - [confirm-exercise](#confirm-exercise) · Confirm a reviewed Exercise under its original identity
@@ -91,9 +102,13 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [duration-label](#duration-label) · Display a compact planned duration
 - [edit-exercise-details](#edit-exercise-details) · Correct personal guidance and demo URL
 - [edit-exercise-equipment](#edit-exercise-equipment) · Correct category and equipment requirements together
+- [effort-layout](#effort-layout) · Group saved measurements and notes within a selection
+- [effort-notes](#effort-notes) · Read private notes and discomfort ratings
+- [effort-records](#effort-records) · Match record badges to individual efforts
 - [elapsed-clock](#elapsed-clock) · Refresh elapsed training time
 - [elapsed-time](#elapsed-time) · Show when training began
 - [embedded-creation](#embedded-creation) · Submit a private Exercise without losing the parent draft
+- [empty-measure](#empty-measure) · Explain an unavailable Exercise measurement
 - [entry-field](#entry-field) · Enter a labeled text, number or multiline value
 - [equipment-alternatives](#equipment-alternatives) · Inspect missing equipment and preselected alternatives
 - [equipment-disclosure](#equipment-disclosure) · Review required equipment without opening the whole list
@@ -121,19 +136,25 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [exercise-identity](#exercise-identity) · Preview the Exercise name, type, equipment and live anatomy
 - [exercise-label](#exercise-label) · Distinguish same-named Exercises by author
 - [exercise-link](#exercise-link) · Open the prescribed Exercise by identity
+- [exercise-marker](#exercise-marker) · Mark an Exercise record on a line chart
 - [exercise-match](#exercise-match) · Render a selectable match with attribution and equipment
 - [exercise-measurements](#exercise-measurements) · Select additional supported Cardio measurements
 - [exercise-name](#exercise-name) · Name a Personal Exercise
 - [exercise-pages](#exercise-pages) · Page through Exercise results using native links
 - [exercise-picker](#exercise-picker) · Find Exercises by scope and supported measurements or start private creation
+- [exercise-points](#exercise-points) · Link a measured Exercise point to its recorded details
 - [exercise-publication](#exercise-publication) · Manage a personal Exercise publication
 - [exercise-release](#exercise-release) · Inspect the exact Exercise revision before publishing
 - [exercise-releases](#exercise-releases) · Review all Exercise publications with a plan
 - [exercise-replacements](#exercise-replacements) · Replace a private or retired Exercise before sharing
 - [exercise-role-guide](#exercise-role-guide) · Explain primary, secondary and tertiary muscle roles
 - [exercise-search](#exercise-search) · Search for one Exercise by name or author
+- [exercise-summary](#exercise-summary) · Summarize the selected Exercise
+- [exercise-table](#exercise-table) · Read Exercise history in an accessible table
 - [exercise-thumbnail](#exercise-thumbnail) · Illustrate an Exercise in results and choices
 - [exercise-trail](#exercise-trail) · Return from an Exercise or its publication preview
+- [exercise-trend](#exercise-trend) · Compare Exercise results and inspect individual attempts
+- [exercise-value](#exercise-value) · Read the chosen Exercise result
 - [exercises-response](#exercises-response) · Compose the Exercises results fragment
 - [feedback](#feedback) · Announce validation errors, retry, saving or success feedback
 - [field-label](#field-label) · Stack a compact label and control
@@ -146,9 +167,13 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [follow-actions](#follow-actions) · Open or follow a Program from its preview
 - [follow-personal](#follow-personal) · Resume following a personal Program
 - [followed-programs](#followed-programs) · Prioritize Followed Programs for training
+- [frequency-table](#frequency-table) · Read training frequency without a chart
+- [frequency-trend](#frequency-trend) · Compare training frequency across periods
 - [goal-ring](#goal-ring) · Compare Qualifying Sessions with the weekly target
 - [history-behavior](#history-behavior) · Restore history search, paging and focus
+- [history-dialog](#history-dialog) · Choose a Finished Session in a filtered sheet
 - [history-empty](#history-empty) · Recover from empty history
+- [history-entry](#history-entry) · Open a recent attempt or week
 - [history-filters](#history-filters) · Search local history and filter attempts
 - [history-link](#history-link) · Open a Workout Session from history or a completed day
 - [history-month](#history-month) · Group attempts under their local month
@@ -156,7 +181,9 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [history-results](#history-results) · Reveal more matching attempts
 - [history-star](#history-star) · Highlight record counts and changes to a prescription
 - [history-status](#history-status) · Select one session filter
+- [hold-metrics](#hold-metrics) · Show best holds and the winning side
 - [hold-preferences](#hold-preferences) · Save hold countdown and cues
+- [hold-review](#hold-review) · Review resistance after qualifying holds
 - [icon](#icon) · Add a decorative action or navigation icon
 - [inline-selection](#inline-selection) · Search, choose and restore one Exercise
 - [input-dialog](#input-dialog) · Ask for one value in a one-line input dialog
@@ -175,6 +202,16 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [manage-exercise](#manage-exercise) · Group private Exercise settings and publication
 - [measure-menu](#measure-menu) · Pick a measure from the chart title
 - [menu-panel](#menu-panel) · Offer a compact disclosure panel without script
+- [metric-card](#metric-card) · Read a summary and select a measure
+- [metric-comparison](#metric-comparison) · Compare the applied range with the previous period
+- [metric-count](#metric-count) · Format a measured count with its unit
+- [metric-dates](#metric-dates) · Label a range of local dates
+- [metric-glyph](#metric-glyph) · Identify a metric with its symbol
+- [metric-grid](#metric-grid) · Arrange summary cards responsively
+- [metric-labels](#metric-labels) · Look up units and Overview captions
+- [metric-sparkline](#metric-sparkline) · Preview a trend inside a statistic
+- [metric-value](#metric-value) · Read a measurement in compact or detailed form
+- [more-totals](#more-totals) · Show additional recorded totals
 - [motion](#motion) · Respect reduced motion during presses, hover and scrolling
 - [move-focus](#move-focus) · Return focus after a position moves
 - [move-position](#move-position) · Move a complete position by keyboard
@@ -189,8 +226,12 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [option-guidance](#option-guidance) · Inspect equipment, muscles and reviewed guidance
 - [option-history](#option-history) · Compare previous efforts on a prescribed Exercise
 - [other-training](#other-training) · Reveal additional Regular Workouts
+- [overview-cards](#overview-cards) · Group totals with preceding-period comparisons
 - [overview-response](#overview-response) · Compose the Overview results fragment
 - [page-frame](#page-frame) · Align the site header, main content and collection headings with responsive spacing
+- [period-bar](#period-bar) · Plot a grouped value and its touch target
+- [period-date](#period-date) · Label a grouped time axis
+- [period-plot](#period-plot) · Inspect a period on the grouped bar chart
 - [period-stepper](#period-stepper) · Step between adjacent dates or weeks
 - [personal-grid](#personal-grid) · Open personal items in a responsive result grid or list
 - [personal-program-card](#personal-program-card) · Identify personal Program status and guidance
@@ -210,13 +251,19 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [plan-breadcrumb](#plan-breadcrumb) · Trace the Workout editor back through its Program
 - [plan-close](#plan-close) · Dismiss assignment without saving
 - [plan-flag](#plan-flag) · Identify a next placement or Exercise position
+- [plan-history](#plan-history) · Arrange searchable plan results with a chart return link
 - [plan-link](#plan-link) · Link to a related planning action
+- [plan-totals](#plan-totals) · Compare aggregate Workout and Program measures
+- [plot-guides](#plot-guides) · Read equal intervals and scale labels
+- [plot-hint](#plot-hint) · Explain chart legends and selection
+- [plot-target](#plot-target) · Select a chart column even at zero
 - [preference-fields](#preference-fields) · Choose session goal, weight increment and hold timer cues
 - [preference-link](#preference-link) · Open a Program setting with its current value
 - [preference-list](#preference-list) · Group personal Program settings
 - [preference-save](#preference-save) · Save a Program preference once
 - [preference-sheet](#preference-sheet) · Dismiss a Program preference or submit its form
 - [preference-toast](#preference-toast) · Announce a successful preferences save
+- [prescription-change](#prescription-change) · Explain changes from the preceding prescription
 - [prescription-editor](#prescription-editor) · Add or change a prescribed Exercise
 - [preview-banner](#preview-banner) · Display the cover on a shared Program or Workout
 - [preview-bookmark](#preview-bookmark) · Save a listing or remove it from its preview
@@ -260,12 +307,13 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [program-summary](#program-summary) · Read a shared Program title, workload, goals and rest days
 - [program-template](#program-template) · Preview a Program template before applying it
 - [program-totals](#program-totals) · Count personal Workouts and Exercise positions
+- [program-trend](#program-trend) · Inspect Program training by local week
 - [program-week](#program-week) · Check Program assignments and completions by day
 - [programs-response](#programs-response) · Compose the Programs results fragment
 - [progress-behavior](#progress-behavior) · Initialize a replacement view and return focus
 - [progress-cardio](#progress-cardio) · Summarize Cardio separately on Overview
 - [progress-empty](#progress-empty) · Recover from missing training results
-- [progress-enhancement](#progress-enhancement) · Attach result inspection to a filtered view
+- [progress-enhancement](#progress-enhancement) · Show chart and calendar tooltips in the current result view
 - [progress-exercise](#progress-exercise) · Search completed Exercises or narrow an Exercise history
 - [progress-filters](#progress-filters) · Filter the full or partial progress response
 - [progress-header](#progress-header) · Navigate training history and set a period
@@ -279,6 +327,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [progress-plots](#progress-plots) · Navigate chart and calendar dates with arrow keys
 - [progress-program](#progress-program) · Limit weekly totals to a Program Run
 - [progress-switch](#progress-switch) · Select a training interval or chart measure
+- [progress-table](#progress-table) · Read aligned Progress columns
 - [progress-workout](#progress-workout) · Select a Workout in the native form
 - [progression-notes](#progression-notes) · Edit private progression guidance
 - [public-author](#public-author) · Choose the public author name
@@ -297,6 +346,10 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [published-tile](#published-tile) · Open a publication or manage it after withdrawal
 - [range-field](#range-field) · Choose a date range without scripting
 - [recent-sessions](#recent-sessions) · Reopen recent Finished Sessions
+- [record-amount](#record-amount) · Show a record value and improvement
+- [record-award](#record-award) · Open the session that earned a personal record
+- [record-dialog](#record-dialog) · Inspect all personal records in the range
+- [record-highlights](#record-highlights) · Find recent personal records and their reports
 - [record-summary](#record-summary) · Read a personal record against its previous best
 - [recovery-actions](#recovery-actions) · Return from an error or recover a rejected submission
 - [recovery-fields](#recovery-fields) · Set Program recovery and progression
@@ -337,6 +390,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [restart-reminders](#restart-reminders) · Restore selected Supplementary schedules
 - [restart-review](#restart-review) · Review a published revision before restarting
 - [result-count](#result-count) · Announce result count and choose layout
+- [result-history](#result-history) · Browse recent attempts or training weeks
 - [resume-action](#resume-action) · Resume an Active Session by attempt ID
 - [resume-links](#resume-links) · Return to active attempts above page content
 - [reviewed-details](#reviewed-details) · Read guidance from a reviewed Exercise revision
@@ -372,8 +426,11 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [select-field](#select-field) · Choose a single value with a label and description
 - [select-form](#select-form) · Save one required select choice
 - [selected-movement](#selected-movement) · Review or clear a selected Exercise
+- [selection-gradient](#selection-gradient) · Highlight the active chart column
+- [series-gradient](#series-gradient) · Shade the area below a line series
 - [session-exercise-link](#session-exercise-link) · Open the movement recorded in a Session
 - [session-sheet](#session-sheet) · Wait for target review or start recovery
+- [set-summary](#set-summary) · Summarize recorded sets in history
 - [settings-list](#settings-list) · Expand a list of settings
 - [settings-panels](#settings-panels) · Review time zone and save account settings independently
 - [setup-contents](#setup-contents) · Inspect selected setup contents
@@ -390,6 +447,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [source-version](#source-version) · Read a complete side of the source comparison
 - [streak-summaries](#streak-summaries) · Read weekly consistency below the calendar
 - [strength-fields](#strength-fields) · Set strength targets for one Exercise
+- [strength-lines](#strength-lines) · Inspect individual sets by position and side
 - [subject-description](#subject-description) · Disambiguate similarly named history choices
 - [subject-options](#subject-options) · Choose a filtered history result
 - [subject-picture](#subject-picture) · Recognize a subject by its picture
@@ -429,6 +487,8 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [training-suggestions](#training-suggestions) · Return to training from Dashboard or Current
 - [training-title](#training-title) · Highlight training links on hover and keyboard focus
 - [training-week](#training-week) · Choose a weekday to edit the Current schedule
+- [trend-heading](#trend-heading) · Show the latest result and choose a chart measure
+- [trend-series](#trend-series) · Draw contiguous line segments against a labeled scale
 - [typography](#typography) · Set body copy, headings and compact tags
 - [unavailable-programs](#unavailable-programs) · Remove withdrawn Programs from Saved
 - [variation-credit](#variation-credit) · Credit the original plan and public author
@@ -441,7 +501,9 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [visit-start](#visit-start) · Start the planned visit once
 - [visit-trigger](#visit-trigger) · Supply a Regular Workout to the visit planner
 - [week-picker](#week-picker) · Select a day of the current training week
+- [week-result](#week-result) · Read a weekly Program total
 - [week-summary](#week-summary) · Summarize this training week
+- [week-table](#week-table) · Inspect contributing Program weeks as rows
 - [weekly-goal](#weekly-goal) · Save the weekly session target
 - [weekly-schedule](#weekly-schedule) · Assign Regular Workouts to weekdays beside recovery and progression
 - [weight-step](#weight-step) · Save weight increment
@@ -472,6 +534,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [workout-metrics](#workout-metrics) · Compare the workload of a Workout before choosing it
 - [workout-overview](#workout-overview) · Read published Workout facts, alternatives and fit
 - [workout-picker](#workout-picker) · Append Workout copies to a Program draft
+- [workout-points](#workout-points) · Link Workout points to prescription history
 - [workout-position](#workout-position) · Disclose the ordered alternatives and targets for one position
 - [workout-recovery](#workout-recovery) · Restore a Workout or undo template replacement
 - [workout-save](#workout-save) · Validate or save one Workout and recover from rejection
@@ -482,6 +545,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [workout-summary](#workout-summary) · Summarize Exercise count and workload
 - [workout-template](#workout-template) · Preview a Workout template before applying it
 - [workout-trail](#workout-trail) · Return from Workout publication to the right collection
+- [workout-trend](#workout-trend) · Compare one Workout over time
 - [workouts-response](#workouts-response) · Compose the Workouts results fragment
 
 ## One-line input dialog · Ask for one value · simple single-line scalar entry
@@ -629,45 +693,45 @@ Open a specific week in Progress
 
 Open one calendar date by keyboard or pointer
 
-- Progress · current · [progress/_calendar.html:73](../app/frontend/templates/progress/_calendar.html#L73)
+- Progress · current · [progress/_calendar.html:78](../app/frontend/templates/progress/_calendar.html#L78)
 - **Inputs** Date, count, focus and calendar URL
 - **Variants** Current day or another date
 - **States** Empty, completed or selected
 - **Constraints** Announce date and count, highlight only the active tile.
 - **Alternatives** Period stepper moves from an open selection.
-- **Example** [progress/_calendar.html:73](../app/frontend/templates/progress/_calendar.html#L73)
+- **Example** [progress/_calendar.html:78](../app/frontend/templates/progress/_calendar.html#L78)
 - No live example
-- **Consumers** [progress/_calendar.html:73](../app/frontend/templates/progress/_calendar.html#L73)
+- **Consumers** [progress/_calendar.html:78](../app/frontend/templates/progress/_calendar.html#L78)
 - **Verify** `e2e/test_progress_visuals.py::test_calendar_returns_to_chosen_finish`
 
 ### activity-day
 
 Encode daily activity in a calendar square
 
-- Progress · current · [progress/_calendar.html:87](../app/frontend/templates/progress/_calendar.html#L87)
+- Progress · current · [progress/_calendar.html:92](../app/frontend/templates/progress/_calendar.html#L92)
 - **Inputs** Week, weekday and capped intensity
 - **Variants** Four fill levels
 - **States** Zero through three or more finishes
 - **Constraints** Use the account-local finish date.
 - **Alternatives** Legend shows the scale.
-- **Example** [progress/_calendar.html:87](../app/frontend/templates/progress/_calendar.html#L87)
+- **Example** [progress/_calendar.html:92](../app/frontend/templates/progress/_calendar.html#L92)
 - No live example
-- **Consumers** [progress/_calendar.html:87](../app/frontend/templates/progress/_calendar.html#L87), [static/progress.js:387](../app/frontend/static/progress.js#L387)
+- **Consumers** [progress/_calendar.html:92](../app/frontend/templates/progress/_calendar.html#L92), [static/progress.js:396](../app/frontend/static/progress.js#L396)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
 
 ### activity-legend
 
 Identify an intensity by session count
 
-- Progress · current · [progress/_calendar.html:30](../app/frontend/templates/progress/_calendar.html#L30)
+- Progress · current · [progress/_calendar.html:35](../app/frontend/templates/progress/_calendar.html#L35)
 - **Inputs** Level from zero to three
 - **Variants** Four swatches
 - **States** Empty through three or more
 - **Constraints** Repeat the same four colors as day tiles.
 - **Alternatives** Activity day fills an SVG tile.
-- **Example** [progress/_calendar.html:30](../app/frontend/templates/progress/_calendar.html#L30)
+- **Example** [progress/_calendar.html:35](../app/frontend/templates/progress/_calendar.html#L35)
 - No live example
-- **Consumers** [progress/_calendar.html:30](../app/frontend/templates/progress/_calendar.html#L30)
+- **Consumers** [progress/_calendar.html:35](../app/frontend/templates/progress/_calendar.html#L35)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
 
 ### activity-preview
@@ -689,15 +753,15 @@ Check the current streak and open Progress
 
 Read the activity intensity scale
 
-- Progress · current · [progress/_calendar.html:24](../app/frontend/templates/progress/_calendar.html#L24)
+- Progress · current · [progress/_calendar.html:29](../app/frontend/templates/progress/_calendar.html#L29)
 - **Inputs** Four counts
 - **Variants** Above or below the calendar
 - **States** Wide or compact
 - **Constraints** Include both scale endpoints.
 - **Alternatives** Activity legend draws each sample.
-- **Example** [progress/_calendar.html:24](../app/frontend/templates/progress/_calendar.html#L24)
+- **Example** [progress/_calendar.html:29](../app/frontend/templates/progress/_calendar.html#L29)
 - No live example
-- **Consumers** [progress/_calendar.html:24](../app/frontend/templates/progress/_calendar.html#L24)
+- **Consumers** [progress/_calendar.html:29](../app/frontend/templates/progress/_calendar.html#L29)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
 
 ### add-exercises
@@ -714,6 +778,21 @@ Enable Add exercises when the draft is ready
 - No live example
 - **Consumers** [static/workout-draft.js:31](../app/frontend/static/workout-draft.js#L31)
 - **Verify** `e2e/test_draft_pickers.py::test_picker_propagation`
+
+### analysis-layout
+
+Arrange the plot and record panel
+
+- Progress · current · [progress.css:213](../app/frontend/progress.css#L213)
+- **Inputs** Chart and highlights
+- **Variants** Two columns or stacked
+- **States** Wide or narrow
+- **Constraints** Allow both panels to shrink.
+- **Alternatives** Metric grid aligns summary cards.
+- **Example** [progress/_exercise.html:160](../app/frontend/templates/progress/_exercise.html#L160)
+- No live example
+- **Consumers** [progress/_exercise.html:160](../app/frontend/templates/progress/_exercise.html#L160), [progress/_overview.html:12](../app/frontend/templates/progress/_overview.html#L12), [progress/_programs.html:50](../app/frontend/templates/progress/_programs.html#L50), [progress/_workouts.html:34](../app/frontend/templates/progress/_workouts.html#L34)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
 
 ### anatomy
 
@@ -790,6 +869,111 @@ Add an editable copy to an existing Program
 - **Consumers** [components/workout_editor.html:162](../app/frontend/templates/components/workout_editor.html#L162)
 - **Verify** `e2e/test_workout_editor.py::test_workout_editor_propagates_shared_designs`
 
+### attempt-dates
+
+Label attempt dates without collisions
+
+- Progress · current · [progress/_dates.html:1](../app/frontend/templates/progress/_dates.html#L1)
+- **Inputs** Rows and date field
+- **Variants** Local date or Exercise date
+- **States** Sparse or crowded
+- **Constraints** Reserve room for the latest date.
+- **Alternatives** Period dates label grouped bars.
+- **Example** [progress/_series.html:32](../app/frontend/templates/progress/_series.html#L32)
+- No live example
+- **Consumers** [progress/_series.html:32](../app/frontend/templates/progress/_series.html#L32)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
+
+### attempt-details
+
+Inspect the selected Finished Session below a chart
+
+- Progress · current · [progress/_attempt.html:5](../app/frontend/templates/progress/_attempt.html#L5)
+- **Inputs** Subject and measure
+- **Variants** Workout or Exercise
+- **States** Hidden, selected or closed
+- **Constraints** Reuse saved table details and the report link.
+- **Alternatives** Focused sessions lists a period.
+- **Example** [progress/_exercise.html:190](../app/frontend/templates/progress/_exercise.html#L190)
+- No live example
+- **Consumers** [progress/_exercise.html:190](../app/frontend/templates/progress/_exercise.html#L190), [progress/_workouts.html:58](../app/frontend/templates/progress/_workouts.html#L58)
+- **Verify** `e2e/test_progress_workout_journey.py::test_progress_steps_through_filtered_attempts`
+
+### attempt-plot
+
+Draw a responsive line chart of Finished Sessions
+
+- Progress · current · [progress/_series.html:2](../app/frontend/templates/progress/_series.html#L2)
+- **Inputs** Ordered samples, chart unit and selected measure
+- **Variants** Workout or Exercise
+- **States** Sparse, crowded or missing
+- **Constraints** Bound width from sample count and retain missing positions.
+- **Alternatives** Period plot groups sessions by date.
+- **Example** [progress/_exercise.html:176](../app/frontend/templates/progress/_exercise.html#L176)
+- No live example
+- **Consumers** [progress/_exercise.html:176](../app/frontend/templates/progress/_exercise.html#L176), [progress/_workouts.html:48](../app/frontend/templates/progress/_workouts.html#L48)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
+
+### attempt-selection
+
+Reveal and focus a chart selection on navigation
+
+- Progress · current · [static/progress.js:428](../app/frontend/static/progress.js#L428)
+- **Inputs** View, table rows, hash and history links
+- **Variants** Efforts, sets or attempts
+- **States** Selected, revisited, closed or replaced
+- **Constraints** Copy existing detail nodes and detach the old hash listener on swap.
+- **Alternatives** Progress navigation reloads filter URLs.
+- **Example** [static/progress.js:84](../app/frontend/static/progress.js#L84)
+- No live example
+- **Consumers** [static/progress.js:84](../app/frontend/static/progress.js#L84)
+- **Verify** `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown`
+
+### attempt-steps
+
+Step between individual attempts
+
+- Progress · current · [progress/_attempt.html:30](../app/frontend/templates/progress/_attempt.html#L30)
+- **Inputs** Short measure label and selected value
+- **Variants** Previous and next
+- **States** Disabled at each end
+- **Constraints** Keep gaps in chronological order.
+- **Alternatives** Period stepper changes dates.
+- **Example** [progress/_attempt.html:8](../app/frontend/templates/progress/_attempt.html#L8)
+- No live example
+- **Consumers** [progress/_attempt.html:8](../app/frontend/templates/progress/_attempt.html#L8)
+- **Verify** `e2e/test_progress_workout_journey.py::test_progress_steps_through_filtered_attempts`
+
+### attempt-table
+
+Read elapsed time and results for each Workout
+
+- Progress · current · [progress/_workouts.html:95](../app/frontend/templates/progress/_workouts.html#L95)
+- **Inputs** Attempts, prescriptions and report links
+- **Variants** Wide or stacked rows
+- **States** Selected or available
+- **Constraints** Preserve anchors for no-script navigation.
+- **Alternatives** Exercise table separates positions.
+- **Example** [progress/_workouts.html:95](../app/frontend/templates/progress/_workouts.html#L95)
+- No live example
+- **Consumers** [progress/_workouts.html:95](../app/frontend/templates/progress/_workouts.html#L95)
+- **Verify** `e2e/test_progress_propagation.py::test_attempt_without_javascript`
+
+### attempt-target
+
+Size the hit area for a single attempt
+
+- Progress · current · [progress/_controls.html:242](../app/frontend/templates/progress/_controls.html#L242)
+- **Inputs** Chart x position and attempt count
+- **Variants** Workout or Exercise
+- **States** Selected or available
+- **Constraints** Divide the series span by the complete count.
+- **Alternatives** Period bars include their own target.
+- **Example** [progress/_exercise.html:21](../app/frontend/templates/progress/_exercise.html#L21)
+- No live example
+- **Consumers** [progress/_exercise.html:21](../app/frontend/templates/progress/_exercise.html#L21), [progress/_workout_points.html:12](../app/frontend/templates/progress/_workout_points.html#L12)
+- **Verify** `e2e/test_progress_workout_journey.py::test_progress_steps_through_filtered_attempts`
+
 ### availability
 
 Explain why training cannot be paused or archived
@@ -830,9 +1014,9 @@ Label recent records with dates
 - **States** Personal or recent
 - **Constraints** Keep the label associated with its result.
 - **Alternatives** Progress switch shows a fixed set of choices.
-- **Example** [progress/_highlights.html:43](../app/frontend/templates/progress/_highlights.html#L43)
+- **Example** [progress/_highlights.html:59](../app/frontend/templates/progress/_highlights.html#L59)
 - No live example
-- **Consumers** [progress/_efforts.html:5](../app/frontend/templates/progress/_efforts.html#L5), [progress/_highlights.html:43](../app/frontend/templates/progress/_highlights.html#L43)
+- **Consumers** [progress/_efforts.html:14](../app/frontend/templates/progress/_efforts.html#L14), [progress/_highlights.html:59](../app/frontend/templates/progress/_highlights.html#L59)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_controls_and_scoped_records`
 
 ### benefit
@@ -914,15 +1098,15 @@ Show a slash-separated path back to a parent
 
 Locate dates by weekday and month
 
-- Progress · current · [progress/_calendar.html:37](../app/frontend/templates/progress/_calendar.html#L37)
+- Progress · current · [progress/_calendar.html:42](../app/frontend/templates/progress/_calendar.html#L42)
 - **Inputs** Week count, month labels and days
 - **Variants** Scrollable SVG with fixed weekdays
 - **States** Current or scrolled
 - **Constraints** Keep local weekdays aligned to Monday.
 - **Alternatives** Day table lists nonempty dates.
-- **Example** [progress/_calendar.html:37](../app/frontend/templates/progress/_calendar.html#L37)
+- **Example** [progress/_calendar.html:42](../app/frontend/templates/progress/_calendar.html#L42)
 - No live example
-- **Consumers** [progress/_calendar.html:37](../app/frontend/templates/progress/_calendar.html#L37)
+- **Consumers** [progress/_calendar.html:42](../app/frontend/templates/progress/_calendar.html#L42)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
 
 ### cardio-fields-form
@@ -940,6 +1124,21 @@ Set applicable cardio measurements
 - **Consumers** [workouts/_prescribe.html:141](../app/frontend/templates/workouts/_prescribe.html#L141)
 - **Verify** `e2e/test_workout_details.py::test_workout_propagation`
 
+### cardio-lines
+
+Inspect the recorded Cardio occurrences
+
+- Progress · current · [progress/_efforts.html:47](../app/frontend/templates/progress/_efforts.html#L47)
+- **Inputs** Point, effort rows and awards
+- **Variants** Recorded measurements and notes
+- **States** Repeated or single
+- **Constraints** Use the saved units and link awards by occurrence.
+- **Alternatives** Strength lines show sets and sides.
+- **Example** [progress/_exercise.html:259](../app/frontend/templates/progress/_exercise.html#L259)
+- No live example
+- **Consumers** [progress/_exercise.html:259](../app/frontend/templates/progress/_exercise.html#L259)
+- **Verify** `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown`
+
 ### cardio-measures
 
 Read measurements with their saved units
@@ -952,7 +1151,7 @@ Read measurements with their saved units
 - **Alternatives** Actual fields collect input.
 - **Example** [sessions/_cardio.html:60](../app/frontend/templates/sessions/_cardio.html#L60)
 - No live example
-- **Consumers** [sessions/_cardio.html:60](../app/frontend/templates/sessions/_cardio.html#L60), [workouts/_positions.html:339](../app/frontend/templates/workouts/_positions.html#L339), [workouts/next_targets.html:40](../app/frontend/templates/workouts/next_targets.html#L40)
+- **Consumers** [sessions/_cardio.html:60](../app/frontend/templates/sessions/_cardio.html#L60), [workouts/_positions.html:337](../app/frontend/templates/workouts/_positions.html#L337), [workouts/next_targets.html:40](../app/frontend/templates/workouts/next_targets.html#L40)
 - **Verify** `e2e/test_cardio_exercise_progress.py::test_saved_result_propagation`
 
 ### cardio-outcome
@@ -965,9 +1164,9 @@ Compare a Cardio occurrence with its target
 - **States** Skipped or recorded
 - **Constraints** Retain units and effort notes.
 - **Alternatives** Report sets handles strength.
-- **Example** [sessions/_results.html:145](../app/frontend/templates/sessions/_results.html#L145)
+- **Example** [sessions/_results.html:143](../app/frontend/templates/sessions/_results.html#L143)
 - No live example
-- **Consumers** [sessions/_results.html:145](../app/frontend/templates/sessions/_results.html#L145), [sessions/active.html:243](../app/frontend/templates/sessions/active.html#L243)
+- **Consumers** [sessions/_results.html:143](../app/frontend/templates/sessions/_results.html#L143), [sessions/active.html:243](../app/frontend/templates/sessions/active.html#L243)
 - **Verify** `e2e/test_cardio_exercise_progress.py::test_saved_result_propagation`
 
 ### cardio-prescription
@@ -1074,6 +1273,21 @@ Choose a source or Exercise type directly
 - No live example
 - **Consumers** [components/discovery.html:78](../app/frontend/templates/components/discovery.html#L78)
 - **Verify** `e2e/test_catalog_journeys.py::test_discover_scopes_and_return`
+
+### chart-action
+
+Switch between a trend and its accessible table
+
+- Progress · current · [progress/_controls.html:204](../app/frontend/templates/progress/_controls.html#L204)
+- **Inputs** Local target, accessible label and glyph
+- **Variants** Show chart or table
+- **States** Focused or activated
+- **Constraints** Use a real fragment destination for native navigation.
+- **Alternatives** Attempt steps move through sessions.
+- **Example** [progress/_controls.html:225](../app/frontend/templates/progress/_controls.html#L225)
+- No live example
+- **Consumers** [progress/_controls.html:225](../app/frontend/templates/progress/_controls.html#L225), [progress/_exercise.html:203](../app/frontend/templates/progress/_exercise.html#L203), [progress/_overview.html:26](../app/frontend/templates/progress/_overview.html#L26), [progress/_programs.html:80](../app/frontend/templates/progress/_programs.html#L80), [progress/_workouts.html:68](../app/frontend/templates/progress/_workouts.html#L68)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
 
 ### checkbox
 
@@ -1270,6 +1484,21 @@ Read a result title, source and facts in one shared card
 - **Consumers** [components/catalog_card.html:137](../app/frontend/templates/components/catalog_card.html#L137), [components/library_cards.html:42](../app/frontend/templates/components/library_cards.html#L42)
 - **Verify** `e2e/test_collection_cards.py::test_collection_card_propagation`
 
+### comparison-tag
+
+Compare a result with a previous attempt
+
+- Progress · current · [progress/_direction.html:1](../app/frontend/templates/progress/_direction.html#L1)
+- **Inputs** Server direction and change label
+- **Variants** Increase, decrease or neutral
+- **States** Prior result present
+- **Constraints** Use text as well as color.
+- **Alternatives** Card comparisons describe date ranges.
+- **Example** [workouts/_positions.html:324](../app/frontend/templates/workouts/_positions.html#L324)
+- No live example
+- **Consumers** [sessions/_results.html:128](../app/frontend/templates/sessions/_results.html#L128), [workouts/_positions.html:324](../app/frontend/templates/workouts/_positions.html#L324)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
 ### completed-run
 
 Choose what to do after completing a Run
@@ -1447,7 +1676,7 @@ Apply a custom training period in a dialog
 - **Alternatives** Recovery asks for one scalar.
 - **Example** [progress/_controls_script.html:3](../app/frontend/templates/progress/_controls_script.html#L3)
 - No live example
-- **Consumers** [progress/_controls_script.html:3](../app/frontend/templates/progress/_controls_script.html#L3), [static/progress.js:194](../app/frontend/static/progress.js#L194)
+- **Consumers** [progress/_controls_script.html:3](../app/frontend/templates/progress/_controls_script.html#L3), [static/progress.js:203](../app/frontend/static/progress.js#L203)
 - **Verify** `e2e/test_progress_propagation.py::test_progress_propagation`
 
 ### dashboard-columns
@@ -1499,15 +1728,15 @@ Restore the selected day through browser history
 
 Inspect dates and counts in a dialog
 
-- Progress · current · [progress/_calendar.html:119](../app/frontend/templates/progress/_calendar.html#L119)
+- Progress · current · [progress/_calendar.html:124](../app/frontend/templates/progress/_calendar.html#L124)
 - **Inputs** Activity bounds, time zone and days
 - **Variants** Newest qualifying dates first
 - **States** Closed, open or selected
 - **Constraints** Omit zero days and use the same local calendar links.
 - **Alternatives** Calendar grid includes empty days.
-- **Example** [progress/_calendar.html:18](../app/frontend/templates/progress/_calendar.html#L18)
+- **Example** [progress/_calendar.html:23](../app/frontend/templates/progress/_calendar.html#L23)
 - No live example
-- **Consumers** [progress/_calendar.html:18](../app/frontend/templates/progress/_calendar.html#L18)
+- **Consumers** [progress/_calendar.html:23](../app/frontend/templates/progress/_calendar.html#L23)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
 
 ### delete-link
@@ -1840,6 +2069,51 @@ Correct category and equipment requirements together
 - **Consumers** [exercises/_management.html:5](../app/frontend/templates/exercises/_management.html#L5)
 - **Verify** `e2e/test_workout_details.py::test_workout_propagation`
 
+### effort-layout
+
+Group saved measurements and notes within a selection
+
+- Progress · current · [progress.css:618](../app/frontend/progress.css#L618)
+- **Inputs** Effort lines, positions and records
+- **Variants** Sets or Cardio efforts
+- **States** Table or selected detail
+- **Constraints** Keep notes with their own occurrence.
+- **Alternatives** History entries summarize an entire attempt.
+- **Example** [progress/_efforts.html:48](../app/frontend/templates/progress/_efforts.html#L48)
+- No live example
+- **Consumers** [progress/_efforts.html:48](../app/frontend/templates/progress/_efforts.html#L48)
+- **Verify** `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown`
+
+### effort-notes
+
+Read private notes and discomfort ratings
+
+- Progress · current · [progress/_efforts.html:38](../app/frontend/templates/progress/_efforts.html#L38)
+- **Inputs** Effort and whether to show the rating
+- **Variants** Note, rating or both
+- **States** Absent or recorded
+- **Constraints** Keep line breaks and avoid repeated ratings.
+- **Alternatives** Set summary omits notes.
+- **Example** [progress/_efforts.html:58](../app/frontend/templates/progress/_efforts.html#L58)
+- No live example
+- **Consumers** [progress/_efforts.html:58](../app/frontend/templates/progress/_efforts.html#L58)
+- **Verify** `e2e/test_progress_workout_journey.py::test_repeated_hold_attempt_keeps_positions_sides_and_notes`
+
+### effort-records
+
+Match record badges to individual efforts
+
+- Progress · current · [progress/_efforts.html:10](../app/frontend/templates/progress/_efforts.html#L10)
+- **Inputs** Records and previous best
+- **Variants** Cardio occurrence or strength result
+- **States** Baseline or improved
+- **Constraints** Only show the winning occurrence.
+- **Alternatives** Record highlights link to full reports.
+- **Example** [progress/_efforts.html:60](../app/frontend/templates/progress/_efforts.html#L60)
+- No live example
+- **Consumers** [progress/_efforts.html:60](../app/frontend/templates/progress/_efforts.html#L60), [progress/_exercise.html:295](../app/frontend/templates/progress/_exercise.html#L295)
+- **Verify** `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown`
+
 ### elapsed-clock
 
 Refresh elapsed training time
@@ -1884,6 +2158,21 @@ Submit a private Exercise without losing the parent draft
 - No live example
 - **Consumers** [exercises/_picker.html:5](../app/frontend/templates/exercises/_picker.html#L5)
 - **Verify** `e2e/test_exercise_editor.py::test_exercise_editor_propagates_shared_designs`
+
+### empty-measure
+
+Explain an unavailable Exercise measurement
+
+- Progress · current · [progress/_exercise.html:182](../app/frontend/templates/progress/_exercise.html#L182)
+- **Inputs** Selected metric label
+- **Variants** Missing measurements
+- **States** No chart values
+- **Constraints** Keep incomplete sessions in the table.
+- **Alternatives** Progress empty handles no qualifying sessions.
+- **Example** [progress/_exercise.html:182](../app/frontend/templates/progress/_exercise.html#L182)
+- No live example
+- **Consumers** [progress/_exercise.html:182](../app/frontend/templates/progress/_exercise.html#L182)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
 
 ### entry-field
 
@@ -2272,7 +2561,7 @@ Distinguish same-named Exercises by author
 - **Alternatives** Exercise link also navigates.
 - **Example** [components/private_exercises.html:58](../app/frontend/templates/components/private_exercises.html#L58)
 - No live example
-- **Consumers** [components/private_exercises.html:58](../app/frontend/templates/components/private_exercises.html#L58), [exercises/_source.html:50](../app/frontend/templates/exercises/_source.html#L50), [progress/_controls.html:73](../app/frontend/templates/progress/_controls.html#L73), [progress/_exercise.html:73](../app/frontend/templates/progress/_exercise.html#L73), [progress/_highlights.html:9](../app/frontend/templates/progress/_highlights.html#L9), [sessions/_exercise.html:56](../app/frontend/templates/sessions/_exercise.html#L56), [sessions/_results.html:92](../app/frontend/templates/sessions/_results.html#L92), [workouts/_positions.html:92](../app/frontend/templates/workouts/_positions.html#L92), [workouts/review.html:46](../app/frontend/templates/workouts/review.html#L46)
+- **Consumers** [components/private_exercises.html:58](../app/frontend/templates/components/private_exercises.html#L58), [exercises/_source.html:50](../app/frontend/templates/exercises/_source.html#L50), [progress/_controls.html:73](../app/frontend/templates/progress/_controls.html#L73), [progress/_exercise.html:72](../app/frontend/templates/progress/_exercise.html#L72), [progress/_highlights.html:10](../app/frontend/templates/progress/_highlights.html#L10), [sessions/_exercise.html:56](../app/frontend/templates/sessions/_exercise.html#L56), [sessions/_results.html:92](../app/frontend/templates/sessions/_results.html#L92), [workouts/_positions.html:92](../app/frontend/templates/workouts/_positions.html#L92), [workouts/review.html:46](../app/frontend/templates/workouts/review.html#L46)
 - **Verify** `e2e/test_workout_details.py::test_workout_propagation`
 
 ### exercise-link
@@ -2289,6 +2578,21 @@ Open the prescribed Exercise by identity
 - No live example
 - **Consumers** [exercises/_source.html:50](../app/frontend/templates/exercises/_source.html#L50), [workouts/_positions.html:101](../app/frontend/templates/workouts/_positions.html#L101)
 - **Verify** `e2e/test_workout_details.py::test_workout_propagation`
+
+### exercise-marker
+
+Mark an Exercise record on a line chart
+
+- Progress · current · [progress/_exercise.html:20](../app/frontend/templates/progress/_exercise.html#L20)
+- **Inputs** Point and matching records
+- **Variants** Gold star or dot
+- **States** Baseline, tied or improved
+- **Constraints** Only replace the dot for a record in this measure.
+- **Alternatives** Workout points flag prescription changes.
+- **Example** [progress/_exercise_points.html:23](../app/frontend/templates/progress/_exercise_points.html#L23)
+- No live example
+- **Consumers** [progress/_exercise_points.html:23](../app/frontend/templates/progress/_exercise_points.html#L23)
+- **Verify** `e2e/test_progress_workout_journey.py::test_personal_records_agree_across_exercise_overview_and_finished_session`
 
 ### exercise-match
 
@@ -2364,6 +2668,21 @@ Find Exercises by scope and supported measurements or start private creation
 - No live example
 - **Consumers** [static/workout-draft.js:287](../app/frontend/static/workout-draft.js#L287)
 - **Verify** `e2e/test_draft_pickers.py::test_picker_propagation`
+
+### exercise-points
+
+Link a measured Exercise point to its recorded details
+
+- Progress · current · [progress/_exercise_points.html:4](../app/frontend/templates/progress/_exercise_points.html#L4)
+- **Inputs** Session date, metric and matching records
+- **Variants** Individual effort or set tooltip
+- **States** Gap, baseline or record
+- **Constraints** Keep the aggregate separate from individual records.
+- **Alternatives** Workout points show prescription changes.
+- **Example** [progress/_series.html:20](../app/frontend/templates/progress/_series.html#L20)
+- No live example
+- **Consumers** [progress/_series.html:20](../app/frontend/templates/progress/_series.html#L20)
+- **Verify** `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown`
 
 ### exercise-publication
 
@@ -2455,6 +2774,36 @@ Search for one Exercise by name or author
 - **Consumers** [workouts/_prescribe.html:116](../app/frontend/templates/workouts/_prescribe.html#L116)
 - **Verify** `e2e/test_workout_details.py::test_workout_propagation`
 
+### exercise-summary
+
+Summarize the selected Exercise
+
+- Progress · current · [progress/_exercise.html:137](../app/frontend/templates/progress/_exercise.html#L137)
+- **Inputs** Best values, sessions and scoped records
+- **Variants** Bodyweight, loaded, hold or Cardio
+- **States** Populated or hidden
+- **Constraints** Only offer applicable metrics.
+- **Alternatives** Plan totals accumulate multiple Exercises.
+- **Example** [progress/_exercise.html:137](../app/frontend/templates/progress/_exercise.html#L137)
+- No live example
+- **Consumers** [progress/_exercise.html:137](../app/frontend/templates/progress/_exercise.html#L137)
+- **Verify** `e2e/test_progress_workout_journey.py::test_repeated_hold_attempt_keeps_positions_sides_and_notes`
+
+### exercise-table
+
+Read Exercise history in an accessible table
+
+- Progress · current · [progress/_exercise.html:196](../app/frontend/templates/progress/_exercise.html#L196)
+- **Inputs** Session dates, metrics, results and links
+- **Variants** Cardio, holds or repetitions
+- **States** Targeted row or full table
+- **Constraints** Use stable IDs for keyboard and no-script access.
+- **Alternatives** Attempt table lists Workouts.
+- **Example** [progress/_exercise.html:196](../app/frontend/templates/progress/_exercise.html#L196)
+- No live example
+- **Consumers** [progress/_exercise.html:196](../app/frontend/templates/progress/_exercise.html#L196), [workouts/_prescribe.html:13](../app/frontend/templates/workouts/_prescribe.html#L13)
+- **Verify** `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown`
+
 ### exercise-thumbnail
 
 Illustrate an Exercise in results and choices
@@ -2485,11 +2834,41 @@ Return from an Exercise or its publication preview
 - **Consumers** [exercises/publish.html:6](../app/frontend/templates/exercises/publish.html#L6)
 - **Verify** `e2e/test_catalog_journeys.py::test_exercise_bookmark_and_filtered_return`
 
+### exercise-trend
+
+Compare Exercise results and inspect individual attempts
+
+- Progress · current · [progress/_exercise.html:165](../app/frontend/templates/progress/_exercise.html#L165)
+- **Inputs** Selected measure and chart values
+- **Variants** Strength or Cardio
+- **States** Available or incomplete
+- **Constraints** Explain faster pace and preserve the table fallback.
+- **Alternatives** Workout trend compares prescriptions.
+- **Example** [progress/_exercise.html:165](../app/frontend/templates/progress/_exercise.html#L165)
+- No live example
+- **Consumers** [progress/_exercise.html:165](../app/frontend/templates/progress/_exercise.html#L165)
+- **Verify** `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown`
+
+### exercise-value
+
+Read the chosen Exercise result
+
+- Progress · current · [progress/_exercise.html:7](../app/frontend/templates/progress/_exercise.html#L7)
+- **Inputs** Point, selected key and unit
+- **Variants** Cardio or strength
+- **States** Measured or unavailable
+- **Constraints** Use the same value in history and attempt details.
+- **Alternatives** Week result aggregates sessions.
+- **Example** [progress/_exercise.html:170](../app/frontend/templates/progress/_exercise.html#L170)
+- No live example
+- **Consumers** [progress/_exercise.html:170](../app/frontend/templates/progress/_exercise.html#L170), [progress/_history.html:27](../app/frontend/templates/progress/_history.html#L27)
+- **Verify** `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown`
+
 ### exercises-response
 
 Compose the Exercises results fragment
 
-- Progress · current · [progress/_exercise.html:47](../app/frontend/templates/progress/_exercise.html#L47)
+- Progress · current · [progress/_exercise.html:46](../app/frontend/templates/progress/_exercise.html#L46)
 - **Inputs** Server-selected filters and Exercise history and matches
 - **Variants** Direct address or HTMX replacement
 - **States** Empty or populated
@@ -2564,7 +2943,7 @@ Show selected criteria and remove one without losing others
 
 Apply selection changes and recover from failed requests
 
-- Progress · current · [static/progress.js:111](../app/frontend/static/progress.js#L111)
+- Progress · current · [static/progress.js:120](../app/frontend/static/progress.js#L120)
 - **Inputs** Current filter form and period switch
 - **Variants** HTMX or native GET
 - **States** Ready, pending, failed or retried
@@ -2609,15 +2988,15 @@ Leave the completion report
 
 Inspect the contributing sessions for a period
 
-- Progress · current · [progress/_focused.html:16](../app/frontend/templates/progress/_focused.html#L16)
+- Progress · current · [progress/_focused.html:17](../app/frontend/templates/progress/_focused.html#L17)
 - **Inputs** Selection, range, totals and session rows
 - **Variants** Calendar day, chart period or Program week
 - **States** Empty, one finish or multiple finishes
 - **Constraints** Keep local dates and the selected finish when returning.
 - **Alternatives** History sheet lists the whole range.
-- **Example** [progress/_overview.html:120](../app/frontend/templates/progress/_overview.html#L120)
+- **Example** [progress/_overview.html:84](../app/frontend/templates/progress/_overview.html#L84)
 - No live example
-- **Consumers** [progress/_overview.html:120](../app/frontend/templates/progress/_overview.html#L120), [progress/_programs.html:166](../app/frontend/templates/progress/_programs.html#L166)
+- **Consumers** [progress/_overview.html:84](../app/frontend/templates/progress/_overview.html#L84), [progress/_programs.html:124](../app/frontend/templates/progress/_programs.html#L124)
 - **Verify** `e2e/test_progress_visuals.py::test_calendar_returns_to_chosen_finish`
 
 ### follow-actions
@@ -2665,6 +3044,36 @@ Prioritize Followed Programs for training
 - **Consumers** [home/_suggestions.html:3](../app/frontend/templates/home/_suggestions.html#L3)
 - **Verify** `e2e/test_training_propagation.py::test_training_propagation`
 
+### frequency-table
+
+Read training frequency without a chart
+
+- Progress · current · [progress/_overview.html:41](../app/frontend/templates/progress/_overview.html#L41)
+- **Inputs** Nonempty buckets, unit and session links
+- **Variants** Day, week or month
+- **States** Targeted or hidden
+- **Constraints** Preserve the table fragment on session links.
+- **Alternatives** Week table shows Program totals.
+- **Example** [progress/_overview.html:26](../app/frontend/templates/progress/_overview.html#L26)
+- No live example
+- **Consumers** [progress/_overview.html:26](../app/frontend/templates/progress/_overview.html#L26), [static/progress.js:58](../app/frontend/static/progress.js#L58)
+- **Verify** `e2e/test_progress_workout_journey.py::test_progress_chart_and_table_keep_the_return_path`
+
+### frequency-trend
+
+Compare training frequency across periods
+
+- Progress · current · [progress/_overview.html:17](../app/frontend/templates/progress/_overview.html#L17)
+- **Inputs** Grouping, measure and qualifying totals
+- **Variants** Daily, weekly or monthly
+- **States** Populated or empty
+- **Constraints** Keep grouping and table actions together.
+- **Alternatives** Program trend uses local weeks.
+- **Example** [progress/_overview.html:17](../app/frontend/templates/progress/_overview.html#L17)
+- No live example
+- **Consumers** [progress/_overview.html:17](../app/frontend/templates/progress/_overview.html#L17)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
+
 ### goal-ring
 
 Compare Qualifying Sessions with the weekly target
@@ -2695,6 +3104,21 @@ Restore history search, paging and focus
 - **Consumers** [static/history.js:94](../app/frontend/static/history.js#L94)
 - **Verify** `e2e/test_application_journeys.py::test_session_history_shows_more_with_program_search`
 
+### history-dialog
+
+Choose a Finished Session in a filtered sheet
+
+- Progress · current · [progress/_history.html:67](../app/frontend/templates/progress/_history.html#L67)
+- **Inputs** Compact session rows
+- **Variants** Program, Workout or Exercise
+- **States** Open, dismissed or restored
+- **Constraints** Return focus to the selected report link.
+- **Alternatives** Record dialog lists personal records.
+- **Example** [progress/_history.html:67](../app/frontend/templates/progress/_history.html#L67)
+- No live example
+- **Consumers** [progress/_history.html:67](../app/frontend/templates/progress/_history.html#L67)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_session_history_dialog`
+
 ### history-empty
 
 Recover from empty history
@@ -2709,6 +3133,21 @@ Recover from empty history
 - No live example
 - **Consumers** [sessions/list.html:9](../app/frontend/templates/sessions/list.html#L9)
 - **Verify** `e2e/test_application_journeys.py::test_session_history_links_summaries_deletion_and_empty_state`
+
+### history-entry
+
+Open a recent attempt or week
+
+- Progress · current · [progress/_history.html:9](../app/frontend/templates/progress/_history.html#L9)
+- **Inputs** Point, tab and metric
+- **Variants** Week, Workout or Exercise
+- **States** Recorded, changed or incomplete
+- **Constraints** Use the same destination as the chart.
+- **Alternatives** History link opens a report directly.
+- **Example** [progress/_history.html:77](../app/frontend/templates/progress/_history.html#L77)
+- No live example
+- **Consumers** [progress/_history.html:77](../app/frontend/templates/progress/_history.html#L77)
+- **Verify** `e2e/test_progress_workout_journey.py::test_progress_steps_through_filtered_attempts`
 
 ### history-filters
 
@@ -2737,7 +3176,7 @@ Open a Workout Session from history or a completed day
 - **Alternatives** Training-day supplies the date and scheduled placements. Progress history entries instead select a period or individual result.
 - **Example** [home/_week.html:41](../app/frontend/templates/home/_week.html#L41)
 - No live example
-- **Consumers** [home/_recent.html:11](../app/frontend/templates/home/_recent.html#L11), [home/_week.html:41](../app/frontend/templates/home/_week.html#L41), [progress/_focused.html:61](../app/frontend/templates/progress/_focused.html#L61), [progress/_history.html:67](../app/frontend/templates/progress/_history.html#L67), [sessions/_history.html:66](../app/frontend/templates/sessions/_history.html#L66)
+- **Consumers** [home/_recent.html:11](../app/frontend/templates/home/_recent.html#L11), [home/_week.html:41](../app/frontend/templates/home/_week.html#L41), [progress/_focused.html:67](../app/frontend/templates/progress/_focused.html#L67), [progress/_history.html:73](../app/frontend/templates/progress/_history.html#L73), [sessions/_history.html:66](../app/frontend/templates/sessions/_history.html#L66)
 - **Verify** `e2e/test_session_history.py::test_session_row_propagation`
 
 ### history-month
@@ -2815,6 +3254,21 @@ Select one session filter
 - **Consumers** [sessions/_history.html:19](../app/frontend/templates/sessions/_history.html#L19)
 - **Verify** `e2e/test_application_journeys.py::test_filter_session_history_and_return`
 
+### hold-metrics
+
+Show best holds and the winning side
+
+- Progress · current · [progress/_exercise.html:10](../app/frontend/templates/progress/_exercise.html#L10)
+- **Inputs** Point, keys, labels and units
+- **Variants** Summary or attempt
+- **States** Missing, timed or loaded
+- **Constraints** Retain duration context and omit invented repetitions.
+- **Alternatives** Metric card can change the measure.
+- **Example** [progress/_exercise.html:154](../app/frontend/templates/progress/_exercise.html#L154)
+- No live example
+- **Consumers** [progress/_exercise.html:154](../app/frontend/templates/progress/_exercise.html#L154)
+- **Verify** `e2e/test_progress_workout_journey.py::test_repeated_hold_attempt_keeps_positions_sides_and_notes`
+
 ### hold-preferences
 
 Save hold countdown and cues
@@ -2830,6 +3284,21 @@ Save hold countdown and cues
 - **Consumers** [_hold_preferences.html:20](../app/frontend/templates/_hold_preferences.html#L20)
 - **Verify** `tests/test_hold_preferences.py::test_private_hold_preferences`
 
+### hold-review
+
+Review resistance after qualifying holds
+
+- Progress · current · [progress/_exercise.html:101](../app/frontend/templates/progress/_exercise.html#L101)
+- **Inputs** Server eligibility and editable Workouts
+- **Variants** Keep load or review a Workout
+- **States** Eligible, dismissed or expanded
+- **Constraints** Keep the prescription until explicit confirmation.
+- **Alternatives** Next targets edits a particular Workout.
+- **Example** [progress/_exercise.html:101](../app/frontend/templates/progress/_exercise.html#L101)
+- No live example
+- **Consumers** [progress/_exercise.html:101](../app/frontend/templates/progress/_exercise.html#L101), [static/progress.js:85](../app/frontend/static/progress.js#L85)
+- **Verify** `e2e/test_hold_progress.py::test_confirm_resistance_after_three_holds`
+
 ### icon
 
 Add a decorative action or navigation icon
@@ -2842,7 +3311,7 @@ Add a decorative action or navigation icon
 - **Alternatives** Use anatomy for data-driven muscle diagrams.
 - **Example** [_account.html:14](../app/frontend/templates/_account.html#L14)
 - No live example
-- **Consumers** [_account.html:14](../app/frontend/templates/_account.html#L14), [components/bookmark.html:21](../app/frontend/templates/components/bookmark.html#L21), [components/catalog_card.html:13](../app/frontend/templates/components/catalog_card.html#L13), [components/catalog_filters.html:42](../app/frontend/templates/components/catalog_filters.html#L42), [components/choice_sheet.html:13](../app/frontend/templates/components/choice_sheet.html#L13), [components/collections.html:55](../app/frontend/templates/components/collections.html#L55), [components/create.html:6](../app/frontend/templates/components/create.html#L6), [components/discovery.html:27](../app/frontend/templates/components/discovery.html#L27), [components/draft_actions.html:4](../app/frontend/templates/components/draft_actions.html#L4), [components/draft_picker.html:22](../app/frontend/templates/components/draft_picker.html#L22), [components/exercise_editor.html:6](../app/frontend/templates/components/exercise_editor.html#L6), [components/forms.html:21](../app/frontend/templates/components/forms.html#L21), [components/library_cards.html:108](../app/frontend/templates/components/library_cards.html#L108), [components/picker.html:47](../app/frontend/templates/components/picker.html#L47), [components/preview_banner.html:24](../app/frontend/templates/components/preview_banner.html#L24), [components/preview_sheet.html:27](../app/frontend/templates/components/preview_sheet.html#L27), [components/private_exercises.html:36](../app/frontend/templates/components/private_exercises.html#L36), [components/program_editor.html:10](../app/frontend/templates/components/program_editor.html#L10), [components/publication.html:5](../app/frontend/templates/components/publication.html#L5), [components/resume.html:26](../app/frontend/templates/components/resume.html#L26), [components/schedule.html:5](../app/frontend/templates/components/schedule.html#L5), [components/shell.html:25](../app/frontend/templates/components/shell.html#L25), [components/template_picker.html:6](../app/frontend/templates/components/template_picker.html#L6), [components/ui.html:19](../app/frontend/templates/components/ui.html#L19), [components/workout_editor.html:19](../app/frontend/templates/components/workout_editor.html#L19), [error.html:37](../app/frontend/templates/error.html#L37), [exercises/_management.html:16](../app/frontend/templates/exercises/_management.html#L16), [exercises/_pagination.html:13](../app/frontend/templates/exercises/_pagination.html#L13), [exercises/_preview.html:32](../app/frontend/templates/exercises/_preview.html#L32), [exercises/_publication.html:19](../app/frontend/templates/exercises/_publication.html#L19), [exercises/_source.html:26](../app/frontend/templates/exercises/_source.html#L26), [home/_program.html:6](../app/frontend/templates/home/_program.html#L6), [home/_rest.html:3](../app/frontend/templates/home/_rest.html#L3), [programs/_details.html:18](../app/frontend/templates/programs/_details.html#L18), [programs/_equipment.html:27](../app/frontend/templates/programs/_equipment.html#L27), [programs/_follow_actions.html:7](../app/frontend/templates/programs/_follow_actions.html#L7), [programs/_preferences.html:51](../app/frontend/templates/programs/_preferences.html#L51), [programs/_preview.html:81](../app/frontend/templates/programs/_preview.html#L81), [programs/_preview_workouts.html:21](../app/frontend/templates/programs/_preview_workouts.html#L21), [programs/_rest_preview.html:3](../app/frontend/templates/programs/_rest_preview.html#L3), [programs/_runs.html:57](../app/frontend/templates/programs/_runs.html#L57), [programs/_unavailable.html:23](../app/frontend/templates/programs/_unavailable.html#L23), [progress/_attempt.html:17](../app/frontend/templates/progress/_attempt.html#L17), [progress/_calendar.html:20](../app/frontend/templates/progress/_calendar.html#L20), [progress/_controls.html:24](../app/frontend/templates/progress/_controls.html#L24), [progress/_efforts.html:12](../app/frontend/templates/progress/_efforts.html#L12), [progress/_exercise.html:118](../app/frontend/templates/progress/_exercise.html#L118), [progress/_focused.html:13](../app/frontend/templates/progress/_focused.html#L13), [progress/_header.html:15](../app/frontend/templates/progress/_header.html#L15), [progress/_highlights.html:6](../app/frontend/templates/progress/_highlights.html#L6), [progress/_history.html:35](../app/frontend/templates/progress/_history.html#L35), [progress/_metrics.html:8](../app/frontend/templates/progress/_metrics.html#L8), [progress/_overview.html:74](../app/frontend/templates/progress/_overview.html#L74), [progress/_plan_chart.html:5](../app/frontend/templates/progress/_plan_chart.html#L5), [progress/_plan_totals.html:16](../app/frontend/templates/progress/_plan_totals.html#L16), [sessions/_cardio.html:71](../app/frontend/templates/sessions/_cardio.html#L71), [sessions/_exercise.html:6](../app/frontend/templates/sessions/_exercise.html#L6), [sessions/_history.html:9](../app/frontend/templates/sessions/_history.html#L9), [sessions/_options.html:5](../app/frontend/templates/sessions/_options.html#L5), [sessions/_report.html:5](../app/frontend/templates/sessions/_report.html#L5), [sessions/_results.html:4](../app/frontend/templates/sessions/_results.html#L4), [sessions/_row.html:38](../app/frontend/templates/sessions/_row.html#L38), [sessions/_set_comparison.html:28](../app/frontend/templates/sessions/_set_comparison.html#L28), [sessions/_sheet.html:6](../app/frontend/templates/sessions/_sheet.html#L6), [sessions/_visit.html:25](../app/frontend/templates/sessions/_visit.html#L25), [sessions/active.html:28](../app/frontend/templates/sessions/active.html#L28), [sessions/start_conflict.html:21](../app/frontend/templates/sessions/start_conflict.html#L21), [workouts/_catalog_actions.html:18](../app/frontend/templates/workouts/_catalog_actions.html#L18), [workouts/_details.html:10](../app/frontend/templates/workouts/_details.html#L10), [workouts/_muscles.html:21](../app/frontend/templates/workouts/_muscles.html#L21), [workouts/_positions.html:5](../app/frontend/templates/workouts/_positions.html#L5), [workouts/_prescribe.html:90](../app/frontend/templates/workouts/_prescribe.html#L90), [workouts/_preview.html:39](../app/frontend/templates/workouts/_preview.html#L39), [workouts/_preview_muscles.html:8](../app/frontend/templates/workouts/_preview_muscles.html#L8), [workouts/_preview_position.html:25](../app/frontend/templates/workouts/_preview_position.html#L25), [workouts/_publication.html:48](../app/frontend/templates/workouts/_publication.html#L48), [workouts/_reminder.html:34](../app/frontend/templates/workouts/_reminder.html#L34), [workouts/_settings.html:21](../app/frontend/templates/workouts/_settings.html#L21), [workouts/next_targets.html:38](../app/frontend/templates/workouts/next_targets.html#L38), [workouts/review.html:92](../app/frontend/templates/workouts/review.html#L92)
+- **Consumers** [_account.html:14](../app/frontend/templates/_account.html#L14), [components/bookmark.html:21](../app/frontend/templates/components/bookmark.html#L21), [components/catalog_card.html:13](../app/frontend/templates/components/catalog_card.html#L13), [components/catalog_filters.html:42](../app/frontend/templates/components/catalog_filters.html#L42), [components/choice_sheet.html:13](../app/frontend/templates/components/choice_sheet.html#L13), [components/collections.html:55](../app/frontend/templates/components/collections.html#L55), [components/create.html:6](../app/frontend/templates/components/create.html#L6), [components/discovery.html:27](../app/frontend/templates/components/discovery.html#L27), [components/draft_actions.html:4](../app/frontend/templates/components/draft_actions.html#L4), [components/draft_picker.html:22](../app/frontend/templates/components/draft_picker.html#L22), [components/exercise_editor.html:6](../app/frontend/templates/components/exercise_editor.html#L6), [components/forms.html:21](../app/frontend/templates/components/forms.html#L21), [components/library_cards.html:108](../app/frontend/templates/components/library_cards.html#L108), [components/picker.html:47](../app/frontend/templates/components/picker.html#L47), [components/preview_banner.html:24](../app/frontend/templates/components/preview_banner.html#L24), [components/preview_sheet.html:27](../app/frontend/templates/components/preview_sheet.html#L27), [components/private_exercises.html:36](../app/frontend/templates/components/private_exercises.html#L36), [components/program_editor.html:10](../app/frontend/templates/components/program_editor.html#L10), [components/publication.html:5](../app/frontend/templates/components/publication.html#L5), [components/resume.html:26](../app/frontend/templates/components/resume.html#L26), [components/schedule.html:5](../app/frontend/templates/components/schedule.html#L5), [components/shell.html:25](../app/frontend/templates/components/shell.html#L25), [components/template_picker.html:6](../app/frontend/templates/components/template_picker.html#L6), [components/ui.html:19](../app/frontend/templates/components/ui.html#L19), [components/workout_editor.html:19](../app/frontend/templates/components/workout_editor.html#L19), [error.html:37](../app/frontend/templates/error.html#L37), [exercises/_management.html:16](../app/frontend/templates/exercises/_management.html#L16), [exercises/_pagination.html:13](../app/frontend/templates/exercises/_pagination.html#L13), [exercises/_preview.html:32](../app/frontend/templates/exercises/_preview.html#L32), [exercises/_publication.html:19](../app/frontend/templates/exercises/_publication.html#L19), [exercises/_source.html:26](../app/frontend/templates/exercises/_source.html#L26), [home/_program.html:6](../app/frontend/templates/home/_program.html#L6), [home/_rest.html:3](../app/frontend/templates/home/_rest.html#L3), [programs/_details.html:18](../app/frontend/templates/programs/_details.html#L18), [programs/_equipment.html:27](../app/frontend/templates/programs/_equipment.html#L27), [programs/_follow_actions.html:7](../app/frontend/templates/programs/_follow_actions.html#L7), [programs/_preferences.html:51](../app/frontend/templates/programs/_preferences.html#L51), [programs/_preview.html:81](../app/frontend/templates/programs/_preview.html#L81), [programs/_preview_workouts.html:21](../app/frontend/templates/programs/_preview_workouts.html#L21), [programs/_rest_preview.html:3](../app/frontend/templates/programs/_rest_preview.html#L3), [programs/_runs.html:57](../app/frontend/templates/programs/_runs.html#L57), [programs/_unavailable.html:23](../app/frontend/templates/programs/_unavailable.html#L23), [progress/_attempt.html:19](../app/frontend/templates/progress/_attempt.html#L19), [progress/_calendar.html:25](../app/frontend/templates/progress/_calendar.html#L25), [progress/_controls.html:24](../app/frontend/templates/progress/_controls.html#L24), [progress/_efforts.html:21](../app/frontend/templates/progress/_efforts.html#L21), [progress/_exercise.html:113](../app/frontend/templates/progress/_exercise.html#L113), [progress/_focused.html:13](../app/frontend/templates/progress/_focused.html#L13), [progress/_header.html:15](../app/frontend/templates/progress/_header.html#L15), [progress/_highlights.html:7](../app/frontend/templates/progress/_highlights.html#L7), [progress/_history.html:35](../app/frontend/templates/progress/_history.html#L35), [progress/_metrics.html:8](../app/frontend/templates/progress/_metrics.html#L8), [progress/_overview.html:88](../app/frontend/templates/progress/_overview.html#L88), [progress/_plan_chart.html:3](../app/frontend/templates/progress/_plan_chart.html#L3), [progress/_plan_totals.html:16](../app/frontend/templates/progress/_plan_totals.html#L16), [sessions/_cardio.html:71](../app/frontend/templates/sessions/_cardio.html#L71), [sessions/_exercise.html:6](../app/frontend/templates/sessions/_exercise.html#L6), [sessions/_history.html:9](../app/frontend/templates/sessions/_history.html#L9), [sessions/_options.html:5](../app/frontend/templates/sessions/_options.html#L5), [sessions/_report.html:5](../app/frontend/templates/sessions/_report.html#L5), [sessions/_results.html:4](../app/frontend/templates/sessions/_results.html#L4), [sessions/_row.html:38](../app/frontend/templates/sessions/_row.html#L38), [sessions/_set_comparison.html:28](../app/frontend/templates/sessions/_set_comparison.html#L28), [sessions/_sheet.html:6](../app/frontend/templates/sessions/_sheet.html#L6), [sessions/_visit.html:25](../app/frontend/templates/sessions/_visit.html#L25), [sessions/active.html:28](../app/frontend/templates/sessions/active.html#L28), [sessions/start_conflict.html:21](../app/frontend/templates/sessions/start_conflict.html#L21), [workouts/_catalog_actions.html:18](../app/frontend/templates/workouts/_catalog_actions.html#L18), [workouts/_details.html:10](../app/frontend/templates/workouts/_details.html#L10), [workouts/_muscles.html:21](../app/frontend/templates/workouts/_muscles.html#L21), [workouts/_positions.html:5](../app/frontend/templates/workouts/_positions.html#L5), [workouts/_prescribe.html:90](../app/frontend/templates/workouts/_prescribe.html#L90), [workouts/_preview.html:39](../app/frontend/templates/workouts/_preview.html#L39), [workouts/_preview_muscles.html:8](../app/frontend/templates/workouts/_preview_muscles.html#L8), [workouts/_preview_position.html:25](../app/frontend/templates/workouts/_preview_position.html#L25), [workouts/_publication.html:48](../app/frontend/templates/workouts/_publication.html#L48), [workouts/_reminder.html:34](../app/frontend/templates/workouts/_reminder.html#L34), [workouts/_settings.html:21](../app/frontend/templates/workouts/_settings.html#L21), [workouts/next_targets.html:38](../app/frontend/templates/workouts/next_targets.html#L38), [workouts/review.html:92](../app/frontend/templates/workouts/review.html#L92)
 - **Verify** `e2e/test_ui_regressions.py::test_navigation_foundations`
 
 ### inline-selection
@@ -3080,9 +3549,9 @@ Pick a measure from the chart title
 - **States** Open, selected or dismissed
 - **Constraints** Keep the selection tied to the same metric as the switch.
 - **Alternatives** Progress measures stays inline.
-- **Example** [progress/_overview.html:16](../app/frontend/templates/progress/_overview.html#L16)
+- **Example** [progress/_overview.html:21](../app/frontend/templates/progress/_overview.html#L21)
 - No live example
-- **Consumers** [progress/_controls.html:217](../app/frontend/templates/progress/_controls.html#L217), [progress/_overview.html:16](../app/frontend/templates/progress/_overview.html#L16)
+- **Consumers** [progress/_controls.html:217](../app/frontend/templates/progress/_controls.html#L217), [progress/_overview.html:21](../app/frontend/templates/progress/_overview.html#L21)
 - **Verify** `e2e/test_progress_visuals.py::test_overview_metric_cards_and_custom_dates`
 
 ### menu-panel
@@ -3099,6 +3568,156 @@ Offer a compact disclosure panel without script
 - No live example
 - **Consumers** [_account.html:24](../app/frontend/templates/_account.html#L24), [components/create.html:8](../app/frontend/templates/components/create.html#L8)
 - **Verify** `e2e/test_access_and_dashboard.py::test_account_links_without_javascript`
+
+### metric-card
+
+Read a summary and select a measure
+
+- Progress · current · [progress/_metrics.html:66](../app/frontend/templates/progress/_metrics.html#L66)
+- **Inputs** Key, label, value, statistic, target, enabled flag and change
+- **Variants** Measure, jump or read-only
+- **States** Pressed, idle, unavailable or compared
+- **Constraints** Keep units and the accessible label with the value.
+- **Alternatives** Hold metrics show several static records.
+- **Example** [progress/_metrics.html:115](../app/frontend/templates/progress/_metrics.html#L115)
+- No live example
+- **Consumers** [progress/_exercise.html:139](../app/frontend/templates/progress/_exercise.html#L139), [progress/_metrics.html:115](../app/frontend/templates/progress/_metrics.html#L115), [progress/_plan_totals.html:8](../app/frontend/templates/progress/_plan_totals.html#L8)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
+### metric-comparison
+
+Compare the applied range with the previous period
+
+- Progress · current · [progress/_metrics.html:126](../app/frontend/templates/progress/_metrics.html#L126)
+- **Inputs** Both date ranges and availability
+- **Variants** Overview or plan
+- **States** Available or omitted
+- **Constraints** Hide the comparison with no matching history.
+- **Alternatives** Comparison tag compares attempts.
+- **Example** [progress/_overview.html:11](../app/frontend/templates/progress/_overview.html#L11)
+- No live example
+- **Consumers** [progress/_overview.html:11](../app/frontend/templates/progress/_overview.html#L11), [progress/_plan_totals.html:13](../app/frontend/templates/progress/_plan_totals.html#L13)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
+### metric-count
+
+Format a measured count with its unit
+
+- Progress · current · [progress/_metrics.html:11](../app/frontend/templates/progress/_metrics.html#L11)
+- **Inputs** Value and unit
+- **Variants** Singular or plural
+- **States** Zero, fractional or whole
+- **Constraints** Keep recorded kg precision and distance decimals.
+- **Alternatives** Metric value formats durations too.
+- **Example** [progress/_metrics.html:29](../app/frontend/templates/progress/_metrics.html#L29)
+- No live example
+- **Consumers** [progress/_efforts.html:87](../app/frontend/templates/progress/_efforts.html#L87), [progress/_focused.html:28](../app/frontend/templates/progress/_focused.html#L28), [progress/_history.html:6](../app/frontend/templates/progress/_history.html#L6), [progress/_metrics.html:29](../app/frontend/templates/progress/_metrics.html#L29), [progress/_periods.html:47](../app/frontend/templates/progress/_periods.html#L47)
+- **Verify** `e2e/test_progress_workout_journey.py::test_workout_progress_switches_metric_and_links_finished_attempts`
+
+### metric-dates
+
+Label a range of local dates
+
+- Progress · current · [progress/_metrics.html:121](../app/frontend/templates/progress/_metrics.html#L121)
+- **Inputs** Start and end dates
+- **Variants** Same year or across years
+- **States** Selected or previous
+- **Constraints** Include the year at the end.
+- **Alternatives** Period date labels a single tick.
+- **Example** [progress/_metrics.html:129](../app/frontend/templates/progress/_metrics.html#L129)
+- No live example
+- **Consumers** [progress/_calendar.html:127](../app/frontend/templates/progress/_calendar.html#L127), [progress/_focused.html:34](../app/frontend/templates/progress/_focused.html#L34), [progress/_highlights.html:76](../app/frontend/templates/progress/_highlights.html#L76), [progress/_history.html:14](../app/frontend/templates/progress/_history.html#L14), [progress/_metrics.html:129](../app/frontend/templates/progress/_metrics.html#L129), [progress/_overview.html:22](../app/frontend/templates/progress/_overview.html#L22)
+- **Verify** `e2e/test_progress_workout_journey.py::test_progress_chart_and_table_keep_the_return_path`
+
+### metric-glyph
+
+Identify a metric with its symbol
+
+- Progress · current · [progress/_metrics.html:2](../app/frontend/templates/progress/_metrics.html#L2)
+- **Inputs** Metric key and icon size
+- **Variants** Timer, activity, load or count
+- **States** Selected or idle
+- **Constraints** Pair the icon with a visible label.
+- **Alternatives** Icon provides the underlying paths.
+- **Example** [progress/_metrics.html:71](../app/frontend/templates/progress/_metrics.html#L71)
+- No live example
+- **Consumers** [progress/_controls.html:198](../app/frontend/templates/progress/_controls.html#L198), [progress/_metrics.html:71](../app/frontend/templates/progress/_metrics.html#L71)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
+### metric-grid
+
+Arrange summary cards responsively
+
+- Progress · current · [progress.css:144](../app/frontend/progress.css#L144)
+- **Inputs** Ordered metric cards
+- **Variants** Auto-fit or two columns
+- **States** Even or odd count
+- **Constraints** Let an orphan occupy the final row.
+- **Alternatives** Analysis layout pairs plots with records.
+- **Example** [progress/_exercise.html:137](../app/frontend/templates/progress/_exercise.html#L137)
+- No live example
+- **Consumers** [progress/_exercise.html:137](../app/frontend/templates/progress/_exercise.html#L137), [progress/_metrics.html:113](../app/frontend/templates/progress/_metrics.html#L113), [progress/_plan_totals.html:5](../app/frontend/templates/progress/_plan_totals.html#L5)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
+### metric-labels
+
+Look up units and Overview captions
+
+- Progress · current · [progress/_metrics.html:37](../app/frontend/templates/progress/_metrics.html#L37)
+- **Inputs** Metric key
+- **Variants** Counts, loads, durations or distance
+- **States** Available labels
+- **Constraints** Use the measurement supplied by the selected tab.
+- **Alternatives** Progress labels abbreviate switch text.
+- **Example** [progress/_metrics.html:34](../app/frontend/templates/progress/_metrics.html#L34)
+- No live example
+- **Consumers** [progress/_metrics.html:34](../app/frontend/templates/progress/_metrics.html#L34), [progress/_periods.html:34](../app/frontend/templates/progress/_periods.html#L34), [progress/_series.html:29](../app/frontend/templates/progress/_series.html#L29)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
+
+### metric-sparkline
+
+Preview a trend inside a statistic
+
+- Progress · current · [progress/_metrics.html:39](../app/frontend/templates/progress/_metrics.html#L39)
+- **Inputs** Scaled point pairs with gaps
+- **Variants** Desktop mini chart
+- **States** Visible, hidden or incomplete
+- **Constraints** Break the path across missing points.
+- **Alternatives** Attempt plot is interactive.
+- **Example** [progress/_metrics.html:89](../app/frontend/templates/progress/_metrics.html#L89)
+- No live example
+- **Consumers** [progress/_metrics.html:89](../app/frontend/templates/progress/_metrics.html#L89)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
+
+### metric-value
+
+Read a measurement in compact or detailed form
+
+- Progress · current · [progress/_metrics.html:17](../app/frontend/templates/progress/_metrics.html#L17)
+- **Inputs** Key, value and compact flag
+- **Variants** Elapsed time, count or measurement
+- **States** Available or missing
+- **Constraints** Convert training minutes to seconds before formatting.
+- **Alternatives** Exercise value uses the selected point.
+- **Example** [progress/_metrics.html:96](../app/frontend/templates/progress/_metrics.html#L96)
+- No live example
+- **Consumers** [progress/_focused.html:60](../app/frontend/templates/progress/_focused.html#L60), [progress/_metrics.html:96](../app/frontend/templates/progress/_metrics.html#L96), [progress/_overview.html:64](../app/frontend/templates/progress/_overview.html#L64), [progress/_periods.html:41](../app/frontend/templates/progress/_periods.html#L41), [progress/_plan_totals.html:7](../app/frontend/templates/progress/_plan_totals.html#L7), [progress/_programs.html:9](../app/frontend/templates/progress/_programs.html#L9)
+- **Verify** `e2e/test_progress_workout_journey.py::test_progress_chart_and_table_keep_the_return_path`
+
+### more-totals
+
+Show additional recorded totals
+
+- Progress · current · [progress/_plan_totals.html:15](../app/frontend/templates/progress/_plan_totals.html#L15)
+- **Inputs** Remaining measures
+- **Variants** Collapsed disclosure
+- **States** Open or closed
+- **Constraints** Reuse metric cards in the disclosure.
+- **Alternatives** History disclosure shows more sessions.
+- **Example** [progress/_plan_totals.html:15](../app/frontend/templates/progress/_plan_totals.html#L15)
+- No live example
+- **Consumers** [progress/_history.html:79](../app/frontend/templates/progress/_history.html#L79), [progress/_plan_totals.html:15](../app/frontend/templates/progress/_plan_totals.html#L15)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
 
 ### motion
 
@@ -3310,6 +3929,21 @@ Reveal additional Regular Workouts
 - **Consumers** [home/_choices.html:50](../app/frontend/templates/home/_choices.html#L50)
 - **Verify** `e2e/test_training_propagation.py::test_training_propagation`
 
+### overview-cards
+
+Group totals with preceding-period comparisons
+
+- Progress · current · [progress/_metrics.html:112](../app/frontend/templates/progress/_metrics.html#L112)
+- **Inputs** Statistics and accessible section title
+- **Variants** Training or Cardio
+- **States** Populated or empty
+- **Constraints** Enable only measured series.
+- **Alternatives** Plan totals use the selected subject.
+- **Example** [progress/_overview.html:10](../app/frontend/templates/progress/_overview.html#L10)
+- No live example
+- **Consumers** [progress/_overview.html:10](../app/frontend/templates/progress/_overview.html#L10)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
 ### overview-response
 
 Compose the Overview results fragment
@@ -3340,6 +3974,51 @@ Align the site header, main content and collection headings with responsive spac
 - **Consumers** [components/shell.html:4](../app/frontend/templates/components/shell.html#L4)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_frame_change`
 
+### period-bar
+
+Plot a grouped value and its touch target
+
+- Progress · current · [progress/_frequency_chart.html:53](../app/frontend/templates/progress/_frequency_chart.html#L53)
+- **Inputs** Index, count, value, chart top, sessions and span
+- **Variants** Day, week or month
+- **States** Missing, zero or positive
+- **Constraints** Only draw the zero stub for recorded work. Link to the period from the shared period plot.
+- **Alternatives** Trend series connects attempt values.
+- **Example** [progress/_periods.html:50](../app/frontend/templates/progress/_periods.html#L50)
+- No live example
+- **Consumers** [progress/_periods.html:50](../app/frontend/templates/progress/_periods.html#L50)
+- **Verify** `e2e/test_progress_visuals.py::test_frequency_chart_fits_sixteen_weeks`
+
+### period-date
+
+Label a grouped time axis
+
+- Progress · current · [progress/_frequency_chart.html:72](../app/frontend/templates/progress/_frequency_chart.html#L72)
+- **Inputs** Index, period count, start, span and monthly flag
+- **Variants** Month or day
+- **States** Sparse or crowded
+- **Constraints** Keep the last date visible outside the link.
+- **Alternatives** Attempt dates label individual sessions.
+- **Example** [progress/_periods.html:52](../app/frontend/templates/progress/_periods.html#L52)
+- No live example
+- **Consumers** [progress/_periods.html:52](../app/frontend/templates/progress/_periods.html#L52)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
+
+### period-plot
+
+Inspect a period on the grouped bar chart
+
+- Progress · current · [progress/_periods.html:3](../app/frontend/templates/progress/_periods.html#L3)
+- **Inputs** Buckets or weeks, ticks, range and unit
+- **Variants** Overview or Program
+- **States** Empty, populated or selected
+- **Constraints** Bound the span by count and use the same period URL as the table.
+- **Alternatives** Attempt plot links one session.
+- **Example** [progress/_overview.html:37](../app/frontend/templates/progress/_overview.html#L37)
+- No live example
+- **Consumers** [progress/_overview.html:37](../app/frontend/templates/progress/_overview.html#L37), [progress/_programs.html:65](../app/frontend/templates/progress/_programs.html#L65)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
 ### period-stepper
 
 Step between adjacent dates or weeks
@@ -3350,9 +4029,9 @@ Step between adjacent dates or weeks
 - **States** Available or disabled at a boundary
 - **Constraints** Preserve table context when stepping.
 - **Alternatives** Chart links jump directly to a period.
-- **Example** [progress/_focused.html:47](../app/frontend/templates/progress/_focused.html#L47)
+- **Example** [progress/_focused.html:53](../app/frontend/templates/progress/_focused.html#L53)
 - No live example
-- **Consumers** [progress/_focused.html:47](../app/frontend/templates/progress/_focused.html#L47)
+- **Consumers** [progress/_focused.html:53](../app/frontend/templates/progress/_focused.html#L53)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_steps_through_chart_and_calendar_dates`
 
 ### personal-grid
@@ -3625,6 +4304,21 @@ Identify a next placement or Exercise position
 - **Consumers** [programs/_details.html:166](../app/frontend/templates/programs/_details.html#L166), [workouts/_positions.html:103](../app/frontend/templates/workouts/_positions.html#L103), [workouts/next_targets.html:9](../app/frontend/templates/workouts/next_targets.html#L9)
 - **Verify** `e2e/test_program_controls.py::test_program_propagation`
 
+### plan-history
+
+Arrange searchable plan results with a chart return link
+
+- Progress · current · [progress/_programs.html:75](../app/frontend/templates/progress/_programs.html#L75)
+- **Inputs** Training weeks or Workout attempts
+- **Variants** Program or Workout
+- **States** Targeted or hidden
+- **Constraints** Retain horizontal scrolling on small screens.
+- **Alternatives** Exercise table expands individual efforts.
+- **Example** [progress/_programs.html:75](../app/frontend/templates/progress/_programs.html#L75)
+- No live example
+- **Consumers** [progress/_programs.html:75](../app/frontend/templates/progress/_programs.html#L75), [progress/_workouts.html:63](../app/frontend/templates/progress/_workouts.html#L63)
+- **Verify** `e2e/test_progress_workout_journey.py::test_progress_chart_and_table_keep_the_return_path`
+
 ### plan-link
 
 Link to a related planning action
@@ -3639,6 +4333,66 @@ Link to a related planning action
 - No live example
 - **Consumers** [components/collections.html:65](../app/frontend/templates/components/collections.html#L65), [components/program_editor.html:90](../app/frontend/templates/components/program_editor.html#L90), [components/workout_editor.html:15](../app/frontend/templates/components/workout_editor.html#L15), [exercises/_preview.html:29](../app/frontend/templates/exercises/_preview.html#L29), [programs/_details.html:227](../app/frontend/templates/programs/_details.html#L227), [programs/_preferences.html:64](../app/frontend/templates/programs/_preferences.html#L64), [sessions/_exercise.html:219](../app/frontend/templates/sessions/_exercise.html#L219), [workouts/_details.html:176](../app/frontend/templates/workouts/_details.html#L176), [workouts/_positions.html:16](../app/frontend/templates/workouts/_positions.html#L16), [static/workout-draft.js:46](../app/frontend/static/workout-draft.js#L46)
 - **Verify** `e2e/test_program_controls.py::test_program_propagation`
+
+### plan-totals
+
+Compare aggregate Workout and Program measures
+
+- Progress · current · [progress/_plan_totals.html:4](../app/frontend/templates/progress/_plan_totals.html#L4)
+- **Inputs** Recorded totals, available metrics and changes
+- **Variants** Workout or Program
+- **States** Up to four primary measures
+- **Constraints** Use elapsed display for time and retain precision for other totals.
+- **Alternatives** Overview cards include sparklines.
+- **Example** [progress/_programs.html:49](../app/frontend/templates/progress/_programs.html#L49)
+- No live example
+- **Consumers** [progress/_programs.html:49](../app/frontend/templates/progress/_programs.html#L49), [progress/_workouts.html:33](../app/frontend/templates/progress/_workouts.html#L33)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
+### plot-guides
+
+Read equal intervals and scale labels
+
+- Progress · current · [progress/_frequency_chart.html:31](../app/frontend/templates/progress/_frequency_chart.html#L31)
+- **Inputs** Ticks, span and left inset
+- **Variants** Line or bar chart
+- **States** Compact or full size
+- **Constraints** Distribute the supplied ticks evenly.
+- **Alternatives** Attempt dates label horizontal positions.
+- **Example** [progress/_controls.html:249](../app/frontend/templates/progress/_controls.html#L249)
+- No live example
+- **Consumers** [progress/_controls.html:249](../app/frontend/templates/progress/_controls.html#L249), [progress/_periods.html:36](../app/frontend/templates/progress/_periods.html#L36)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
+### plot-hint
+
+Explain chart legends and selection
+
+- Progress · current · [progress/_plan_chart.html:1](../app/frontend/templates/progress/_plan_chart.html#L1)
+- **Inputs** Tab, records and prescription changes
+- **Variants** Point, bar, star or diamond
+- **States** With or without measurement help
+- **Constraints** Limit the volume explanation to plan volume.
+- **Alternatives** Measure menu changes the series.
+- **Example** [progress/_exercise.html:178](../app/frontend/templates/progress/_exercise.html#L178)
+- No live example
+- **Consumers** [progress/_exercise.html:178](../app/frontend/templates/progress/_exercise.html#L178), [progress/_overview.html:39](../app/frontend/templates/progress/_overview.html#L39), [progress/_programs.html:67](../app/frontend/templates/progress/_programs.html#L67), [progress/_workouts.html:50](../app/frontend/templates/progress/_workouts.html#L50)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
+### plot-target
+
+Select a chart column even at zero
+
+- Progress · current · [progress/_frequency_chart.html:14](../app/frontend/templates/progress/_frequency_chart.html#L14)
+- **Inputs** Center and numeric stride
+- **Variants** Bar or point
+- **States** Active or idle
+- **Constraints** Bound the width and keep selection clear of the date.
+- **Alternatives** Calendar cells select a day.
+- **Example** [progress/_frequency_chart.html:57](../app/frontend/templates/progress/_frequency_chart.html#L57)
+- No live example
+- **Consumers** [progress/_controls.html:243](../app/frontend/templates/progress/_controls.html#L243), [progress/_frequency_chart.html:57](../app/frontend/templates/progress/_frequency_chart.html#L57)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
 
 ### preference-fields
 
@@ -3729,6 +4483,21 @@ Announce a successful preferences save
 - No live example
 - **Consumers** [components/shell.html:17](../app/frontend/templates/components/shell.html#L17)
 - **Verify** `e2e/test_weekly_goal.py::test_account_keyboard_and_saved_values`
+
+### prescription-change
+
+Explain changes from the preceding prescription
+
+- Progress · current · [progress/_workouts.html:130](../app/frontend/templates/progress/_workouts.html#L130)
+- **Inputs** Change summary and previous finish date
+- **Variants** First, changed or unchanged
+- **States** Visible in table and selected attempt
+- **Constraints** Compare with qualifying history outside the filter too.
+- **Alternatives** Comparison tag describes performance.
+- **Example** [progress/_workouts.html:130](../app/frontend/templates/progress/_workouts.html#L130)
+- No live example
+- **Consumers** [progress/_workouts.html:130](../app/frontend/templates/progress/_workouts.html#L130)
+- **Verify** `e2e/test_progress_workout_journey.py::test_workout_progress_switches_metric_and_links_finished_attempts`
 
 ### prescription-editor
 
@@ -3946,13 +4715,13 @@ Emphasize the primary action · submit, save, follow a link or open a disclosure
 
 - Shared CSS · .btn-primary · current · [base.css:153](../app/frontend/base.css#L153)
 - **Inputs** Native button, anchor or summary, visible label, optional SVG
-- **Variants** Use data-done for the centered Done link after Finish. data-schedule-action for Save, Reset, Defer and Start visit, data-recommend for publication advice, data-reminder-start for the compact play icon, data-training for a featured lead start or active cover, data-availability for the full-width Resume link, data-target-action for the sticky review footer, data-start for full-width starts and data-prescribe for a responsive Exercise submit. Button, [landing sign-in](../app/frontend/templates/home/landing.html#L18) via sign-in, link or disclosure summary in [Create](../app/frontend/templates/components/create.html#L5) and [Exercise Progress](../app/frontend/templates/progress/_exercise.html#L117) with [hidden marker](../app/frontend/base.css#L929-L930)
+- **Variants** Use data-done for the centered Done link after Finish. data-schedule-action for Save, Reset, Defer and Start visit, data-recommend for publication advice, data-reminder-start for the compact play icon, data-training for a featured lead start or active cover, data-availability for the full-width Resume link, data-target-action for the sticky review footer, data-start for full-width starts and data-prescribe for a responsive Exercise submit. Button, [landing sign-in](../app/frontend/templates/home/landing.html#L18) via sign-in, link or disclosure summary in [Create](../app/frontend/templates/components/create.html#L5) and [Exercise Progress](../app/frontend/templates/progress/_exercise.html#L112) with [hidden marker](../app/frontend/base.css#L929-L930)
 - **States** Rest, focus, hover, pressed, open or closed disclosure, disabled button, reduced motion
 - **Constraints** Use native disabled on buttons only. Keep the label visible.
 - **Alternatives** Secondary action .btn-ghost or .btn-ghost-accent (secondary-action)
 - **Example** [components/shell.html:23](../app/frontend/templates/components/shell.html#L23)
 - [Local gallery](http://127.0.0.1:8023/#primary-action) · [Scenario](gallery/primary-action.html) · Ready, Disabled, Busy
-- **Consumers** [components/choice_sheet.html:63](../app/frontend/templates/components/choice_sheet.html#L63), [components/collections.html:53](../app/frontend/templates/components/collections.html#L53), [components/create.html:5](../app/frontend/templates/components/create.html#L5), [components/discovery.html:66](../app/frontend/templates/components/discovery.html#L66), [components/draft_actions.html:30](../app/frontend/templates/components/draft_actions.html#L30), [components/draft_picker.html:29](../app/frontend/templates/components/draft_picker.html#L29), [components/forms.html:13](../app/frontend/templates/components/forms.html#L13), [components/library_cards.html:104](../app/frontend/templates/components/library_cards.html#L104), [components/picker.html:94](../app/frontend/templates/components/picker.html#L94), [components/private_exercises.html:35](../app/frontend/templates/components/private_exercises.html#L35), [components/publication.html:114](../app/frontend/templates/components/publication.html#L114), [components/schedule.html:4](../app/frontend/templates/components/schedule.html#L4), [components/shell.html:23](../app/frontend/templates/components/shell.html#L23), [error.html:35](../app/frontend/templates/error.html#L35), [exercises/_preview.html:127](../app/frontend/templates/exercises/_preview.html#L127), [home/_reminders.html:81](../app/frontend/templates/home/_reminders.html#L81), [home/_suggestions.html:46](../app/frontend/templates/home/_suggestions.html#L46), [programs/_follow_actions.html:5](../app/frontend/templates/programs/_follow_actions.html#L5), [programs/_run.html:38](../app/frontend/templates/programs/_run.html#L38), [programs/_runs.html:51](../app/frontend/templates/programs/_runs.html#L51), [programs/restart_options.html:55](../app/frontend/templates/programs/restart_options.html#L55), [progress/_controls.html:278](../app/frontend/templates/progress/_controls.html#L278), [progress/_exercise.html:117](../app/frontend/templates/progress/_exercise.html#L117), [sessions/_cardio.html:112](../app/frontend/templates/sessions/_cardio.html#L112), [sessions/_exercise.html:247](../app/frontend/templates/sessions/_exercise.html#L247), [sessions/_history.html:38](../app/frontend/templates/sessions/_history.html#L38), [sessions/_options.html:112](../app/frontend/templates/sessions/_options.html#L112), [sessions/_report.html:245](../app/frontend/templates/sessions/_report.html#L245), [sessions/_visit.html:24](../app/frontend/templates/sessions/_visit.html#L24), [sessions/active.html:599](../app/frontend/templates/sessions/active.html#L599), [sessions/start_conflict.html:20](../app/frontend/templates/sessions/start_conflict.html#L20), [workouts/_details.html:45](../app/frontend/templates/workouts/_details.html#L45), [workouts/_positions.html:281](../app/frontend/templates/workouts/_positions.html#L281), [workouts/_prescribe.html:162](../app/frontend/templates/workouts/_prescribe.html#L162), [workouts/_preview.html:85](../app/frontend/templates/workouts/_preview.html#L85), [workouts/_reminder.html:170](../app/frontend/templates/workouts/_reminder.html#L170), [workouts/_settings.html:83](../app/frontend/templates/workouts/_settings.html#L83), [workouts/next_targets.html:170](../app/frontend/templates/workouts/next_targets.html#L170), [workouts/review.html:91](../app/frontend/templates/workouts/review.html#L91)
+- **Consumers** [components/choice_sheet.html:63](../app/frontend/templates/components/choice_sheet.html#L63), [components/collections.html:53](../app/frontend/templates/components/collections.html#L53), [components/create.html:5](../app/frontend/templates/components/create.html#L5), [components/discovery.html:66](../app/frontend/templates/components/discovery.html#L66), [components/draft_actions.html:30](../app/frontend/templates/components/draft_actions.html#L30), [components/draft_picker.html:29](../app/frontend/templates/components/draft_picker.html#L29), [components/forms.html:13](../app/frontend/templates/components/forms.html#L13), [components/library_cards.html:104](../app/frontend/templates/components/library_cards.html#L104), [components/picker.html:94](../app/frontend/templates/components/picker.html#L94), [components/private_exercises.html:35](../app/frontend/templates/components/private_exercises.html#L35), [components/publication.html:114](../app/frontend/templates/components/publication.html#L114), [components/schedule.html:4](../app/frontend/templates/components/schedule.html#L4), [components/shell.html:23](../app/frontend/templates/components/shell.html#L23), [error.html:35](../app/frontend/templates/error.html#L35), [exercises/_preview.html:127](../app/frontend/templates/exercises/_preview.html#L127), [home/_reminders.html:81](../app/frontend/templates/home/_reminders.html#L81), [home/_suggestions.html:46](../app/frontend/templates/home/_suggestions.html#L46), [programs/_follow_actions.html:5](../app/frontend/templates/programs/_follow_actions.html#L5), [programs/_run.html:38](../app/frontend/templates/programs/_run.html#L38), [programs/_runs.html:51](../app/frontend/templates/programs/_runs.html#L51), [programs/restart_options.html:55](../app/frontend/templates/programs/restart_options.html#L55), [progress/_controls.html:278](../app/frontend/templates/progress/_controls.html#L278), [progress/_exercise.html:112](../app/frontend/templates/progress/_exercise.html#L112), [sessions/_cardio.html:112](../app/frontend/templates/sessions/_cardio.html#L112), [sessions/_exercise.html:247](../app/frontend/templates/sessions/_exercise.html#L247), [sessions/_history.html:38](../app/frontend/templates/sessions/_history.html#L38), [sessions/_options.html:112](../app/frontend/templates/sessions/_options.html#L112), [sessions/_report.html:245](../app/frontend/templates/sessions/_report.html#L245), [sessions/_visit.html:24](../app/frontend/templates/sessions/_visit.html#L24), [sessions/active.html:599](../app/frontend/templates/sessions/active.html#L599), [sessions/start_conflict.html:20](../app/frontend/templates/sessions/start_conflict.html#L20), [workouts/_details.html:45](../app/frontend/templates/workouts/_details.html#L45), [workouts/_positions.html:281](../app/frontend/templates/workouts/_positions.html#L281), [workouts/_prescribe.html:162](../app/frontend/templates/workouts/_prescribe.html#L162), [workouts/_preview.html:85](../app/frontend/templates/workouts/_preview.html#L85), [workouts/_reminder.html:170](../app/frontend/templates/workouts/_reminder.html#L170), [workouts/_settings.html:83](../app/frontend/templates/workouts/_settings.html#L83), [workouts/next_targets.html:170](../app/frontend/templates/workouts/next_targets.html#L170), [workouts/review.html:91](../app/frontend/templates/workouts/review.html#L91)
 - **Verify** `e2e/test_ui_regressions.py::test_ui_screenshots_training`
 
 ### private-decisions
@@ -3997,7 +4766,7 @@ Mark a private Exercise
 - **Alternatives** Exercise label credits public authors.
 - **Example** [exercises/_source.html:44](../app/frontend/templates/exercises/_source.html#L44)
 - No live example
-- **Consumers** [exercises/_source.html:44](../app/frontend/templates/exercises/_source.html#L44), [progress/_controls.html:48](../app/frontend/templates/progress/_controls.html#L48), [progress/_exercise.html:74](../app/frontend/templates/progress/_exercise.html#L74), [sessions/_exercise.html:58](../app/frontend/templates/sessions/_exercise.html#L58), [sessions/_results.html:96](../app/frontend/templates/sessions/_results.html#L96), [workouts/review.html:48](../app/frontend/templates/workouts/review.html#L48)
+- **Consumers** [exercises/_source.html:44](../app/frontend/templates/exercises/_source.html#L44), [progress/_controls.html:48](../app/frontend/templates/progress/_controls.html#L48), [progress/_exercise.html:73](../app/frontend/templates/progress/_exercise.html#L73), [sessions/_exercise.html:58](../app/frontend/templates/sessions/_exercise.html#L58), [sessions/_results.html:96](../app/frontend/templates/sessions/_results.html#L96), [workouts/review.html:48](../app/frontend/templates/workouts/review.html#L48)
 - **Verify** `e2e/test_workout_details.py::test_workout_propagation`
 
 ### private-report
@@ -4375,6 +5144,21 @@ Count personal Workouts and Exercise positions
 - **Consumers** [programs/_details.html:53](../app/frontend/templates/programs/_details.html#L53)
 - **Verify** `e2e/test_run_journey.py::test_placement_return_and_week`
 
+### program-trend
+
+Inspect Program training by local week
+
+- Progress · current · [progress/_programs.html:63](../app/frontend/templates/progress/_programs.html#L63)
+- **Inputs** Program, Run, measure and latest active week
+- **Variants** Weekly totals
+- **States** Selected or idle
+- **Constraints** Use the filtered period destination.
+- **Alternatives** Workout trend tracks individual attempts.
+- **Example** [progress/_programs.html:63](../app/frontend/templates/progress/_programs.html#L63)
+- No live example
+- **Consumers** [progress/_programs.html:63](../app/frontend/templates/progress/_programs.html#L63)
+- **Verify** `e2e/test_cardio_plan_progress.py::test_cardio_workout_and_program_progress_filters_and_drills_into_session`
+
 ### program-week
 
 Check Program assignments and completions by day
@@ -4424,15 +5208,15 @@ Initialize a replacement view and return focus
 
 Summarize Cardio separately on Overview
 
-- Progress · current · [progress/_overview.html:123](../app/frontend/templates/progress/_overview.html#L123)
+- Progress · current · [progress/_overview.html:87](../app/frontend/templates/progress/_overview.html#L87)
 - **Inputs** Additional statistics
 - **Variants** Cardio statistics cards
 - **States** Present or omitted
 - **Constraints** Reuse overview cards when Cardio results exist.
 - **Alternatives** Strength totals use the first group.
-- **Example** [progress/_overview.html:123](../app/frontend/templates/progress/_overview.html#L123)
+- **Example** [progress/_overview.html:87](../app/frontend/templates/progress/_overview.html#L87)
 - No live example
-- **Consumers** [progress/_overview.html:123](../app/frontend/templates/progress/_overview.html#L123)
+- **Consumers** [progress/_overview.html:87](../app/frontend/templates/progress/_overview.html#L87)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
 
 ### progress-empty
@@ -4445,24 +5229,24 @@ Recover from missing training results
 - **States** No history, no matches or all dates exhausted
 - **Constraints** Keep the subject when widening the range.
 - **Alternatives** Library empty links to Discover.
-- **Example** [progress/_overview.html:115](../app/frontend/templates/progress/_overview.html#L115)
+- **Example** [progress/_overview.html:79](../app/frontend/templates/progress/_overview.html#L79)
 - No live example
-- **Consumers** [progress/_exercise.html:89](../app/frontend/templates/progress/_exercise.html#L89), [progress/_overview.html:115](../app/frontend/templates/progress/_overview.html#L115), [progress/_programs.html:40](../app/frontend/templates/progress/_programs.html#L40), [progress/_workouts.html:24](../app/frontend/templates/progress/_workouts.html#L24)
+- **Consumers** [progress/_exercise.html:88](../app/frontend/templates/progress/_exercise.html#L88), [progress/_overview.html:79](../app/frontend/templates/progress/_overview.html#L79), [progress/_programs.html:40](../app/frontend/templates/progress/_programs.html#L40), [progress/_workouts.html:24](../app/frontend/templates/progress/_workouts.html#L24)
 - **Verify** `e2e/test_progress_propagation.py::test_progress_propagation`
 
 ### progress-enhancement
 
-Attach result inspection to a filtered view
+Show chart and calendar tooltips in the current result view
 
 - Progress · current · [progress/_controls_script.html:12](../app/frontend/templates/progress/_controls_script.html#L12)
 - **Inputs** Current tab and qualifying results
-- **Variants** Shared tooltip with optional attempt details
+- **Variants** Calendar date, weekly bar or attempt
 - **States** Hidden, hovered or focused
-- **Constraints** Include attempt behavior only with matching Exercises or Workouts.
+- **Constraints** Reuse the focused point title and leave pointer events on the plot.
 - **Alternatives** Progress header loads the persistent listeners.
-- **Example** [progress/_overview.html:128](../app/frontend/templates/progress/_overview.html#L128)
+- **Example** [progress/_overview.html:92](../app/frontend/templates/progress/_overview.html#L92)
 - No live example
-- **Consumers** [progress/_exercise.html:390](../app/frontend/templates/progress/_exercise.html#L390), [progress/_overview.html:128](../app/frontend/templates/progress/_overview.html#L128), [progress/_programs.html:168](../app/frontend/templates/progress/_programs.html#L168), [progress/_workouts.html:230](../app/frontend/templates/progress/_workouts.html#L230)
+- **Consumers** [progress/_exercise.html:312](../app/frontend/templates/progress/_exercise.html#L312), [progress/_overview.html:92](../app/frontend/templates/progress/_overview.html#L92), [progress/_programs.html:126](../app/frontend/templates/progress/_programs.html#L126), [progress/_workouts.html:172](../app/frontend/templates/progress/_workouts.html#L172)
 - **Verify** `e2e/test_progress_propagation.py::test_progress_propagation`
 
 ### progress-exercise
@@ -4492,7 +5276,7 @@ Filter the full or partial progress response
 - **Alternatives** History filters search locally without a GET.
 - **Example** [progress/_overview.html:8](../app/frontend/templates/progress/_overview.html#L8)
 - No live example
-- **Consumers** [progress/_exercise.html:51](../app/frontend/templates/progress/_exercise.html#L51), [progress/_overview.html:8](../app/frontend/templates/progress/_overview.html#L8), [progress/_programs.html:30](../app/frontend/templates/progress/_programs.html#L30), [progress/_workouts.html:13](../app/frontend/templates/progress/_workouts.html#L13)
+- **Consumers** [progress/_exercise.html:50](../app/frontend/templates/progress/_exercise.html#L50), [progress/_overview.html:8](../app/frontend/templates/progress/_overview.html#L8), [progress/_programs.html:30](../app/frontend/templates/progress/_programs.html#L30), [progress/_workouts.html:13](../app/frontend/templates/progress/_workouts.html#L13)
 - **Verify** `e2e/test_progress_propagation.py::test_progress_propagation`
 
 ### progress-header
@@ -4522,7 +5306,7 @@ Dismiss a Progress dialog inside a filter form
 - **Alternatives** Use sheet-heading directly for independent forms.
 - **Example** [progress/_controls_script.html:4](../app/frontend/templates/progress/_controls_script.html#L4)
 - No live example
-- **Consumers** [progress/_calendar.html:120](../app/frontend/templates/progress/_calendar.html#L120), [progress/_controls.html:91](../app/frontend/templates/progress/_controls.html#L91), [progress/_controls_script.html:4](../app/frontend/templates/progress/_controls_script.html#L4), [progress/_highlights.html:79](../app/frontend/templates/progress/_highlights.html#L79), [progress/_history.html:64](../app/frontend/templates/progress/_history.html#L64)
+- **Consumers** [progress/_calendar.html:125](../app/frontend/templates/progress/_calendar.html#L125), [progress/_controls.html:91](../app/frontend/templates/progress/_controls.html#L91), [progress/_controls_script.html:4](../app/frontend/templates/progress/_controls_script.html#L4), [progress/_highlights.html:73](../app/frontend/templates/progress/_highlights.html#L73), [progress/_history.html:70](../app/frontend/templates/progress/_history.html#L70)
 - **Verify** `e2e/test_progress_propagation.py::test_progress_propagation`
 
 ### progress-labels
@@ -4537,7 +5321,7 @@ Shorten chart labels while retaining full names
 - **Alternatives** Metric units describe the value.
 - **Example** [progress/_controls.html:6](../app/frontend/templates/progress/_controls.html#L6)
 - No live example
-- **Consumers** [progress/_attempt.html:29](../app/frontend/templates/progress/_attempt.html#L29), [progress/_controls.html:6](../app/frontend/templates/progress/_controls.html#L6)
+- **Consumers** [progress/_attempt.html:31](../app/frontend/templates/progress/_attempt.html#L31), [progress/_controls.html:6](../app/frontend/templates/progress/_controls.html#L6)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_controls_and_scoped_records`
 
 ### progress-link
@@ -4546,28 +5330,28 @@ Follow a training result or inspect more detail
 
 - base.css · current · [base.css:286](../app/frontend/base.css#L286)
 - **Inputs** Native link or button
-- **Variants** Underlined, padded data-on-demand, compact data-report or data-progress-back before the breadcrumb
+- **Variants** Underlined, data-resistance for hold review, padded data-on-demand, compact data-report or data-progress-back before the breadcrumb
 - **States** Available or hovered
 - **Constraints** Keep the destination specific to the displayed result.
 - **Alternatives** Plan link supplies larger navigation targets.
 - **Example** [sessions/_report.html:7](../app/frontend/templates/sessions/_report.html#L7)
 - No live example
-- **Consumers** [home/_choices.html:67](../app/frontend/templates/home/_choices.html#L67), [home/_dashboard.html:50](../app/frontend/templates/home/_dashboard.html#L50), [home/_recent.html:6](../app/frontend/templates/home/_recent.html#L6), [home/_reminders.html:166](../app/frontend/templates/home/_reminders.html#L166), [home/_training.html:14](../app/frontend/templates/home/_training.html#L14), [home/_week.html:66](../app/frontend/templates/home/_week.html#L66), [progress/_calendar.html:149](../app/frontend/templates/progress/_calendar.html#L149), [progress/_exercise.html:71](../app/frontend/templates/progress/_exercise.html#L71), [progress/_header.html:12](../app/frontend/templates/progress/_header.html#L12), [progress/_overview.html:104](../app/frontend/templates/progress/_overview.html#L104), [progress/_programs.html:152](../app/frontend/templates/progress/_programs.html#L152), [progress/_workouts.html:215](../app/frontend/templates/progress/_workouts.html#L215), [sessions/_report.html:7](../app/frontend/templates/sessions/_report.html#L7), [sessions/_results.html:154](../app/frontend/templates/sessions/_results.html#L154), [sessions/start_conflict.html:27](../app/frontend/templates/sessions/start_conflict.html#L27)
+- **Consumers** [home/_choices.html:67](../app/frontend/templates/home/_choices.html#L67), [home/_dashboard.html:50](../app/frontend/templates/home/_dashboard.html#L50), [home/_recent.html:6](../app/frontend/templates/home/_recent.html#L6), [home/_reminders.html:166](../app/frontend/templates/home/_reminders.html#L166), [home/_training.html:14](../app/frontend/templates/home/_training.html#L14), [home/_week.html:66](../app/frontend/templates/home/_week.html#L66), [progress/_calendar.html:154](../app/frontend/templates/progress/_calendar.html#L154), [progress/_exercise.html:70](../app/frontend/templates/progress/_exercise.html#L70), [progress/_header.html:12](../app/frontend/templates/progress/_header.html#L12), [progress/_overview.html:68](../app/frontend/templates/progress/_overview.html#L68), [progress/_programs.html:110](../app/frontend/templates/progress/_programs.html#L110), [progress/_workouts.html:157](../app/frontend/templates/progress/_workouts.html#L157), [sessions/_report.html:7](../app/frontend/templates/sessions/_report.html#L7), [sessions/_results.html:152](../app/frontend/templates/sessions/_results.html#L152), [sessions/start_conflict.html:27](../app/frontend/templates/sessions/start_conflict.html#L27)
 - **Verify** `e2e/test_application_journeys.py::test_filter_session_history_and_return`
 
 ### progress-matches
 
 Choose an Exercise from full-page search results
 
-- Progress · current · [progress/_exercise.html:54](../app/frontend/templates/progress/_exercise.html#L54)
+- Progress · current · [progress/_exercise.html:53](../app/frontend/templates/progress/_exercise.html#L53)
 - **Inputs** Query and qualifying Exercises
 - **Variants** Linked matches or search guidance
 - **States** Matching, no matches or first use
 - **Constraints** Use server-generated filtered destinations.
 - **Alternatives** Progress picker selects in place.
-- **Example** [progress/_exercise.html:54](../app/frontend/templates/progress/_exercise.html#L54)
+- **Example** [progress/_exercise.html:53](../app/frontend/templates/progress/_exercise.html#L53)
 - No live example
-- **Consumers** [progress/_exercise.html:54](../app/frontend/templates/progress/_exercise.html#L54), [progress/_filters.html:169](../app/frontend/templates/progress/_filters.html#L169)
+- **Consumers** [progress/_exercise.html:53](../app/frontend/templates/progress/_exercise.html#L53), [progress/_filters.html:169](../app/frontend/templates/progress/_filters.html#L169)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_controls_and_scoped_records`
 
 ### progress-measures
@@ -4619,7 +5403,7 @@ Search and select a history subject
 
 Navigate chart and calendar dates with arrow keys
 
-- Progress · current · [static/progress.js:275](../app/frontend/static/progress.js#L275)
+- Progress · current · [static/progress.js:284](../app/frontend/static/progress.js#L284)
 - **Inputs** Responsive SVG, labels and tooltip
 - **Variants** Calendar week or chart point
 - **States** Selected, hovered, focused or resized
@@ -4657,8 +5441,23 @@ Select a training interval or chart measure
 - **Alternatives** Collection tabs follow links.
 - **Example** [progress/_header.html:27](../app/frontend/templates/progress/_header.html#L27)
 - [Local gallery](http://127.0.0.1:8023/#progress-switch) · [Scenario](gallery/progress-switch.html) · Period, Grouping
-- **Consumers** [progress/_controls.html:31](../app/frontend/templates/progress/_controls.html#L31), [progress/_header.html:27](../app/frontend/templates/progress/_header.html#L27), [progress/_overview.html:19](../app/frontend/templates/progress/_overview.html#L19)
+- **Consumers** [progress/_controls.html:31](../app/frontend/templates/progress/_controls.html#L31), [progress/_header.html:27](../app/frontend/templates/progress/_header.html#L27), [progress/_overview.html:24](../app/frontend/templates/progress/_overview.html#L24)
 - **Verify** `e2e/test_progress_propagation.py::test_progress_propagation`
+
+### progress-table
+
+Read aligned Progress columns
+
+- Progress · current · [base.css:283](../app/frontend/base.css#L283)
+- **Inputs** Native caption, headings, data and links
+- **Variants** Calendar, frequency, Program or attempt
+- **States** Full or compact
+- **Constraints** Use row and column headings with actual links.
+- **Alternatives** History entry offers a compact preview.
+- **Example** [progress/_calendar.html:131](../app/frontend/templates/progress/_calendar.html#L131)
+- No live example
+- **Consumers** [progress/_calendar.html:131](../app/frontend/templates/progress/_calendar.html#L131), [progress/_exercise.html:205](../app/frontend/templates/progress/_exercise.html#L205), [progress/_overview.html:42](../app/frontend/templates/progress/_overview.html#L42), [progress/_programs.html:82](../app/frontend/templates/progress/_programs.html#L82), [progress/_workouts.html:70](../app/frontend/templates/progress/_workouts.html#L70)
+- **Verify** `e2e/test_progress_workout_journey.py::test_progress_chart_and_table_keep_the_return_path`
 
 ### progress-workout
 
@@ -4930,6 +5729,66 @@ Reopen recent Finished Sessions
 - **Consumers** [home/_dashboard.html:28](../app/frontend/templates/home/_dashboard.html#L28)
 - **Verify** `e2e/test_access_and_dashboard.py::test_dashboard_shortcuts_and_empty_state`
 
+### record-amount
+
+Show a record value and improvement
+
+- Progress · current · [progress/_efforts.html:1](../app/frontend/templates/progress/_efforts.html#L1)
+- **Inputs** Record, original unit and positive difference
+- **Variants** Individual effort or highlights
+- **States** Strict improvement
+- **Constraints** Keep the recorded precision for load.
+- **Alternatives** Comparison tag can show decreases.
+- **Example** [progress/_efforts.html:31](../app/frontend/templates/progress/_efforts.html#L31)
+- No live example
+- **Consumers** [progress/_efforts.html:31](../app/frontend/templates/progress/_efforts.html#L31), [progress/_highlights.html:19](../app/frontend/templates/progress/_highlights.html#L19)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
+### record-award
+
+Open the session that earned a personal record
+
+- Progress · current · [progress/_highlights.html:4](../app/frontend/templates/progress/_highlights.html#L4)
+- **Inputs** Record and tab
+- **Variants** Exercise or metric caption
+- **States** Recent or full list
+- **Constraints** Include the date and previous best.
+- **Alternatives** Record amount shows only values.
+- **Example** [progress/_highlights.html:62](../app/frontend/templates/progress/_highlights.html#L62)
+- No live example
+- **Consumers** [progress/_highlights.html:62](../app/frontend/templates/progress/_highlights.html#L62)
+- **Verify** `e2e/test_progress_workout_journey.py::test_personal_records_agree_across_exercise_overview_and_finished_session`
+
+### record-dialog
+
+Inspect all personal records in the range
+
+- Progress · current · [progress/_highlights.html:71](../app/frontend/templates/progress/_highlights.html#L71)
+- **Inputs** Scoped records and dates
+- **Variants** All matching records
+- **States** Open or closed
+- **Constraints** Use the shared dialog heading for dismissal.
+- **Alternatives** History dialog lists attempts.
+- **Example** [progress/_highlights.html:71](../app/frontend/templates/progress/_highlights.html#L71)
+- No live example
+- **Consumers** [progress/_highlights.html:71](../app/frontend/templates/progress/_highlights.html#L71)
+- **Verify** `e2e/test_cardio_exercise_progress.py::test_progress_record_dialog`
+
+### record-highlights
+
+Find recent personal records and their reports
+
+- Progress · current · [progress/_highlights.html:33](../app/frontend/templates/progress/_highlights.html#L33)
+- **Inputs** Scoped history and tab
+- **Variants** Personal or recent
+- **States** Baseline, short list or overflow
+- **Constraints** Show at most four before the full dialog.
+- **Alternatives** Effort records stay with an occurrence.
+- **Example** [progress/_exercise.html:188](../app/frontend/templates/progress/_exercise.html#L188)
+- No live example
+- **Consumers** [progress/_exercise.html:188](../app/frontend/templates/progress/_exercise.html#L188), [progress/_overview.html:82](../app/frontend/templates/progress/_overview.html#L82), [progress/_programs.html:69](../app/frontend/templates/progress/_programs.html#L69), [progress/_workouts.html:53](../app/frontend/templates/progress/_workouts.html#L53)
+- **Verify** `e2e/test_progress_workout_journey.py::test_personal_records_agree_across_exercise_overview_and_finished_session`
+
 ### record-summary
 
 Read a personal record against its previous best
@@ -4942,7 +5801,7 @@ Read a personal record against its previous best
 - **Alternatives** Report records links to the chart.
 - **Example** [sessions/_results.html:64](../app/frontend/templates/sessions/_results.html#L64)
 - No live example
-- **Consumers** [progress/_exercise.html:210](../app/frontend/templates/progress/_exercise.html#L210), [sessions/_results.html:64](../app/frontend/templates/sessions/_results.html#L64)
+- **Consumers** [progress/_exercise_points.html:12](../app/frontend/templates/progress/_exercise_points.html#L12), [sessions/_results.html:64](../app/frontend/templates/sessions/_results.html#L64)
 - **Verify** `e2e/test_cardio_exercise_progress.py::test_saved_result_propagation`
 
 ### recovery-actions
@@ -5225,9 +6084,9 @@ Identify winning occurrences
 - **States** One or multiple wins
 - **Constraints** Keep records under the winning occurrence.
 - **Alternatives** Report records summarizes across movements.
-- **Example** [sessions/_results.html:148](../app/frontend/templates/sessions/_results.html#L148)
+- **Example** [sessions/_results.html:146](../app/frontend/templates/sessions/_results.html#L146)
 - No live example
-- **Consumers** [sessions/_results.html:148](../app/frontend/templates/sessions/_results.html#L148)
+- **Consumers** [sessions/_results.html:146](../app/frontend/templates/sessions/_results.html#L146)
 - **Verify** `e2e/test_application_journeys.py::test_session_filters_and_later_record`
 
 ### report-comparison
@@ -5300,9 +6159,9 @@ Inspect one performed Exercise occurrence
 - **States** Complete, partial, skipped or removed
 - **Constraints** Retain the saved identity, notes and Progress destination.
 - **Alternatives** Active training permits edits.
-- **Example** [sessions/_results.html:198](../app/frontend/templates/sessions/_results.html#L198)
+- **Example** [sessions/_results.html:196](../app/frontend/templates/sessions/_results.html#L196)
 - No live example
-- **Consumers** [sessions/_results.html:198](../app/frontend/templates/sessions/_results.html#L198)
+- **Consumers** [sessions/_results.html:196](../app/frontend/templates/sessions/_results.html#L196)
 - **Verify** `e2e/test_application_journeys.py::test_session_filters_and_later_record`
 
 ### report-frame
@@ -5384,7 +6243,7 @@ Open winning measures from an attempt
 
 Review the ordered Exercise list
 
-- sessions/_results.html · current · [sessions/_results.html:176](../app/frontend/templates/sessions/_results.html#L176)
+- sessions/_results.html · current · [sessions/_results.html:174](../app/frontend/templates/sessions/_results.html#L174)
 - **Inputs** Cards, logged count and totals
 - **Variants** Single or multiple disclosures
 - **States** Open, collapsed, all open or empty
@@ -5405,9 +6264,9 @@ Read saved set and side outcomes
 - **States** Completed, partial or skipped
 - **Constraints** Keep notes with their own side.
 - **Alternatives** Cardio outcome has no numbered sets.
-- **Example** [sessions/_results.html:147](../app/frontend/templates/sessions/_results.html#L147)
+- **Example** [sessions/_results.html:145](../app/frontend/templates/sessions/_results.html#L145)
 - No live example
-- **Consumers** [sessions/_results.html:147](../app/frontend/templates/sessions/_results.html#L147)
+- **Consumers** [sessions/_results.html:145](../app/frontend/templates/sessions/_results.html#L145)
 - **Verify** `tests/test_timed_strength.py::test_separate_hold_prescription`
 
 ### report-totals
@@ -5529,6 +6388,21 @@ Announce result count and choose layout
 - No live example
 - **Consumers** [components/collections.html:205](../app/frontend/templates/components/collections.html#L205), [exercises/discover.html:12](../app/frontend/templates/exercises/discover.html#L12), [programs/discover.html:10](../app/frontend/templates/programs/discover.html#L10), [workouts/discover.html:10](../app/frontend/templates/workouts/discover.html#L10)
 - **Verify** `e2e/test_library_navigation.py::test_collection_card_hover_and_list_art`
+
+### result-history
+
+Browse recent attempts or training weeks
+
+- Progress · current · [progress/_history.html:50](../app/frontend/templates/progress/_history.html#L50)
+- **Inputs** Filtered history
+- **Variants** Weeks or sessions
+- **States** First six or expanded
+- **Constraints** Keep the complete table available separately.
+- **Alternatives** History dialog lists matching reports.
+- **Example** [progress/_exercise.html:191](../app/frontend/templates/progress/_exercise.html#L191)
+- No live example
+- **Consumers** [progress/_exercise.html:191](../app/frontend/templates/progress/_exercise.html#L191), [progress/_programs.html:71](../app/frontend/templates/progress/_programs.html#L71), [progress/_workouts.html:59](../app/frontend/templates/progress/_workouts.html#L59)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_session_history_dialog`
 
 ### resume-action
 
@@ -5872,7 +6746,7 @@ Mark an action as saving without changing its name
 - **Alternatives** native-save for ordinary POST
 - **Example** [static/program-draft.js:317](../app/frontend/static/program-draft.js#L317)
 - No live example
-- **Consumers** [static/account.js:125](../app/frontend/static/account.js#L125), [static/private-editor.js:30](../app/frontend/static/private-editor.js#L30), [static/program-draft.js:317](../app/frontend/static/program-draft.js#L317), [static/progress.js:149](../app/frontend/static/progress.js#L149), [static/session-dialogs.js:235](../app/frontend/static/session-dialogs.js#L235), [static/workout-draft.js:569](../app/frontend/static/workout-draft.js#L569)
+- **Consumers** [static/account.js:125](../app/frontend/static/account.js#L125), [static/private-editor.js:30](../app/frontend/static/private-editor.js#L30), [static/program-draft.js:317](../app/frontend/static/program-draft.js#L317), [static/progress.js:158](../app/frontend/static/progress.js#L158), [static/session-dialogs.js:235](../app/frontend/static/session-dialogs.js#L235), [static/workout-draft.js:569](../app/frontend/static/workout-draft.js#L569)
 - **Verify** `e2e/test_ui_regressions.py::test_busy_submit_once`
 
 ### schedule-actions
@@ -6007,7 +6881,7 @@ Offer a secondary or cancel action
 - **Alternatives** Primary action for save
 - **Example** [components/draft_actions.html:27](../app/frontend/templates/components/draft_actions.html#L27)
 - [Local gallery](http://127.0.0.1:8023/#secondary-action) · [Scenario](gallery/secondary-action.html) · Cancel, Accent
-- **Consumers** [components/choice_sheet.html:56](../app/frontend/templates/components/choice_sheet.html#L56), [components/collections.html:145](../app/frontend/templates/components/collections.html#L145), [components/discovery.html:21](../app/frontend/templates/components/discovery.html#L21), [components/draft_actions.html:27](../app/frontend/templates/components/draft_actions.html#L27), [components/forms.html:6](../app/frontend/templates/components/forms.html#L6), [components/picker.html:93](../app/frontend/templates/components/picker.html#L93), [components/private_exercises.html:54](../app/frontend/templates/components/private_exercises.html#L54), [components/publication.html:54](../app/frontend/templates/components/publication.html#L54), [components/workout_editor.html:86](../app/frontend/templates/components/workout_editor.html#L86), [error.html:41](../app/frontend/templates/error.html#L41), [exercises/_pagination.html:12](../app/frontend/templates/exercises/_pagination.html#L12), [exercises/_preview.html:60](../app/frontend/templates/exercises/_preview.html#L60), [exercises/_publication.html:17](../app/frontend/templates/exercises/_publication.html#L17), [exercises/_source.html:25](../app/frontend/templates/exercises/_source.html#L25), [home/_recent.html:14](../app/frontend/templates/home/_recent.html#L14), [home/_suggestions.html:49](../app/frontend/templates/home/_suggestions.html#L49), [programs/_details.html:55](../app/frontend/templates/programs/_details.html#L55), [programs/_pause.html:7](../app/frontend/templates/programs/_pause.html#L7), [programs/_preview.html:67](../app/frontend/templates/programs/_preview.html#L67), [programs/_runs.html:42](../app/frontend/templates/programs/_runs.html#L42), [programs/_unavailable.html:22](../app/frontend/templates/programs/_unavailable.html#L22), [programs/restart_options.html:64](../app/frontend/templates/programs/restart_options.html#L64), [progress/_controls.html:282](../app/frontend/templates/progress/_controls.html#L282), [progress/_exercise.html:110](../app/frontend/templates/progress/_exercise.html#L110), [sessions/_cardio.html:119](../app/frontend/templates/sessions/_cardio.html#L119), [sessions/_exercise.html:92](../app/frontend/templates/sessions/_exercise.html#L92), [sessions/_history.html:49](../app/frontend/templates/sessions/_history.html#L49), [sessions/_options.html:4](../app/frontend/templates/sessions/_options.html#L4), [sessions/_report.html:64](../app/frontend/templates/sessions/_report.html#L64), [sessions/_visit.html:31](../app/frontend/templates/sessions/_visit.html#L31), [sessions/active.html:24](../app/frontend/templates/sessions/active.html#L24), [workouts/_catalog_actions.html:17](../app/frontend/templates/workouts/_catalog_actions.html#L17), [workouts/_details.html:75](../app/frontend/templates/workouts/_details.html#L75), [workouts/_positions.html:181](../app/frontend/templates/workouts/_positions.html#L181), [workouts/_prescribe.html:89](../app/frontend/templates/workouts/_prescribe.html#L89), [workouts/_preview.html:67](../app/frontend/templates/workouts/_preview.html#L67), [workouts/next_targets.html:88](../app/frontend/templates/workouts/next_targets.html#L88), [workouts/review.html:94](../app/frontend/templates/workouts/review.html#L94), [static/cardio-timers.js:252](../app/frontend/static/cardio-timers.js#L252)
+- **Consumers** [components/choice_sheet.html:56](../app/frontend/templates/components/choice_sheet.html#L56), [components/collections.html:145](../app/frontend/templates/components/collections.html#L145), [components/discovery.html:21](../app/frontend/templates/components/discovery.html#L21), [components/draft_actions.html:27](../app/frontend/templates/components/draft_actions.html#L27), [components/forms.html:6](../app/frontend/templates/components/forms.html#L6), [components/picker.html:93](../app/frontend/templates/components/picker.html#L93), [components/private_exercises.html:54](../app/frontend/templates/components/private_exercises.html#L54), [components/publication.html:54](../app/frontend/templates/components/publication.html#L54), [components/workout_editor.html:86](../app/frontend/templates/components/workout_editor.html#L86), [error.html:41](../app/frontend/templates/error.html#L41), [exercises/_pagination.html:12](../app/frontend/templates/exercises/_pagination.html#L12), [exercises/_preview.html:60](../app/frontend/templates/exercises/_preview.html#L60), [exercises/_publication.html:17](../app/frontend/templates/exercises/_publication.html#L17), [exercises/_source.html:25](../app/frontend/templates/exercises/_source.html#L25), [home/_recent.html:14](../app/frontend/templates/home/_recent.html#L14), [home/_suggestions.html:49](../app/frontend/templates/home/_suggestions.html#L49), [programs/_details.html:55](../app/frontend/templates/programs/_details.html#L55), [programs/_pause.html:7](../app/frontend/templates/programs/_pause.html#L7), [programs/_preview.html:67](../app/frontend/templates/programs/_preview.html#L67), [programs/_runs.html:42](../app/frontend/templates/programs/_runs.html#L42), [programs/_unavailable.html:22](../app/frontend/templates/programs/_unavailable.html#L22), [programs/restart_options.html:64](../app/frontend/templates/programs/restart_options.html#L64), [progress/_controls.html:282](../app/frontend/templates/progress/_controls.html#L282), [progress/_exercise.html:108](../app/frontend/templates/progress/_exercise.html#L108), [sessions/_cardio.html:119](../app/frontend/templates/sessions/_cardio.html#L119), [sessions/_exercise.html:92](../app/frontend/templates/sessions/_exercise.html#L92), [sessions/_history.html:49](../app/frontend/templates/sessions/_history.html#L49), [sessions/_options.html:4](../app/frontend/templates/sessions/_options.html#L4), [sessions/_report.html:64](../app/frontend/templates/sessions/_report.html#L64), [sessions/_visit.html:31](../app/frontend/templates/sessions/_visit.html#L31), [sessions/active.html:24](../app/frontend/templates/sessions/active.html#L24), [workouts/_catalog_actions.html:17](../app/frontend/templates/workouts/_catalog_actions.html#L17), [workouts/_details.html:75](../app/frontend/templates/workouts/_details.html#L75), [workouts/_positions.html:181](../app/frontend/templates/workouts/_positions.html#L181), [workouts/_prescribe.html:89](../app/frontend/templates/workouts/_prescribe.html#L89), [workouts/_preview.html:67](../app/frontend/templates/workouts/_preview.html#L67), [workouts/next_targets.html:88](../app/frontend/templates/workouts/next_targets.html#L88), [workouts/review.html:94](../app/frontend/templates/workouts/review.html#L94), [static/cardio-timers.js:252](../app/frontend/static/cardio-timers.js#L252)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_form_controls`
 
 ### select-field
@@ -6055,6 +6929,36 @@ Review or clear a selected Exercise
 - **Consumers** [workouts/_prescribe.html:139](../app/frontend/templates/workouts/_prescribe.html#L139)
 - **Verify** `e2e/test_workout_details.py::test_workout_propagation`
 
+### selection-gradient
+
+Highlight the active chart column
+
+- Progress · current · [progress/_frequency_chart.html:1](../app/frontend/templates/progress/_frequency_chart.html#L1)
+- **Inputs** Accent wash
+- **Variants** Bar or point
+- **States** Hovered, focused or selected
+- **Constraints** Fade to transparent below the selection.
+- **Alternatives** Series gradient fills measured areas.
+- **Example** [progress/_frequency_chart.html:32](../app/frontend/templates/progress/_frequency_chart.html#L32)
+- No live example
+- **Consumers** [progress/_frequency_chart.html:32](../app/frontend/templates/progress/_frequency_chart.html#L32)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
+
+### series-gradient
+
+Shade the area below a line series
+
+- Progress · current · [progress/_controls.html:229](../app/frontend/templates/progress/_controls.html#L229)
+- **Inputs** Chart palette
+- **Variants** Vertical fade
+- **States** Visible on connected samples
+- **Constraints** Keep the fade under the series.
+- **Alternatives** Selection gradient shades one column.
+- **Example** [progress/_controls.html:248](../app/frontend/templates/progress/_controls.html#L248)
+- No live example
+- **Consumers** [progress/_controls.html:248](../app/frontend/templates/progress/_controls.html#L248)
+- **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
+
 ### session-exercise-link
 
 Open the movement recorded in a Session
@@ -6084,6 +6988,21 @@ Wait for target review or start recovery
 - No live example
 - **Consumers** [base.html:48](../app/frontend/templates/base.html#L48)
 - **Verify** `e2e/test_session_history.py::test_finished_report`
+
+### set-summary
+
+Summarize recorded sets in history
+
+- Progress · current · [progress/_history.html:2](../app/frontend/templates/progress/_history.html#L2)
+- **Inputs** Ordered sets
+- **Variants** Reps, weight or seconds
+- **States** Recorded or unknown
+- **Constraints** Retain load precision.
+- **Alternatives** Strength lines add notes and sides.
+- **Example** [progress/_history.html:26](../app/frontend/templates/progress/_history.html#L26)
+- No live example
+- **Consumers** [progress/_history.html:26](../app/frontend/templates/progress/_history.html#L26)
+- **Verify** `e2e/test_progress_workout_journey.py::test_repeated_hold_attempt_keeps_positions_sides_and_notes`
 
 ### settings-list
 
@@ -6299,15 +7218,15 @@ Read a complete side of the source comparison
 
 Read weekly consistency below the calendar
 
-- Progress · current · [progress/_calendar.html:106](../app/frontend/templates/progress/_calendar.html#L106)
+- Progress · current · [progress/_calendar.html:111](../app/frontend/templates/progress/_calendar.html#L111)
 - **Inputs** Current and longest streak, weekly average
 - **Variants** Weeks and sessions per week
 - **States** Single or multiple weeks
 - **Constraints** Keep the fractional average to one decimal place.
 - **Alternatives** Activity preview lists recent weeks.
-- **Example** [progress/_calendar.html:106](../app/frontend/templates/progress/_calendar.html#L106)
+- **Example** [progress/_calendar.html:111](../app/frontend/templates/progress/_calendar.html#L111)
 - No live example
-- **Consumers** [progress/_calendar.html:106](../app/frontend/templates/progress/_calendar.html#L106)
+- **Consumers** [progress/_calendar.html:111](../app/frontend/templates/progress/_calendar.html#L111)
 - **Verify** `e2e/test_progress_visuals.py::test_calendar_returns_to_chosen_finish`
 
 ### strength-fields
@@ -6324,6 +7243,21 @@ Set strength targets for one Exercise
 - No live example
 - **Consumers** [workouts/_prescribe.html:140](../app/frontend/templates/workouts/_prescribe.html#L140)
 - **Verify** `e2e/test_workout_details.py::test_workout_propagation`
+
+### strength-lines
+
+Inspect individual sets by position and side
+
+- Progress · current · [progress/_efforts.html:66](../app/frontend/templates/progress/_efforts.html#L66)
+- **Inputs** Ordered sets and Exercise equipment
+- **Variants** Reps or holds
+- **States** Missing, recorded or repeated
+- **Constraints** Keep missing measurements distinct from zero.
+- **Alternatives** Cardio lines group efforts.
+- **Example** [progress/_exercise.html:298](../app/frontend/templates/progress/_exercise.html#L298)
+- No live example
+- **Consumers** [progress/_exercise.html:298](../app/frontend/templates/progress/_exercise.html#L298)
+- **Verify** `e2e/test_progress_workout_journey.py::test_repeated_hold_attempt_keeps_positions_sides_and_notes`
 
 ### subject-description
 
@@ -6365,9 +7299,9 @@ Recognize a subject by its picture
 - **States** Selected, alternative or absent
 - **Constraints** Use cover indices zero through five.
 - **Alternatives** Catalog covers use a wider frame.
-- **Example** [progress/_exercise.html:69](../app/frontend/templates/progress/_exercise.html#L69)
+- **Example** [progress/_exercise.html:68](../app/frontend/templates/progress/_exercise.html#L68)
 - No live example
-- **Consumers** [progress/_controls.html:69](../app/frontend/templates/progress/_controls.html#L69), [progress/_exercise.html:69](../app/frontend/templates/progress/_exercise.html#L69)
+- **Consumers** [progress/_controls.html:69](../app/frontend/templates/progress/_controls.html#L69), [progress/_exercise.html:68](../app/frontend/templates/progress/_exercise.html#L68)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_controls_and_scoped_records`
 
 ### subject-search
@@ -6406,13 +7340,13 @@ Group content on cards and give panels depth
 
 - Shared foundation · current · [base.css:831](../app/frontend/base.css#L831)
 - **Inputs** Panel content, viewport and theme
-- **Variants** data-attempts for dense months, data-empty for matches or history, data-results for the Exercise count, data-session-notes and data-records for the report aside. data-plan-settings, data-reminders or data-visit for training panel spacing. data-source-version wraps long names. data-review-panel reserves space for the sticky footer and uses a transparent sheet variant. --card fill, --panel-border edge, --panel-radius corners and --panel-shadow depth. Inherit lower corners on the last nested surface. Use draft density for compact stacked editor panels and data-comparison to span the final revision section across both columns.
+- **Variants** data-progress-panel for Progress depth, data-trend-panel for compact plots, data-attempt-panel for a highlighted selection, data-plan-history for wide tables, data-attempts for dense months, data-empty for matches or history, data-results for the Exercise count, data-session-notes and data-records for the report aside. data-plan-settings, data-reminders or data-visit for training panel spacing. data-source-version wraps long names. data-review-panel reserves space for the sticky footer and uses a transparent sheet variant. --card fill, --panel-border edge, --panel-radius corners and --panel-shadow depth. Inherit lower corners on the last nested surface. Use draft density for compact stacked editor panels and data-comparison to span the final revision section across both columns.
 - **States** 26px padding above 780px, 18px on smaller screens. Training pages add a subtle gradient.
 - **Constraints** Reserve --dock and --dock-shadow for floating controls. Use --line for subtle dividers.
 - **Alternatives** Use page-frame to space groups without adding a panel.
 - **Example** [components/draft_actions.html:12](../app/frontend/templates/components/draft_actions.html#L12)
 - No live example
-- **Consumers** [components/draft_actions.html:12](../app/frontend/templates/components/draft_actions.html#L12), [components/exercise_editor.html:20](../app/frontend/templates/components/exercise_editor.html#L20), [components/forms.html:135](../app/frontend/templates/components/forms.html#L135), [components/program_editor.html:3](../app/frontend/templates/components/program_editor.html#L3), [home/_dashboard.html:41](../app/frontend/templates/home/_dashboard.html#L41), [home/_recent.html:3](../app/frontend/templates/home/_recent.html#L3), [home/_reminders.html:157](../app/frontend/templates/home/_reminders.html#L157), [home/_suggestions.html:38](../app/frontend/templates/home/_suggestions.html#L38), [home/_week.html:60](../app/frontend/templates/home/_week.html#L60), [programs/_comparison.html:13](../app/frontend/templates/programs/_comparison.html#L13), [programs/_details.html:219](../app/frontend/templates/programs/_details.html#L219), [programs/_preferences.html:59](../app/frontend/templates/programs/_preferences.html#L59), [programs/_preview.html:39](../app/frontend/templates/programs/_preview.html#L39), [programs/restart_options.html:15](../app/frontend/templates/programs/restart_options.html#L15), [progress/_attempt.html:2](../app/frontend/templates/progress/_attempt.html#L2), [progress/_calendar.html:2](../app/frontend/templates/progress/_calendar.html#L2), [progress/_exercise.html:166](../app/frontend/templates/progress/_exercise.html#L166), [progress/_focused.html:16](../app/frontend/templates/progress/_focused.html#L16), [progress/_highlights.html:43](../app/frontend/templates/progress/_highlights.html#L43), [progress/_history.html:45](../app/frontend/templates/progress/_history.html#L45), [progress/_overview.html:13](../app/frontend/templates/progress/_overview.html#L13), [progress/_programs.html:53](../app/frontend/templates/progress/_programs.html#L53), [progress/_workouts.html:36](../app/frontend/templates/progress/_workouts.html#L36), [sessions/_exercise.html:138](../app/frontend/templates/sessions/_exercise.html#L138), [sessions/_history.html:34](../app/frontend/templates/sessions/_history.html#L34), [sessions/_options.html:18](../app/frontend/templates/sessions/_options.html#L18), [sessions/_report.html:127](../app/frontend/templates/sessions/_report.html#L127), [sessions/_results.html:178](../app/frontend/templates/sessions/_results.html#L178), [sessions/_visit.html:5](../app/frontend/templates/sessions/_visit.html#L5), [sessions/active.html:559](../app/frontend/templates/sessions/active.html#L559), [sessions/start_conflict.html:6](../app/frontend/templates/sessions/start_conflict.html#L6), [settings.html:12](../app/frontend/templates/settings.html#L12), [workouts/_details.html:113](../app/frontend/templates/workouts/_details.html#L113), [workouts/_positions.html:12](../app/frontend/templates/workouts/_positions.html#L12), [workouts/next_targets.html:200](../app/frontend/templates/workouts/next_targets.html#L200), [workouts/review.html:23](../app/frontend/templates/workouts/review.html#L23), [static/session-dialogs.js:159](../app/frontend/static/session-dialogs.js#L159)
+- **Consumers** [components/draft_actions.html:12](../app/frontend/templates/components/draft_actions.html#L12), [components/exercise_editor.html:20](../app/frontend/templates/components/exercise_editor.html#L20), [components/forms.html:135](../app/frontend/templates/components/forms.html#L135), [components/program_editor.html:3](../app/frontend/templates/components/program_editor.html#L3), [home/_dashboard.html:41](../app/frontend/templates/home/_dashboard.html#L41), [home/_recent.html:3](../app/frontend/templates/home/_recent.html#L3), [home/_reminders.html:157](../app/frontend/templates/home/_reminders.html#L157), [home/_suggestions.html:38](../app/frontend/templates/home/_suggestions.html#L38), [home/_week.html:60](../app/frontend/templates/home/_week.html#L60), [programs/_comparison.html:13](../app/frontend/templates/programs/_comparison.html#L13), [programs/_details.html:219](../app/frontend/templates/programs/_details.html#L219), [programs/_preferences.html:59](../app/frontend/templates/programs/_preferences.html#L59), [programs/_preview.html:39](../app/frontend/templates/programs/_preview.html#L39), [programs/restart_options.html:15](../app/frontend/templates/programs/restart_options.html#L15), [progress/_attempt.html:2](../app/frontend/templates/progress/_attempt.html#L2), [progress/_calendar.html:3](../app/frontend/templates/progress/_calendar.html#L3), [progress/_exercise.html:162](../app/frontend/templates/progress/_exercise.html#L162), [progress/_focused.html:19](../app/frontend/templates/progress/_focused.html#L19), [progress/_highlights.html:35](../app/frontend/templates/progress/_highlights.html#L35), [progress/_history.html:48](../app/frontend/templates/progress/_history.html#L48), [progress/_overview.html:14](../app/frontend/templates/progress/_overview.html#L14), [progress/_programs.html:52](../app/frontend/templates/progress/_programs.html#L52), [progress/_workouts.html:36](../app/frontend/templates/progress/_workouts.html#L36), [sessions/_exercise.html:138](../app/frontend/templates/sessions/_exercise.html#L138), [sessions/_history.html:34](../app/frontend/templates/sessions/_history.html#L34), [sessions/_options.html:18](../app/frontend/templates/sessions/_options.html#L18), [sessions/_report.html:127](../app/frontend/templates/sessions/_report.html#L127), [sessions/_results.html:176](../app/frontend/templates/sessions/_results.html#L176), [sessions/_visit.html:5](../app/frontend/templates/sessions/_visit.html#L5), [sessions/active.html:559](../app/frontend/templates/sessions/active.html#L559), [sessions/start_conflict.html:6](../app/frontend/templates/sessions/start_conflict.html#L6), [settings.html:12](../app/frontend/templates/settings.html#L12), [workouts/_details.html:113](../app/frontend/templates/workouts/_details.html#L113), [workouts/_positions.html:12](../app/frontend/templates/workouts/_positions.html#L12), [workouts/next_targets.html:200](../app/frontend/templates/workouts/next_targets.html#L200), [workouts/review.html:23](../app/frontend/templates/workouts/review.html#L23), [static/session-dialogs.js:159](../app/frontend/static/session-dialogs.js#L159)
 - **Verify** `e2e/test_ui_regressions.py::test_ui_screenshots_training`
 
 ### tab-position
@@ -6749,15 +7683,15 @@ Start or resume training in a recommendation
 
 Browse the last year of local training
 
-- Progress · current · [progress/_calendar.html:2](../app/frontend/templates/progress/_calendar.html#L2)
+- Progress · current · [progress/_calendar.html:5](../app/frontend/templates/progress/_calendar.html#L5)
 - **Inputs** Activity days, week indices and dates
 - **Variants** Year grid and table trigger
 - **States** Populated or empty
 - **Constraints** Keep the year independent of period selection.
 - **Alternatives** Dashboard activity shows recent weeks.
-- **Example** [progress/_calendar.html:2](../app/frontend/templates/progress/_calendar.html#L2)
+- **Example** [progress/_calendar.html:5](../app/frontend/templates/progress/_calendar.html#L5)
 - No live example
-- **Consumers** [progress/_calendar.html:2](../app/frontend/templates/progress/_calendar.html#L2)
+- **Consumers** [progress/_calendar.html:5](../app/frontend/templates/progress/_calendar.html#L5)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
 
 ### training-card
@@ -6910,6 +7844,36 @@ Choose a weekday to edit the Current schedule
 - **Consumers** [home/_choices.html:6](../app/frontend/templates/home/_choices.html#L6)
 - **Verify** `e2e/test_access_and_dashboard.py::test_featured_workout_and_current_schedule`
 
+### trend-heading
+
+Show the latest result and choose a chart measure
+
+- Progress · current · [progress/_controls.html:214](../app/frontend/templates/progress/_controls.html#L214)
+- **Inputs** Title, latest value and table target
+- **Variants** Week or attempt
+- **States** Available or missing
+- **Constraints** Use the measure menu and switch with the same selection.
+- **Alternatives** Overview changes grouping separately.
+- **Example** [progress/_exercise.html:170](../app/frontend/templates/progress/_exercise.html#L170)
+- No live example
+- **Consumers** [progress/_exercise.html:170](../app/frontend/templates/progress/_exercise.html#L170), [progress/_programs.html:59](../app/frontend/templates/progress/_programs.html#L59), [progress/_workouts.html:42](../app/frontend/templates/progress/_workouts.html#L42)
+- **Verify** `e2e/test_progress_workout_journey.py::test_workout_progress_switches_metric_and_links_finished_attempts`
+
+### trend-series
+
+Draw contiguous line segments against a labeled scale
+
+- Progress · current · [progress/_controls.html:246](../app/frontend/templates/progress/_controls.html#L246)
+- **Inputs** Unit, chart ticks and segment coordinates
+- **Variants** Workout or Exercise
+- **States** Sparse, connected or missing
+- **Constraints** Never connect across missing measurements.
+- **Alternatives** Period plot groups results into bars.
+- **Example** [progress/_series.html:19](../app/frontend/templates/progress/_series.html#L19)
+- No live example
+- **Consumers** [progress/_series.html:19](../app/frontend/templates/progress/_series.html#L19)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
+
 ### typography
 
 Set body copy, headings and compact tags
@@ -6922,7 +7886,7 @@ Set body copy, headings and compact tags
 - **Alternatives** Use theme for label colors and page-frame for alignment.
 - **Example** [home/_dashboard.html:5](../app/frontend/templates/home/_dashboard.html#L5)
 - No live example
-- **Consumers** [components/draft_actions.html:17](../app/frontend/templates/components/draft_actions.html#L17), [components/library_cards.html:25](../app/frontend/templates/components/library_cards.html#L25), [components/preview_title.html:4](../app/frontend/templates/components/preview_title.html#L4), [components/private_exercises.html:9](../app/frontend/templates/components/private_exercises.html#L9), [components/publication.html:8](../app/frontend/templates/components/publication.html#L8), [components/workout_editor.html:33](../app/frontend/templates/components/workout_editor.html#L33), [error.html:17](../app/frontend/templates/error.html#L17), [exercises/_release.html:3](../app/frontend/templates/exercises/_release.html#L3), [home/_dashboard.html:5](../app/frontend/templates/home/_dashboard.html#L5), [home/_program.html:18](../app/frontend/templates/home/_program.html#L18), [home/landing.html:13](../app/frontend/templates/home/landing.html#L13), [programs/_comparison.html:4](../app/frontend/templates/programs/_comparison.html#L4), [programs/_details.html:130](../app/frontend/templates/programs/_details.html#L130), [programs/_preferences.html:62](../app/frontend/templates/programs/_preferences.html#L62), [programs/_preview.html:41](../app/frontend/templates/programs/_preview.html#L41), [programs/_publication.html:119](../app/frontend/templates/programs/_publication.html#L119), [programs/_routine_selection.html:2](../app/frontend/templates/programs/_routine_selection.html#L2), [programs/_template.html:14](../app/frontend/templates/programs/_template.html#L14), [programs/_unavailable.html:4](../app/frontend/templates/programs/_unavailable.html#L4), [programs/restart_options.html:4](../app/frontend/templates/programs/restart_options.html#L4), [progress/_exercise.html:58](../app/frontend/templates/progress/_exercise.html#L58), [sessions/_report.html:19](../app/frontend/templates/sessions/_report.html#L19), [sessions/active.html:698](../app/frontend/templates/sessions/active.html#L698), [sessions/start_conflict.html:8](../app/frontend/templates/sessions/start_conflict.html#L8), [settings.html:14](../app/frontend/templates/settings.html#L14), [workouts/_catalog_actions.html:7](../app/frontend/templates/workouts/_catalog_actions.html#L7), [workouts/_details.html:118](../app/frontend/templates/workouts/_details.html#L118), [workouts/_positions.html:14](../app/frontend/templates/workouts/_positions.html#L14), [workouts/_prescribe.html:29](../app/frontend/templates/workouts/_prescribe.html#L29), [workouts/_summary.html:23](../app/frontend/templates/workouts/_summary.html#L23), [workouts/review.html:9](../app/frontend/templates/workouts/review.html#L9)
+- **Consumers** [components/draft_actions.html:17](../app/frontend/templates/components/draft_actions.html#L17), [components/library_cards.html:25](../app/frontend/templates/components/library_cards.html#L25), [components/preview_title.html:4](../app/frontend/templates/components/preview_title.html#L4), [components/private_exercises.html:9](../app/frontend/templates/components/private_exercises.html#L9), [components/publication.html:8](../app/frontend/templates/components/publication.html#L8), [components/workout_editor.html:33](../app/frontend/templates/components/workout_editor.html#L33), [error.html:17](../app/frontend/templates/error.html#L17), [exercises/_release.html:3](../app/frontend/templates/exercises/_release.html#L3), [home/_dashboard.html:5](../app/frontend/templates/home/_dashboard.html#L5), [home/_program.html:18](../app/frontend/templates/home/_program.html#L18), [home/landing.html:13](../app/frontend/templates/home/landing.html#L13), [programs/_comparison.html:4](../app/frontend/templates/programs/_comparison.html#L4), [programs/_details.html:130](../app/frontend/templates/programs/_details.html#L130), [programs/_preferences.html:62](../app/frontend/templates/programs/_preferences.html#L62), [programs/_preview.html:41](../app/frontend/templates/programs/_preview.html#L41), [programs/_publication.html:119](../app/frontend/templates/programs/_publication.html#L119), [programs/_routine_selection.html:2](../app/frontend/templates/programs/_routine_selection.html#L2), [programs/_template.html:14](../app/frontend/templates/programs/_template.html#L14), [programs/_unavailable.html:4](../app/frontend/templates/programs/_unavailable.html#L4), [programs/restart_options.html:4](../app/frontend/templates/programs/restart_options.html#L4), [progress/_exercise.html:57](../app/frontend/templates/progress/_exercise.html#L57), [sessions/_report.html:19](../app/frontend/templates/sessions/_report.html#L19), [sessions/active.html:698](../app/frontend/templates/sessions/active.html#L698), [sessions/start_conflict.html:8](../app/frontend/templates/sessions/start_conflict.html#L8), [settings.html:14](../app/frontend/templates/settings.html#L14), [workouts/_catalog_actions.html:7](../app/frontend/templates/workouts/_catalog_actions.html#L7), [workouts/_details.html:118](../app/frontend/templates/workouts/_details.html#L118), [workouts/_positions.html:14](../app/frontend/templates/workouts/_positions.html#L14), [workouts/_prescribe.html:29](../app/frontend/templates/workouts/_prescribe.html#L29), [workouts/_summary.html:23](../app/frontend/templates/workouts/_summary.html#L23), [workouts/review.html:9](../app/frontend/templates/workouts/review.html#L9)
 - **Verify** `e2e/test_ui_regressions.py::test_ui_screenshots_training`
 
 ### unavailable-programs
@@ -7090,6 +8054,21 @@ Select a day of the current training week
 - **Consumers** [home/_week.html:71](../app/frontend/templates/home/_week.html#L71), [static/training.js:36](../app/frontend/static/training.js#L36)
 - **Verify** `e2e/test_weekly_goal.py::test_weekly_goal_and_day_links`
 
+### week-result
+
+Read a weekly Program total
+
+- Progress · current · [progress/_programs.html:5](../app/frontend/templates/progress/_programs.html#L5)
+- **Inputs** Point, selected measure and unit
+- **Variants** Time, load, count or Cardio
+- **States** Recorded or unknown
+- **Constraints** Keep exact measurement units in the table.
+- **Alternatives** Exercise value covers individual attempts.
+- **Example** [progress/_programs.html:59](../app/frontend/templates/progress/_programs.html#L59)
+- No live example
+- **Consumers** [progress/_focused.html:60](../app/frontend/templates/progress/_focused.html#L60), [progress/_history.html:15](../app/frontend/templates/progress/_history.html#L15), [progress/_periods.html:41](../app/frontend/templates/progress/_periods.html#L41), [progress/_programs.html:59](../app/frontend/templates/progress/_programs.html#L59)
+- **Verify** `e2e/test_progress_workout_journey.py::test_progress_chart_and_table_keep_the_return_path`
+
 ### week-summary
 
 Summarize this training week
@@ -7104,6 +8083,21 @@ Summarize this training week
 - No live example
 - **Consumers** [home/_dashboard.html:31](../app/frontend/templates/home/_dashboard.html#L31)
 - **Verify** `e2e/test_weekly_goal.py::test_weekly_goal_and_day_links`
+
+### week-table
+
+Inspect contributing Program weeks as rows
+
+- Progress · current · [progress/_programs.html:84](../app/frontend/templates/progress/_programs.html#L84)
+- **Inputs** Active weeks and filtered session URLs
+- **Variants** Weekly measures
+- **States** Selected or available
+- **Constraints** Skip weeks with no sessions.
+- **Alternatives** Frequency table supports more groupings.
+- **Example** [progress/_programs.html:84](../app/frontend/templates/progress/_programs.html#L84)
+- No live example
+- **Consumers** [progress/_programs.html:84](../app/frontend/templates/progress/_programs.html#L84)
+- **Verify** `e2e/test_progress_propagation.py::test_metric_propagation`
 
 ### weekly-goal
 
@@ -7555,6 +8549,21 @@ Append Workout copies to a Program draft
 - **Consumers** [static/program-draft.js:16](../app/frontend/static/program-draft.js#L16)
 - **Verify** `e2e/test_draft_pickers.py::test_picker_propagation`
 
+### workout-points
+
+Link Workout points to prescription history
+
+- Progress · current · [progress/_workout_points.html:2](../app/frontend/templates/progress/_workout_points.html#L2)
+- **Inputs** Attempt, value and coordinates
+- **Variants** Dot or change diamond
+- **States** Missing, unchanged or changed
+- **Constraints** Include date and selected value in the accessible name.
+- **Alternatives** Exercise markers flag personal records.
+- **Example** [progress/_series.html:30](../app/frontend/templates/progress/_series.html#L30)
+- No live example
+- **Consumers** [progress/_series.html:30](../app/frontend/templates/progress/_series.html#L30)
+- **Verify** `e2e/test_progress_workout_journey.py::test_workout_progress_switches_metric_and_links_finished_attempts`
+
 ### workout-position
 
 Disclose the ordered alternatives and targets for one position
@@ -7705,6 +8714,21 @@ Return from Workout publication to the right collection
 - **Consumers** [workouts/publish.html:5](../app/frontend/templates/workouts/publish.html#L5), [workouts/publish_preview.html:5](../app/frontend/templates/workouts/publish_preview.html#L5)
 - **Verify** `e2e/test_publication_controls.py::test_publication_propagation`
 
+### workout-trend
+
+Compare one Workout over time
+
+- Progress · current · [progress/_workouts.html:46](../app/frontend/templates/progress/_workouts.html#L46)
+- **Inputs** Attempts, latest result and selected metric
+- **Variants** Selectable measures
+- **States** Available or incomplete
+- **Constraints** Retain the table action when values are missing.
+- **Alternatives** Program trend groups by week.
+- **Example** [progress/_workouts.html:46](../app/frontend/templates/progress/_workouts.html#L46)
+- No live example
+- **Consumers** [progress/_workouts.html:46](../app/frontend/templates/progress/_workouts.html#L46)
+- **Verify** `e2e/test_progress_workout_journey.py::test_workout_progress_switches_metric_and_links_finished_attempts`
+
 ### workouts-response
 
 Compose the Workouts results fragment
@@ -7735,14 +8759,13 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 | --- | ---: | --- |
 | #424 | 0 | Foundations, typography, theme, motion, icons and layout |
 | #425 | 0 | Actions, native fields, validation and feedback |
-| #442 | 77 | Progress charts, records, tables and detail |
 | #443 | 57 | Active Session start, order and switching |
 | #444 | 46 | Session Set entry, correction, notes and retry |
 | #445 | 24 | Hold and Cardio timers and results |
 | #446 | 17 | Finish, review and discard |
-| **Total** | **221** | 481 registrations |
+| **Total** | **144** | 545 registrations |
 
-170 templates · 14 stylesheets · 21 scripts. Inline script and SVG stay in template ranges. Tailwind builds static/styles.css from input_styles.css and frontend utilities. Vendor HTMX and Sortable are covered at their Progress and Exercise order integrations. Fonts, covers, gym and recovery photos, favicon and anatomy assets belong to their consuming rules or templates.
+174 templates · 14 stylesheets · 21 scripts. Inline script and SVG stay in template ranges. Tailwind builds static/styles.css from input_styles.css and frontend utilities. Vendor HTMX and Sortable are covered at their Progress and Exercise order integrations. Fonts, covers, gym and recovery photos, favicon and anatomy assets belong to their consuming rules or templates.
 
 ## Source ledger
 
@@ -7768,13 +8791,13 @@ Legacy ranges marked with issue numbers have no live example.
 - [224-252](../app/frontend/base.css#L224-L252) [anatomy](#anatomy)
 - [253-265](../app/frontend/base.css#L253-L265) [routine-position](#routine-position)
 - [266-275](../app/frontend/base.css#L266-L275) [exercise-search](#exercise-search)
-- [276-281](../app/frontend/base.css#L276-L281) #442 Progress direction
+- [276-281](../app/frontend/base.css#L276-L281) [comparison-tag](#comparison-tag)
 - [282-282](../app/frontend/base.css#L282-L282) [field-label](#field-label)
-- [283-285](../app/frontend/base.css#L283-L285) #442 Progress table, links and chart axis
+- [283-285](../app/frontend/base.css#L283-L285) [progress-table](#progress-table)
 - [286-287](../app/frontend/base.css#L286-L287) [progress-link](#progress-link)
-- [288-288](../app/frontend/base.css#L288-L288) #442 Progress table, links and chart axis
+- [288-288](../app/frontend/base.css#L288-L288) [plot-guides](#plot-guides)
 - [289-295](../app/frontend/base.css#L289-L295) [collection-tabs](#collection-tabs)
-- [296-297](../app/frontend/base.css#L296-L297) #442 Progress statistics
+- [296-297](../app/frontend/base.css#L296-L297) [hold-metrics](#hold-metrics)
 - [298-322](../app/frontend/base.css#L298-L322) [settings-list](#settings-list)
 - [323-328](../app/frontend/base.css#L323-L328) [workout-badge](#workout-badge)
 - [329-347](../app/frontend/base.css#L329-L347) [settings-list](#settings-list)
@@ -7782,7 +8805,8 @@ Legacy ranges marked with issue numbers have no live example.
 - [354-357](../app/frontend/base.css#L354-L357) [input-field](#input-field)
 - [358-362](../app/frontend/base.css#L358-L362) [workout-fields](#workout-fields)
 - [363-376](../app/frontend/base.css#L363-L376) [reminder-weekdays](#reminder-weekdays)
-- [377-379](../app/frontend/base.css#L377-L379) #442 Exercise chart and frequency bar focus
+- [377-377](../app/frontend/base.css#L377-L377) [attempt-plot](#attempt-plot)
+- [378-379](../app/frontend/base.css#L378-L379) [period-bar](#period-bar)
 - [380-381](../app/frontend/base.css#L380-L381) [input-field](#input-field)
 - [382-385](../app/frontend/base.css#L382-L385) [field-label](#field-label)
 - [386-387](../app/frontend/base.css#L386-L387) [input-field](#input-field)
@@ -7865,6 +8889,8 @@ Legacy ranges marked with issue numbers have no live example.
 - [1180-1180](../app/frontend/base.css#L1180-L1180) [primary-action](#primary-action)
 - [1181-1185](../app/frontend/base.css#L1181-L1185) [typography](#typography)
 - [1186-1187](../app/frontend/base.css#L1186-L1187) [progress-link](#progress-link)
+- [1188-1188](../app/frontend/base.css#L1188-L1188) [progress-link](#progress-link)
+- [1189-1197](../app/frontend/base.css#L1189-L1197) [surfaces](#surfaces)
 
 ### `catalog.css`
 
@@ -8293,7 +9319,7 @@ Legacy ranges marked with issue numbers have no live example.
 - [81-81](../app/frontend/progress.css#L81-L81) [overview-response](#overview-response)
 - [82-82](../app/frontend/progress.css#L82-L82) [award-label](#award-label)
 - [83-84](../app/frontend/progress.css#L83-L84) [progress-picker](#progress-picker)
-- [85-87](../app/frontend/progress.css#L85-L87) #442 Session history rows
+- [85-87](../app/frontend/progress.css#L85-L87) [history-dialog](#history-dialog)
 - [88-100](../app/frontend/progress.css#L88-L100) [focused-sessions](#focused-sessions)
 - [101-117](../app/frontend/progress.css#L101-L117) [period-stepper](#period-stepper)
 - [118-119](../app/frontend/progress.css#L118-L119) [subject-search](#subject-search)
@@ -8303,68 +9329,121 @@ Legacy ranges marked with issue numbers have no live example.
 - [137-138](../app/frontend/progress.css#L137-L138) [custom-dates](#custom-dates)
 - [139-140](../app/frontend/progress.css#L139-L140) [progress-switch](#progress-switch)
 - [141-143](../app/frontend/progress.css#L141-L143) [overview-response](#overview-response)
-- [144-208](../app/frontend/progress.css#L144-L208) #442 Metric cards and sparklines
-- [209-223](../app/frontend/progress.css#L209-L223) #442 Chart headers and actions
-- [224-228](../app/frontend/progress.css#L224-L228) [overview-response](#overview-response)
-- [229-258](../app/frontend/progress.css#L229-L258) #442 Chart headers and actions
-- [259-260](../app/frontend/progress.css#L259-L260) [progress-switch](#progress-switch)
-- [261-264](../app/frontend/progress.css#L261-L264) #442 Chart headers and actions
-- [265-308](../app/frontend/progress.css#L265-L308) #442 Plot labels, targets, hints and table
-- [309-321](../app/frontend/progress.css#L309-L321) [progress-empty](#progress-empty)
-- [322-344](../app/frontend/progress.css#L322-L344) #442 Awards and records
-- [345-348](../app/frontend/progress.css#L345-L348) [activity-day](#activity-day)
-- [349-352](../app/frontend/progress.css#L349-L352) [activity-legend](#activity-legend)
-- [353-363](../app/frontend/progress.css#L353-L363) [training-calendar](#training-calendar)
+- [144-148](../app/frontend/progress.css#L144-L148) [metric-grid](#metric-grid)
+- [149-187](../app/frontend/progress.css#L149-L187) [metric-card](#metric-card)
+- [188-188](../app/frontend/progress.css#L188-L188) [metric-sparkline](#metric-sparkline)
+- [189-198](../app/frontend/progress.css#L189-L198) [metric-card](#metric-card)
+- [199-208](../app/frontend/progress.css#L199-L208) [metric-comparison](#metric-comparison)
+- [209-212](../app/frontend/progress.css#L209-L212) [metric-sparkline](#metric-sparkline)
+- [213-219](../app/frontend/progress.css#L213-L219) [analysis-layout](#analysis-layout)
+- [220-224](../app/frontend/progress.css#L220-L224) [overview-response](#overview-response)
+- [225-225](../app/frontend/progress.css#L225-L225) [analysis-layout](#analysis-layout)
+- [226-241](../app/frontend/progress.css#L226-L241) [trend-heading](#trend-heading)
+- [242-243](../app/frontend/progress.css#L242-L243) [measure-menu](#measure-menu)
+- [244-254](../app/frontend/progress.css#L244-L254) [chart-action](#chart-action)
+- [255-256](../app/frontend/progress.css#L255-L256) [progress-switch](#progress-switch)
+- [257-260](../app/frontend/progress.css#L257-L260) [analysis-layout](#analysis-layout)
+- [261-263](../app/frontend/progress.css#L261-L263) [plot-guides](#plot-guides)
+- [264-267](../app/frontend/progress.css#L264-L267) [period-bar](#period-bar)
+- [268-281](../app/frontend/progress.css#L268-L281) [plot-target](#plot-target)
+- [282-284](../app/frontend/progress.css#L282-L284) [plot-hint](#plot-hint)
+- [285-299](../app/frontend/progress.css#L285-L299) [progress-enhancement](#progress-enhancement)
+- [300-304](../app/frontend/progress.css#L300-L304) [frequency-table](#frequency-table)
+- [305-317](../app/frontend/progress.css#L305-L317) [progress-empty](#progress-empty)
+- [318-320](../app/frontend/progress.css#L318-L320) [record-highlights](#record-highlights)
+- [321-325](../app/frontend/progress.css#L321-L325) [record-award](#record-award)
+- [326-328](../app/frontend/progress.css#L326-L328) [record-dialog](#record-dialog)
+- [329-330](../app/frontend/progress.css#L329-L330) [record-amount](#record-amount)
+- [331-340](../app/frontend/progress.css#L331-L340) [record-award](#record-award)
+- [341-344](../app/frontend/progress.css#L341-L344) [activity-day](#activity-day)
+- [345-348](../app/frontend/progress.css#L345-L348) [activity-legend](#activity-legend)
+- [349-359](../app/frontend/progress.css#L349-L359) [training-calendar](#training-calendar)
+- [360-360](../app/frontend/progress.css#L360-L360) [calendar-grid](#calendar-grid)
+- [361-361](../app/frontend/progress.css#L361-L361) [activity-day](#activity-day)
+- [362-363](../app/frontend/progress.css#L362-L363) [activity-date](#activity-date)
 - [364-364](../app/frontend/progress.css#L364-L364) [calendar-grid](#calendar-grid)
-- [365-365](../app/frontend/progress.css#L365-L365) [activity-day](#activity-day)
-- [366-367](../app/frontend/progress.css#L366-L367) [activity-date](#activity-date)
-- [368-368](../app/frontend/progress.css#L368-L368) [calendar-grid](#calendar-grid)
-- [369-378](../app/frontend/progress.css#L369-L378) [activity-scale](#activity-scale)
-- [379-379](../app/frontend/progress.css#L379-L379) [activity-legend](#activity-legend)
-- [380-391](../app/frontend/progress.css#L380-L391) [streak-summaries](#streak-summaries)
-- [392-393](../app/frontend/progress.css#L392-L393) [progress-cardio](#progress-cardio)
-- [394-401](../app/frontend/progress.css#L394-L401) #442 Cardio overview, responsive metrics and awards
-- [402-403](../app/frontend/progress.css#L402-L403) [activity-scale](#activity-scale)
-- [404-405](../app/frontend/progress.css#L404-L405) [overview-response](#overview-response)
-- [406-408](../app/frontend/progress.css#L406-L408) [progress-switch](#progress-switch)
-- [409-409](../app/frontend/progress.css#L409-L409) [progress-picker](#progress-picker)
-- [410-410](../app/frontend/progress.css#L410-L410) [progress-filters](#progress-filters)
-- [411-423](../app/frontend/progress.css#L411-L423) [scope-toggle](#scope-toggle)
-- [424-424](../app/frontend/progress.css#L424-L424) [progress-filters](#progress-filters)
-- [425-426](../app/frontend/progress.css#L425-L426) [scope-toggle](#scope-toggle)
-- [427-428](../app/frontend/progress.css#L427-L428) [overview-response](#overview-response)
-- [429-429](../app/frontend/progress.css#L429-L429) [progress-picker](#progress-picker)
-- [430-430](../app/frontend/progress.css#L430-L430) [subject-picture](#subject-picture)
-- [431-431](../app/frontend/progress.css#L431-L431) [overview-response](#overview-response)
-- [432-432](../app/frontend/progress.css#L432-L432) [progress-switch](#progress-switch)
-- [433-433](../app/frontend/progress.css#L433-L433) [scope-toggle](#scope-toggle)
-- [434-435](../app/frontend/progress.css#L434-L435) #442 Responsive chart layout, table and metrics
-- [436-436](../app/frontend/progress.css#L436-L436) [overview-response](#overview-response)
-- [437-439](../app/frontend/progress.css#L437-L439) [progress-switch](#progress-switch)
-- [440-441](../app/frontend/progress.css#L440-L441) #442 Responsive chart layout, table and metrics
-- [442-443](../app/frontend/progress.css#L442-L443) [progress-switch](#progress-switch)
-- [444-449](../app/frontend/progress.css#L444-L449) #442 Responsive chart layout, table and metrics
-- [450-450](../app/frontend/progress.css#L450-L450) [training-calendar](#training-calendar)
-- [451-451](../app/frontend/progress.css#L451-L451) [progress-cardio](#progress-cardio)
-- [452-452](../app/frontend/progress.css#L452-L452) [overview-response](#overview-response)
-- [453-459](../app/frontend/progress.css#L453-L459) #442 Responsive comparison and awards
-- [460-460](../app/frontend/progress.css#L460-L460) [training-calendar](#training-calendar)
-- [461-461](../app/frontend/progress.css#L461-L461) [activity-scale](#activity-scale)
-- [462-467](../app/frontend/progress.css#L462-L467) [streak-summaries](#streak-summaries)
-- [468-479](../app/frontend/progress.css#L468-L479) #442 Compact records and metric labels
-- [480-482](../app/frontend/progress.css#L480-L482) [progress-picker](#progress-picker)
-- [483-484](../app/frontend/progress.css#L483-L484) [scope-toggle](#scope-toggle)
-- [485-486](../app/frontend/progress.css#L485-L486) [subject-picture](#subject-picture)
-- [487-488](../app/frontend/progress.css#L487-L488) #442 Narrow trend and metric switch
-- [489-490](../app/frontend/progress.css#L489-L490) [progress-switch](#progress-switch)
-- [491-524](../app/frontend/progress.css#L491-L524) #442 Compact metrics, award links and selected points
-- [525-559](../app/frontend/progress.css#L525-L559) #442 Plan totals, Hold review and tables
-- [560-566](../app/frontend/progress.css#L560-L566) #442 Measures and Hold records
-- [567-569](../app/frontend/progress.css#L567-L569) [calendar-grid](#calendar-grid)
-- [570-572](../app/frontend/progress.css#L570-L572) #442 Mobile charts, plan history and history disclosures
-- [573-573](../app/frontend/progress.css#L573-L573) [progress-switch](#progress-switch)
-- [574-609](../app/frontend/progress.css#L574-L609) #442 Mobile charts, plan history and history disclosures
-- [610-641](../app/frontend/progress.css#L610-L641) #442 Attempt details
+- [365-374](../app/frontend/progress.css#L365-L374) [activity-scale](#activity-scale)
+- [375-375](../app/frontend/progress.css#L375-L375) [activity-legend](#activity-legend)
+- [376-387](../app/frontend/progress.css#L376-L387) [streak-summaries](#streak-summaries)
+- [388-389](../app/frontend/progress.css#L388-L389) [progress-cardio](#progress-cardio)
+- [390-393](../app/frontend/progress.css#L390-L393) [metric-card](#metric-card)
+- [394-394](../app/frontend/progress.css#L394-L394) [analysis-layout](#analysis-layout)
+- [395-396](../app/frontend/progress.css#L395-L396) [record-award](#record-award)
+- [397-398](../app/frontend/progress.css#L397-L398) [activity-scale](#activity-scale)
+- [399-400](../app/frontend/progress.css#L399-L400) [overview-response](#overview-response)
+- [401-403](../app/frontend/progress.css#L401-L403) [progress-switch](#progress-switch)
+- [404-404](../app/frontend/progress.css#L404-L404) [progress-picker](#progress-picker)
+- [405-405](../app/frontend/progress.css#L405-L405) [progress-filters](#progress-filters)
+- [406-418](../app/frontend/progress.css#L406-L418) [scope-toggle](#scope-toggle)
+- [419-419](../app/frontend/progress.css#L419-L419) [progress-filters](#progress-filters)
+- [420-421](../app/frontend/progress.css#L420-L421) [scope-toggle](#scope-toggle)
+- [422-423](../app/frontend/progress.css#L422-L423) [overview-response](#overview-response)
+- [424-424](../app/frontend/progress.css#L424-L424) [progress-picker](#progress-picker)
+- [425-425](../app/frontend/progress.css#L425-L425) [subject-picture](#subject-picture)
+- [426-426](../app/frontend/progress.css#L426-L426) [overview-response](#overview-response)
+- [427-427](../app/frontend/progress.css#L427-L427) [progress-switch](#progress-switch)
+- [428-428](../app/frontend/progress.css#L428-L428) [scope-toggle](#scope-toggle)
+- [429-429](../app/frontend/progress.css#L429-L429) [analysis-layout](#analysis-layout)
+- [430-430](../app/frontend/progress.css#L430-L430) [overview-response](#overview-response)
+- [431-433](../app/frontend/progress.css#L431-L433) [progress-switch](#progress-switch)
+- [434-435](../app/frontend/progress.css#L434-L435) [trend-heading](#trend-heading)
+- [436-437](../app/frontend/progress.css#L436-L437) [progress-switch](#progress-switch)
+- [438-438](../app/frontend/progress.css#L438-L438) [analysis-layout](#analysis-layout)
+- [439-439](../app/frontend/progress.css#L439-L439) [exercise-table](#exercise-table)
+- [440-440](../app/frontend/progress.css#L440-L440) [analysis-layout](#analysis-layout)
+- [441-441](../app/frontend/progress.css#L441-L441) [plot-hint](#plot-hint)
+- [442-442](../app/frontend/progress.css#L442-L442) [metric-grid](#metric-grid)
+- [443-443](../app/frontend/progress.css#L443-L443) [record-highlights](#record-highlights)
+- [444-444](../app/frontend/progress.css#L444-L444) [training-calendar](#training-calendar)
+- [445-445](../app/frontend/progress.css#L445-L445) [progress-cardio](#progress-cardio)
+- [446-446](../app/frontend/progress.css#L446-L446) [overview-response](#overview-response)
+- [447-448](../app/frontend/progress.css#L447-L448) [metric-comparison](#metric-comparison)
+- [449-450](../app/frontend/progress.css#L449-L450) [record-award](#record-award)
+- [451-452](../app/frontend/progress.css#L451-L452) [record-dialog](#record-dialog)
+- [453-453](../app/frontend/progress.css#L453-L453) [record-award](#record-award)
+- [454-454](../app/frontend/progress.css#L454-L454) [training-calendar](#training-calendar)
+- [455-455](../app/frontend/progress.css#L455-L455) [activity-scale](#activity-scale)
+- [456-461](../app/frontend/progress.css#L456-L461) [streak-summaries](#streak-summaries)
+- [462-464](../app/frontend/progress.css#L462-L464) [record-dialog](#record-dialog)
+- [465-467](../app/frontend/progress.css#L465-L467) [metric-grid](#metric-grid)
+- [468-473](../app/frontend/progress.css#L468-L473) [metric-card](#metric-card)
+- [474-476](../app/frontend/progress.css#L474-L476) [progress-picker](#progress-picker)
+- [477-478](../app/frontend/progress.css#L477-L478) [scope-toggle](#scope-toggle)
+- [479-480](../app/frontend/progress.css#L479-L480) [subject-picture](#subject-picture)
+- [481-483](../app/frontend/progress.css#L481-L483) [progress-switch](#progress-switch)
+- [484-484](../app/frontend/progress.css#L484-L484) [record-award](#record-award)
+- [485-488](../app/frontend/progress.css#L485-L488) [metric-card](#metric-card)
+- [489-491](../app/frontend/progress.css#L489-L491) [record-award](#record-award)
+- [492-493](../app/frontend/progress.css#L492-L493) [metric-card](#metric-card)
+- [494-499](../app/frontend/progress.css#L494-L499) [attempt-plot](#attempt-plot)
+- [500-504](../app/frontend/progress.css#L500-L504) [workout-points](#workout-points)
+- [505-517](../app/frontend/progress.css#L505-L517) [attempt-plot](#attempt-plot)
+- [518-521](../app/frontend/progress.css#L518-L521) [analysis-layout](#analysis-layout)
+- [522-523](../app/frontend/progress.css#L522-L523) [hold-metrics](#hold-metrics)
+- [524-527](../app/frontend/progress.css#L524-L527) [hold-review](#hold-review)
+- [528-535](../app/frontend/progress.css#L528-L535) [exercise-table](#exercise-table)
+- [536-541](../app/frontend/progress.css#L536-L541) [attempt-table](#attempt-table)
+- [542-545](../app/frontend/progress.css#L542-L545) [plan-history](#plan-history)
+- [546-548](../app/frontend/progress.css#L546-L548) [plot-hint](#plot-hint)
+- [549-552](../app/frontend/progress.css#L549-L552) [plan-totals](#plan-totals)
+- [553-556](../app/frontend/progress.css#L553-L556) [more-totals](#more-totals)
+- [557-559](../app/frontend/progress.css#L557-L559) [hold-metrics](#hold-metrics)
+- [560-562](../app/frontend/progress.css#L560-L562) [calendar-grid](#calendar-grid)
+- [563-565](../app/frontend/progress.css#L563-L565) [frequency-trend](#frequency-trend)
+- [566-566](../app/frontend/progress.css#L566-L566) [progress-switch](#progress-switch)
+- [567-572](../app/frontend/progress.css#L567-L572) [plan-history](#plan-history)
+- [573-578](../app/frontend/progress.css#L573-L578) [result-history](#result-history)
+- [579-592](../app/frontend/progress.css#L579-L592) [history-entry](#history-entry)
+- [593-595](../app/frontend/progress.css#L593-L595) [result-history](#result-history)
+- [596-602](../app/frontend/progress.css#L596-L602) [history-entry](#history-entry)
+- [603-606](../app/frontend/progress.css#L603-L606) [attempt-details](#attempt-details)
+- [607-609](../app/frontend/progress.css#L607-L609) [attempt-details](#attempt-details)
+- [610-617](../app/frontend/progress.css#L610-L617) [prescription-change](#prescription-change)
+- [618-629](../app/frontend/progress.css#L618-L629) [effort-layout](#effort-layout)
+- [630-630](../app/frontend/progress.css#L630-L630) [attempt-steps](#attempt-steps)
+- [631-632](../app/frontend/progress.css#L631-L632) [strength-lines](#strength-lines)
+- [633-633](../app/frontend/progress.css#L633-L633) [effort-notes](#effort-notes)
+- [634-634](../app/frontend/progress.css#L634-L634) [effort-layout](#effort-layout)
 
 ### `resume.css`
 
@@ -8570,9 +9649,10 @@ Legacy ranges marked with issue numbers have no live example.
 ### `static/progress.js`
 
 - [1-48](../app/frontend/static/progress.js#L1-L48) [progress-navigation](#progress-navigation)
-- [49-110](../app/frontend/static/progress.js#L49-L110) [progress-behavior](#progress-behavior)
-- [111-274](../app/frontend/static/progress.js#L111-L274) [filter-updates](#filter-updates)
-- [275-417](../app/frontend/static/progress.js#L275-L417) [progress-plots](#progress-plots)
+- [49-119](../app/frontend/static/progress.js#L49-L119) [progress-behavior](#progress-behavior)
+- [120-283](../app/frontend/static/progress.js#L120-L283) [filter-updates](#filter-updates)
+- [284-427](../app/frontend/static/progress.js#L284-L427) [progress-plots](#progress-plots)
+- [428-518](../app/frontend/static/progress.js#L428-L518) [attempt-selection](#attempt-selection)
 
 ### `static/results.js`
 
@@ -8833,7 +9913,7 @@ Referenced by [_account.html:81](../app/frontend/templates/_account.html#L81), [
 
 ### `templates/components/icon.html`
 
-Referenced by [_account.html:2](../app/frontend/templates/_account.html#L2), [_account.html:23](../app/frontend/templates/_account.html#L23), [_account.html:59](../app/frontend/templates/_account.html#L59), [base.html:2](../app/frontend/templates/base.html#L2), [components/bookmark.html:13](../app/frontend/templates/components/bookmark.html#L13), [components/catalog_card.html:6](../app/frontend/templates/components/catalog_card.html#L6), [components/catalog_card.html:98](../app/frontend/templates/components/catalog_card.html#L98), [components/catalog_card.html:153](../app/frontend/templates/components/catalog_card.html#L153), [components/catalog_filters.html:37](../app/frontend/templates/components/catalog_filters.html#L37), [components/choice_sheet.html:2](../app/frontend/templates/components/choice_sheet.html#L2), [components/choice_sheet.html:91](../app/frontend/templates/components/choice_sheet.html#L91), [components/collections.html:31](../app/frontend/templates/components/collections.html#L31), [components/collections.html:100](../app/frontend/templates/components/collections.html#L100), [components/collections.html:154](../app/frontend/templates/components/collections.html#L154), [components/collections.html:179](../app/frontend/templates/components/collections.html#L179), [components/create.html:3](../app/frontend/templates/components/create.html#L3), [components/discovery.html:3](../app/frontend/templates/components/discovery.html#L3), [components/draft_actions.html:2](../app/frontend/templates/components/draft_actions.html#L2), [components/draft_actions.html:10](../app/frontend/templates/components/draft_actions.html#L10), [components/draft_actions.html:64](../app/frontend/templates/components/draft_actions.html#L64), [components/draft_picker.html:3](../app/frontend/templates/components/draft_picker.html#L3), [components/exercise_editor.html:2](../app/frontend/templates/components/exercise_editor.html#L2), [components/exercise_editor.html:19](../app/frontend/templates/components/exercise_editor.html#L19), [components/exercise_editor.html:88](../app/frontend/templates/components/exercise_editor.html#L88), [components/forms.html:2](../app/frontend/templates/components/forms.html#L2), [components/library_cards.html:91](../app/frontend/templates/components/library_cards.html#L91), [components/picker.html:8](../app/frontend/templates/components/picker.html#L8), [components/picker.html:52](../app/frontend/templates/components/picker.html#L52), [components/picker.html:75](../app/frontend/templates/components/picker.html#L75), [components/picker.html:91](../app/frontend/templates/components/picker.html#L91), [components/preview_banner.html:20](../app/frontend/templates/components/preview_banner.html#L20), [components/preview_sheet.html:2](../app/frontend/templates/components/preview_sheet.html#L2), [components/private_exercises.html:2](../app/frontend/templates/components/private_exercises.html#L2), [components/private_exercises.html:43](../app/frontend/templates/components/private_exercises.html#L43), [components/program_editor.html:2](../app/frontend/templates/components/program_editor.html#L2), [components/program_editor.html:74](../app/frontend/templates/components/program_editor.html#L74), [components/publication.html:2](../app/frontend/templates/components/publication.html#L2), [components/publication.html:68](../app/frontend/templates/components/publication.html#L68), [components/publication.html:80](../app/frontend/templates/components/publication.html#L80), [components/resume.html:11](../app/frontend/templates/components/resume.html#L11), [components/schedule.html:2](../app/frontend/templates/components/schedule.html#L2), [components/schedule.html:43](../app/frontend/templates/components/schedule.html#L43), [components/schedule.html:56](../app/frontend/templates/components/schedule.html#L56), [components/shell.html:22](../app/frontend/templates/components/shell.html#L22), [components/template_picker.html:2](../app/frontend/templates/components/template_picker.html#L2), [components/ui.html:2](../app/frontend/templates/components/ui.html#L2), [components/ui.html:17](../app/frontend/templates/components/ui.html#L17), [components/workout_editor.html:2](../app/frontend/templates/components/workout_editor.html#L2), [components/workout_editor.html:26](../app/frontend/templates/components/workout_editor.html#L26), [components/workout_editor.html:44](../app/frontend/templates/components/workout_editor.html#L44), [components/workout_editor.html:72](../app/frontend/templates/components/workout_editor.html#L72), [components/workout_editor.html:169](../app/frontend/templates/components/workout_editor.html#L169), [error.html:27](../app/frontend/templates/error.html#L27), [exercises/_management.html:13](../app/frontend/templates/exercises/_management.html#L13), [exercises/_management.html:53](../app/frontend/templates/exercises/_management.html#L53), [exercises/_pagination.html:2](../app/frontend/templates/exercises/_pagination.html#L2), [exercises/_preview.html:2](../app/frontend/templates/exercises/_preview.html#L2), [exercises/_preview.html:70](../app/frontend/templates/exercises/_preview.html#L70), [exercises/_preview.html:96](../app/frontend/templates/exercises/_preview.html#L96), [exercises/_preview.html:123](../app/frontend/templates/exercises/_preview.html#L123), [exercises/_publication.html:3](../app/frontend/templates/exercises/_publication.html#L3), [exercises/_source.html:12](../app/frontend/templates/exercises/_source.html#L12), [exercises/_source.html:33](../app/frontend/templates/exercises/_source.html#L33), [home/_dashboard.html:39](../app/frontend/templates/home/_dashboard.html#L39), [home/_dashboard.html:91](../app/frontend/templates/home/_dashboard.html#L91), [home/_program.html:2](../app/frontend/templates/home/_program.html#L2), [home/_program.html:13](../app/frontend/templates/home/_program.html#L13), [home/_recent.html:1](../app/frontend/templates/home/_recent.html#L1), [home/_reminders.html:2](../app/frontend/templates/home/_reminders.html#L2), [home/_reminders.html:6](../app/frontend/templates/home/_reminders.html#L6), [home/_reminders.html:97](../app/frontend/templates/home/_reminders.html#L97), [home/_reminders.html:112](../app/frontend/templates/home/_reminders.html#L112), [home/_reminders.html:153](../app/frontend/templates/home/_reminders.html#L153), [home/_rest.html:1](../app/frontend/templates/home/_rest.html#L1), [home/_suggestions.html:37](../app/frontend/templates/home/_suggestions.html#L37), [home/_training.html:1](../app/frontend/templates/home/_training.html#L1), [home/_week.html:25](../app/frontend/templates/home/_week.html#L25), [home/_week.html:58](../app/frontend/templates/home/_week.html#L58), [home/_workout_row.html:1](../app/frontend/templates/home/_workout_row.html#L1), [programs/_details.html:14](../app/frontend/templates/programs/_details.html#L14), [programs/_details.html:37](../app/frontend/templates/programs/_details.html#L37), [programs/_details.html:98](../app/frontend/templates/programs/_details.html#L98), [programs/_details.html:118](../app/frontend/templates/programs/_details.html#L118), [programs/_details.html:127](../app/frontend/templates/programs/_details.html#L127), [programs/_details.html:148](../app/frontend/templates/programs/_details.html#L148), [programs/_details.html:217](../app/frontend/templates/programs/_details.html#L217), [programs/_details.html:286](../app/frontend/templates/programs/_details.html#L286), [programs/_follow_actions.html:1](../app/frontend/templates/programs/_follow_actions.html#L1), [programs/_pause.html:1](../app/frontend/templates/programs/_pause.html#L1), [programs/_preview.html:2](../app/frontend/templates/programs/_preview.html#L2), [programs/_preview.html:59](../app/frontend/templates/programs/_preview.html#L59), [programs/_preview_workouts.html:1](../app/frontend/templates/programs/_preview_workouts.html#L1), [programs/_rest_preview.html:1](../app/frontend/templates/programs/_rest_preview.html#L1), [programs/_run.html:1](../app/frontend/templates/programs/_run.html#L1), [programs/_runs.html:2](../app/frontend/templates/programs/_runs.html#L2), [programs/_unavailable.html:2](../app/frontend/templates/programs/_unavailable.html#L2), [programs/saved.html:4](../app/frontend/templates/programs/saved.html#L4), [progress/_calendar.html:1](../app/frontend/templates/progress/_calendar.html#L1), [progress/_controls.html:1](../app/frontend/templates/progress/_controls.html#L1), [progress/_efforts.html:1](../app/frontend/templates/progress/_efforts.html#L1), [progress/_exercise.html:1](../app/frontend/templates/progress/_exercise.html#L1), [progress/_header.html:3](../app/frontend/templates/progress/_header.html#L3), [progress/_highlights.html:1](../app/frontend/templates/progress/_highlights.html#L1), [progress/_history.html:1](../app/frontend/templates/progress/_history.html#L1), [progress/_metrics.html:1](../app/frontend/templates/progress/_metrics.html#L1), [progress/_overview.html:3](../app/frontend/templates/progress/_overview.html#L3), [progress/_programs.html:1](../app/frontend/templates/progress/_programs.html#L1), [progress/_workouts.html:1](../app/frontend/templates/progress/_workouts.html#L1), [sessions/_cardio.html:1](../app/frontend/templates/sessions/_cardio.html#L1), [sessions/_exercise.html:1](../app/frontend/templates/sessions/_exercise.html#L1), [sessions/_history.html:2](../app/frontend/templates/sessions/_history.html#L2), [sessions/_history.html:32](../app/frontend/templates/sessions/_history.html#L32), [sessions/_history.html:73](../app/frontend/templates/sessions/_history.html#L73), [sessions/_report.html:2](../app/frontend/templates/sessions/_report.html#L2), [sessions/_report.html:61](../app/frontend/templates/sessions/_report.html#L61), [sessions/_report.html:88](../app/frontend/templates/sessions/_report.html#L88), [sessions/_report.html:126](../app/frontend/templates/sessions/_report.html#L126), [sessions/_report.html:164](../app/frontend/templates/sessions/_report.html#L164), [sessions/_report.html:201](../app/frontend/templates/sessions/_report.html#L201), [sessions/_report.html:244](../app/frontend/templates/sessions/_report.html#L244), [sessions/_report.html:249](../app/frontend/templates/sessions/_report.html#L249), [sessions/_results.html:2](../app/frontend/templates/sessions/_results.html#L2), [sessions/_results.html:55](../app/frontend/templates/sessions/_results.html#L55), [sessions/_results.html:71](../app/frontend/templates/sessions/_results.html#L71), [sessions/_results.html:177](../app/frontend/templates/sessions/_results.html#L177), [sessions/_row.html:1](../app/frontend/templates/sessions/_row.html#L1), [sessions/_sheet.html:2](../app/frontend/templates/sessions/_sheet.html#L2), [sessions/_visit.html:3](../app/frontend/templates/sessions/_visit.html#L3), [sessions/active.html:3](../app/frontend/templates/sessions/active.html#L3), [sessions/start_conflict.html:2](../app/frontend/templates/sessions/start_conflict.html#L2), [workouts/_details.html:2](../app/frontend/templates/workouts/_details.html#L2), [workouts/_details.html:41](../app/frontend/templates/workouts/_details.html#L41), [workouts/_details.html:73](../app/frontend/templates/workouts/_details.html#L73), [workouts/_details.html:111](../app/frontend/templates/workouts/_details.html#L111), [workouts/_details.html:170](../app/frontend/templates/workouts/_details.html#L170), [workouts/_details.html:223](../app/frontend/templates/workouts/_details.html#L223), [workouts/_details.html:245](../app/frontend/templates/workouts/_details.html#L245), [workouts/_details.html:256](../app/frontend/templates/workouts/_details.html#L256), [workouts/_muscles.html:2](../app/frontend/templates/workouts/_muscles.html#L2), [workouts/_positions.html:2](../app/frontend/templates/workouts/_positions.html#L2), [workouts/_positions.html:84](../app/frontend/templates/workouts/_positions.html#L84), [workouts/_positions.html:117](../app/frontend/templates/workouts/_positions.html#L117), [workouts/_positions.html:173](../app/frontend/templates/workouts/_positions.html#L173), [workouts/_positions.html:235](../app/frontend/templates/workouts/_positions.html#L235), [workouts/_positions.html:265](../app/frontend/templates/workouts/_positions.html#L265), [workouts/_prescribe.html:48](../app/frontend/templates/workouts/_prescribe.html#L48), [workouts/_prescribe.html:176](../app/frontend/templates/workouts/_prescribe.html#L176), [workouts/_preview.html:2](../app/frontend/templates/workouts/_preview.html#L2), [workouts/_preview.html:35](../app/frontend/templates/workouts/_preview.html#L35), [workouts/_preview.html:64](../app/frontend/templates/workouts/_preview.html#L64), [workouts/_preview_muscles.html:1](../app/frontend/templates/workouts/_preview_muscles.html#L1), [workouts/_preview_position.html:1](../app/frontend/templates/workouts/_preview_position.html#L1), [workouts/_publication.html:43](../app/frontend/templates/workouts/_publication.html#L43), [workouts/_settings.html:18](../app/frontend/templates/workouts/_settings.html#L18), [workouts/next_targets.html:14](../app/frontend/templates/workouts/next_targets.html#L14), [workouts/next_targets.html:101](../app/frontend/templates/workouts/next_targets.html#L101), [workouts/next_targets.html:139](../app/frontend/templates/workouts/next_targets.html#L139), [workouts/next_targets.html:159](../app/frontend/templates/workouts/next_targets.html#L159), [workouts/next_targets.html:194](../app/frontend/templates/workouts/next_targets.html#L194), [workouts/review.html:83](../app/frontend/templates/workouts/review.html#L83)
+Referenced by [_account.html:2](../app/frontend/templates/_account.html#L2), [_account.html:23](../app/frontend/templates/_account.html#L23), [_account.html:59](../app/frontend/templates/_account.html#L59), [base.html:2](../app/frontend/templates/base.html#L2), [components/bookmark.html:13](../app/frontend/templates/components/bookmark.html#L13), [components/catalog_card.html:6](../app/frontend/templates/components/catalog_card.html#L6), [components/catalog_card.html:98](../app/frontend/templates/components/catalog_card.html#L98), [components/catalog_card.html:153](../app/frontend/templates/components/catalog_card.html#L153), [components/catalog_filters.html:37](../app/frontend/templates/components/catalog_filters.html#L37), [components/choice_sheet.html:2](../app/frontend/templates/components/choice_sheet.html#L2), [components/choice_sheet.html:91](../app/frontend/templates/components/choice_sheet.html#L91), [components/collections.html:31](../app/frontend/templates/components/collections.html#L31), [components/collections.html:100](../app/frontend/templates/components/collections.html#L100), [components/collections.html:154](../app/frontend/templates/components/collections.html#L154), [components/collections.html:179](../app/frontend/templates/components/collections.html#L179), [components/create.html:3](../app/frontend/templates/components/create.html#L3), [components/discovery.html:3](../app/frontend/templates/components/discovery.html#L3), [components/draft_actions.html:2](../app/frontend/templates/components/draft_actions.html#L2), [components/draft_actions.html:10](../app/frontend/templates/components/draft_actions.html#L10), [components/draft_actions.html:64](../app/frontend/templates/components/draft_actions.html#L64), [components/draft_picker.html:3](../app/frontend/templates/components/draft_picker.html#L3), [components/exercise_editor.html:2](../app/frontend/templates/components/exercise_editor.html#L2), [components/exercise_editor.html:19](../app/frontend/templates/components/exercise_editor.html#L19), [components/exercise_editor.html:88](../app/frontend/templates/components/exercise_editor.html#L88), [components/forms.html:2](../app/frontend/templates/components/forms.html#L2), [components/library_cards.html:91](../app/frontend/templates/components/library_cards.html#L91), [components/picker.html:8](../app/frontend/templates/components/picker.html#L8), [components/picker.html:52](../app/frontend/templates/components/picker.html#L52), [components/picker.html:75](../app/frontend/templates/components/picker.html#L75), [components/picker.html:91](../app/frontend/templates/components/picker.html#L91), [components/preview_banner.html:20](../app/frontend/templates/components/preview_banner.html#L20), [components/preview_sheet.html:2](../app/frontend/templates/components/preview_sheet.html#L2), [components/private_exercises.html:2](../app/frontend/templates/components/private_exercises.html#L2), [components/private_exercises.html:43](../app/frontend/templates/components/private_exercises.html#L43), [components/program_editor.html:2](../app/frontend/templates/components/program_editor.html#L2), [components/program_editor.html:74](../app/frontend/templates/components/program_editor.html#L74), [components/publication.html:2](../app/frontend/templates/components/publication.html#L2), [components/publication.html:68](../app/frontend/templates/components/publication.html#L68), [components/publication.html:80](../app/frontend/templates/components/publication.html#L80), [components/resume.html:11](../app/frontend/templates/components/resume.html#L11), [components/schedule.html:2](../app/frontend/templates/components/schedule.html#L2), [components/schedule.html:43](../app/frontend/templates/components/schedule.html#L43), [components/schedule.html:56](../app/frontend/templates/components/schedule.html#L56), [components/shell.html:22](../app/frontend/templates/components/shell.html#L22), [components/template_picker.html:2](../app/frontend/templates/components/template_picker.html#L2), [components/ui.html:2](../app/frontend/templates/components/ui.html#L2), [components/ui.html:17](../app/frontend/templates/components/ui.html#L17), [components/workout_editor.html:2](../app/frontend/templates/components/workout_editor.html#L2), [components/workout_editor.html:26](../app/frontend/templates/components/workout_editor.html#L26), [components/workout_editor.html:44](../app/frontend/templates/components/workout_editor.html#L44), [components/workout_editor.html:72](../app/frontend/templates/components/workout_editor.html#L72), [components/workout_editor.html:169](../app/frontend/templates/components/workout_editor.html#L169), [error.html:27](../app/frontend/templates/error.html#L27), [exercises/_management.html:13](../app/frontend/templates/exercises/_management.html#L13), [exercises/_management.html:53](../app/frontend/templates/exercises/_management.html#L53), [exercises/_pagination.html:2](../app/frontend/templates/exercises/_pagination.html#L2), [exercises/_preview.html:2](../app/frontend/templates/exercises/_preview.html#L2), [exercises/_preview.html:70](../app/frontend/templates/exercises/_preview.html#L70), [exercises/_preview.html:96](../app/frontend/templates/exercises/_preview.html#L96), [exercises/_preview.html:123](../app/frontend/templates/exercises/_preview.html#L123), [exercises/_publication.html:3](../app/frontend/templates/exercises/_publication.html#L3), [exercises/_source.html:12](../app/frontend/templates/exercises/_source.html#L12), [exercises/_source.html:33](../app/frontend/templates/exercises/_source.html#L33), [home/_dashboard.html:39](../app/frontend/templates/home/_dashboard.html#L39), [home/_dashboard.html:91](../app/frontend/templates/home/_dashboard.html#L91), [home/_program.html:2](../app/frontend/templates/home/_program.html#L2), [home/_program.html:13](../app/frontend/templates/home/_program.html#L13), [home/_recent.html:1](../app/frontend/templates/home/_recent.html#L1), [home/_reminders.html:2](../app/frontend/templates/home/_reminders.html#L2), [home/_reminders.html:6](../app/frontend/templates/home/_reminders.html#L6), [home/_reminders.html:97](../app/frontend/templates/home/_reminders.html#L97), [home/_reminders.html:112](../app/frontend/templates/home/_reminders.html#L112), [home/_reminders.html:153](../app/frontend/templates/home/_reminders.html#L153), [home/_rest.html:1](../app/frontend/templates/home/_rest.html#L1), [home/_suggestions.html:37](../app/frontend/templates/home/_suggestions.html#L37), [home/_training.html:1](../app/frontend/templates/home/_training.html#L1), [home/_week.html:25](../app/frontend/templates/home/_week.html#L25), [home/_week.html:58](../app/frontend/templates/home/_week.html#L58), [home/_workout_row.html:1](../app/frontend/templates/home/_workout_row.html#L1), [programs/_details.html:14](../app/frontend/templates/programs/_details.html#L14), [programs/_details.html:37](../app/frontend/templates/programs/_details.html#L37), [programs/_details.html:98](../app/frontend/templates/programs/_details.html#L98), [programs/_details.html:118](../app/frontend/templates/programs/_details.html#L118), [programs/_details.html:127](../app/frontend/templates/programs/_details.html#L127), [programs/_details.html:148](../app/frontend/templates/programs/_details.html#L148), [programs/_details.html:217](../app/frontend/templates/programs/_details.html#L217), [programs/_details.html:286](../app/frontend/templates/programs/_details.html#L286), [programs/_follow_actions.html:1](../app/frontend/templates/programs/_follow_actions.html#L1), [programs/_pause.html:1](../app/frontend/templates/programs/_pause.html#L1), [programs/_preview.html:2](../app/frontend/templates/programs/_preview.html#L2), [programs/_preview.html:59](../app/frontend/templates/programs/_preview.html#L59), [programs/_preview_workouts.html:1](../app/frontend/templates/programs/_preview_workouts.html#L1), [programs/_rest_preview.html:1](../app/frontend/templates/programs/_rest_preview.html#L1), [programs/_run.html:1](../app/frontend/templates/programs/_run.html#L1), [programs/_runs.html:2](../app/frontend/templates/programs/_runs.html#L2), [programs/_unavailable.html:2](../app/frontend/templates/programs/_unavailable.html#L2), [programs/saved.html:4](../app/frontend/templates/programs/saved.html#L4), [progress/_calendar.html:1](../app/frontend/templates/progress/_calendar.html#L1), [progress/_controls.html:1](../app/frontend/templates/progress/_controls.html#L1), [progress/_efforts.html:11](../app/frontend/templates/progress/_efforts.html#L11), [progress/_exercise.html:1](../app/frontend/templates/progress/_exercise.html#L1), [progress/_header.html:3](../app/frontend/templates/progress/_header.html#L3), [progress/_highlights.html:1](../app/frontend/templates/progress/_highlights.html#L1), [progress/_history.html:1](../app/frontend/templates/progress/_history.html#L1), [progress/_metrics.html:1](../app/frontend/templates/progress/_metrics.html#L1), [progress/_overview.html:3](../app/frontend/templates/progress/_overview.html#L3), [progress/_programs.html:1](../app/frontend/templates/progress/_programs.html#L1), [progress/_workouts.html:1](../app/frontend/templates/progress/_workouts.html#L1), [sessions/_cardio.html:1](../app/frontend/templates/sessions/_cardio.html#L1), [sessions/_exercise.html:1](../app/frontend/templates/sessions/_exercise.html#L1), [sessions/_history.html:2](../app/frontend/templates/sessions/_history.html#L2), [sessions/_history.html:32](../app/frontend/templates/sessions/_history.html#L32), [sessions/_history.html:73](../app/frontend/templates/sessions/_history.html#L73), [sessions/_report.html:2](../app/frontend/templates/sessions/_report.html#L2), [sessions/_report.html:61](../app/frontend/templates/sessions/_report.html#L61), [sessions/_report.html:88](../app/frontend/templates/sessions/_report.html#L88), [sessions/_report.html:126](../app/frontend/templates/sessions/_report.html#L126), [sessions/_report.html:164](../app/frontend/templates/sessions/_report.html#L164), [sessions/_report.html:201](../app/frontend/templates/sessions/_report.html#L201), [sessions/_report.html:244](../app/frontend/templates/sessions/_report.html#L244), [sessions/_report.html:249](../app/frontend/templates/sessions/_report.html#L249), [sessions/_results.html:2](../app/frontend/templates/sessions/_results.html#L2), [sessions/_results.html:55](../app/frontend/templates/sessions/_results.html#L55), [sessions/_results.html:71](../app/frontend/templates/sessions/_results.html#L71), [sessions/_results.html:175](../app/frontend/templates/sessions/_results.html#L175), [sessions/_row.html:1](../app/frontend/templates/sessions/_row.html#L1), [sessions/_sheet.html:2](../app/frontend/templates/sessions/_sheet.html#L2), [sessions/_visit.html:3](../app/frontend/templates/sessions/_visit.html#L3), [sessions/active.html:3](../app/frontend/templates/sessions/active.html#L3), [sessions/start_conflict.html:2](../app/frontend/templates/sessions/start_conflict.html#L2), [workouts/_details.html:2](../app/frontend/templates/workouts/_details.html#L2), [workouts/_details.html:41](../app/frontend/templates/workouts/_details.html#L41), [workouts/_details.html:73](../app/frontend/templates/workouts/_details.html#L73), [workouts/_details.html:111](../app/frontend/templates/workouts/_details.html#L111), [workouts/_details.html:170](../app/frontend/templates/workouts/_details.html#L170), [workouts/_details.html:223](../app/frontend/templates/workouts/_details.html#L223), [workouts/_details.html:245](../app/frontend/templates/workouts/_details.html#L245), [workouts/_details.html:256](../app/frontend/templates/workouts/_details.html#L256), [workouts/_muscles.html:2](../app/frontend/templates/workouts/_muscles.html#L2), [workouts/_positions.html:2](../app/frontend/templates/workouts/_positions.html#L2), [workouts/_positions.html:84](../app/frontend/templates/workouts/_positions.html#L84), [workouts/_positions.html:117](../app/frontend/templates/workouts/_positions.html#L117), [workouts/_positions.html:173](../app/frontend/templates/workouts/_positions.html#L173), [workouts/_positions.html:235](../app/frontend/templates/workouts/_positions.html#L235), [workouts/_positions.html:265](../app/frontend/templates/workouts/_positions.html#L265), [workouts/_prescribe.html:48](../app/frontend/templates/workouts/_prescribe.html#L48), [workouts/_prescribe.html:176](../app/frontend/templates/workouts/_prescribe.html#L176), [workouts/_preview.html:2](../app/frontend/templates/workouts/_preview.html#L2), [workouts/_preview.html:35](../app/frontend/templates/workouts/_preview.html#L35), [workouts/_preview.html:64](../app/frontend/templates/workouts/_preview.html#L64), [workouts/_preview_muscles.html:1](../app/frontend/templates/workouts/_preview_muscles.html#L1), [workouts/_preview_position.html:1](../app/frontend/templates/workouts/_preview_position.html#L1), [workouts/_publication.html:43](../app/frontend/templates/workouts/_publication.html#L43), [workouts/_settings.html:18](../app/frontend/templates/workouts/_settings.html#L18), [workouts/next_targets.html:14](../app/frontend/templates/workouts/next_targets.html#L14), [workouts/next_targets.html:101](../app/frontend/templates/workouts/next_targets.html#L101), [workouts/next_targets.html:139](../app/frontend/templates/workouts/next_targets.html#L139), [workouts/next_targets.html:159](../app/frontend/templates/workouts/next_targets.html#L159), [workouts/next_targets.html:194](../app/frontend/templates/workouts/next_targets.html#L194), [workouts/review.html:83](../app/frontend/templates/workouts/review.html#L83)
 
 - [1-60](../app/frontend/templates/components/icon.html#L1-L60) [icon](#icon)
 - [61-76](../app/frontend/templates/components/icon.html#L61-L76) [icon](#icon)
@@ -9060,7 +10140,7 @@ Referenced by [routes/exercises.py:523](../app/routes/exercises.py#L523)
 
 ### `templates/exercises/_source.html`
 
-Referenced by [components/private_exercises.html:44](../app/frontend/templates/components/private_exercises.html#L44), [progress/_controls.html:5](../app/frontend/templates/progress/_controls.html#L5), [progress/_exercise.html:5](../app/frontend/templates/progress/_exercise.html#L5), [progress/_highlights.html:2](../app/frontend/templates/progress/_highlights.html#L2), [sessions/_exercise.html:2](../app/frontend/templates/sessions/_exercise.html#L2), [sessions/_results.html:72](../app/frontend/templates/sessions/_results.html#L72), [workouts/_positions.html:85](../app/frontend/templates/workouts/_positions.html#L85), [workouts/_positions.html:266](../app/frontend/templates/workouts/_positions.html#L266), [workouts/review.html:21](../app/frontend/templates/workouts/review.html#L21)
+Referenced by [components/private_exercises.html:44](../app/frontend/templates/components/private_exercises.html#L44), [progress/_controls.html:5](../app/frontend/templates/progress/_controls.html#L5), [progress/_exercise.html:4](../app/frontend/templates/progress/_exercise.html#L4), [progress/_highlights.html:2](../app/frontend/templates/progress/_highlights.html#L2), [sessions/_exercise.html:2](../app/frontend/templates/sessions/_exercise.html#L2), [sessions/_results.html:72](../app/frontend/templates/sessions/_results.html#L72), [workouts/_positions.html:85](../app/frontend/templates/workouts/_positions.html#L85), [workouts/_positions.html:266](../app/frontend/templates/workouts/_positions.html#L266), [workouts/review.html:21](../app/frontend/templates/workouts/review.html#L21)
 
 - [1-4](../app/frontend/templates/exercises/_source.html#L1-L4) [exercise-label](#exercise-label)
 - [5-10](../app/frontend/templates/exercises/_source.html#L5-L10) [private-label](#private-label)
@@ -9518,35 +10598,27 @@ Referenced by [routes/program.py:220](../app/routes/program.py#L220)
 
 ### `templates/progress/_attempt.html`
 
-Referenced by [progress/_exercise.html:270](../app/frontend/templates/progress/_exercise.html#L270), [progress/_workouts.html:117](../app/frontend/templates/progress/_workouts.html#L117)
+Referenced by [progress/_exercise.html:190](../app/frontend/templates/progress/_exercise.html#L190), [progress/_workouts.html:58](../app/frontend/templates/progress/_workouts.html#L58)
 
-- [1-20](../app/frontend/templates/progress/_attempt.html#L1-L20) #442 Selected attempt summary and close
-- [21-37](../app/frontend/templates/progress/_attempt.html#L21-L37) #442 Previous and next attempt
-
-### `templates/progress/_attempt_script.html`
-
-Referenced by [progress/_controls_script.html:14](../app/frontend/templates/progress/_controls_script.html#L14)
-
-- [1-23](../app/frontend/templates/progress/_attempt_script.html#L1-L23) #442 Attempt targets and URL
-- [24-47](../app/frontend/templates/progress/_attempt_script.html#L24-L47) #442 Reveal and focus attempt
-- [48-104](../app/frontend/templates/progress/_attempt_script.html#L48-L104) #442 Select point, step or dismiss
+- [1-21](../app/frontend/templates/progress/_attempt.html#L1-L21) [attempt-details](#attempt-details)
+- [22-39](../app/frontend/templates/progress/_attempt.html#L22-L39) [attempt-steps](#attempt-steps)
 
 ### `templates/progress/_calendar.html`
 
-Referenced by [progress/_overview.html:121](../app/frontend/templates/progress/_overview.html#L121)
+Referenced by [progress/_overview.html:85](../app/frontend/templates/progress/_overview.html#L85)
 
-- [1-22](../app/frontend/templates/progress/_calendar.html#L1-L22) [training-calendar](#training-calendar)
-- [23-28](../app/frontend/templates/progress/_calendar.html#L23-L28) [activity-scale](#activity-scale)
-- [29-33](../app/frontend/templates/progress/_calendar.html#L29-L33) [activity-legend](#activity-legend)
-- [34-36](../app/frontend/templates/progress/_calendar.html#L34-L36) [activity-scale](#activity-scale)
-- [37-70](../app/frontend/templates/progress/_calendar.html#L37-L70) [calendar-grid](#calendar-grid)
-- [71-80](../app/frontend/templates/progress/_calendar.html#L71-L80) [activity-date](#activity-date)
-- [81-89](../app/frontend/templates/progress/_calendar.html#L81-L89) [activity-day](#activity-day)
-- [90-100](../app/frontend/templates/progress/_calendar.html#L90-L100) [activity-date](#activity-date)
-- [101-105](../app/frontend/templates/progress/_calendar.html#L101-L105) [calendar-grid](#calendar-grid)
-- [106-118](../app/frontend/templates/progress/_calendar.html#L106-L118) [streak-summaries](#streak-summaries)
-- [119-160](../app/frontend/templates/progress/_calendar.html#L119-L160) [day-table](#day-table)
-- [161-161](../app/frontend/templates/progress/_calendar.html#L161-L161) [training-calendar](#training-calendar)
+- [1-27](../app/frontend/templates/progress/_calendar.html#L1-L27) [training-calendar](#training-calendar)
+- [28-33](../app/frontend/templates/progress/_calendar.html#L28-L33) [activity-scale](#activity-scale)
+- [34-38](../app/frontend/templates/progress/_calendar.html#L34-L38) [activity-legend](#activity-legend)
+- [39-41](../app/frontend/templates/progress/_calendar.html#L39-L41) [activity-scale](#activity-scale)
+- [42-75](../app/frontend/templates/progress/_calendar.html#L42-L75) [calendar-grid](#calendar-grid)
+- [76-85](../app/frontend/templates/progress/_calendar.html#L76-L85) [activity-date](#activity-date)
+- [86-94](../app/frontend/templates/progress/_calendar.html#L86-L94) [activity-day](#activity-day)
+- [95-105](../app/frontend/templates/progress/_calendar.html#L95-L105) [activity-date](#activity-date)
+- [106-110](../app/frontend/templates/progress/_calendar.html#L106-L110) [calendar-grid](#calendar-grid)
+- [111-123](../app/frontend/templates/progress/_calendar.html#L111-L123) [streak-summaries](#streak-summaries)
+- [124-165](../app/frontend/templates/progress/_calendar.html#L124-L165) [day-table](#day-table)
+- [166-166](../app/frontend/templates/progress/_calendar.html#L166-L166) [training-calendar](#training-calendar)
 
 ### `templates/progress/_controls.html`
 
@@ -9563,51 +10635,72 @@ Referenced by [progress/_exercise.html:3](../app/frontend/templates/progress/_ex
 - [140-155](../app/frontend/templates/progress/_controls.html#L140-L155) [range-field](#range-field)
 - [156-172](../app/frontend/templates/progress/_controls.html#L156-L172) [custom-dates](#custom-dates)
 - [173-203](../app/frontend/templates/progress/_controls.html#L173-L203) [measure-menu](#measure-menu)
-- [204-228](../app/frontend/templates/progress/_controls.html#L204-L228) #442 table_link and trend_heading
-- [229-266](../app/frontend/templates/progress/_controls.html#L229-L266) #442 gradient, attempt_target and series
+- [204-213](../app/frontend/templates/progress/_controls.html#L204-L213) [chart-action](#chart-action)
+- [214-228](../app/frontend/templates/progress/_controls.html#L214-L228) [trend-heading](#trend-heading)
+- [229-241](../app/frontend/templates/progress/_controls.html#L229-L241) [series-gradient](#series-gradient)
+- [242-245](../app/frontend/templates/progress/_controls.html#L242-L245) [attempt-target](#attempt-target)
+- [246-266](../app/frontend/templates/progress/_controls.html#L246-L266) [trend-series](#trend-series)
 - [267-291](../app/frontend/templates/progress/_controls.html#L267-L291) [progress-empty](#progress-empty)
 
 ### `templates/progress/_controls_script.html`
 
-Referenced by [progress/_exercise.html:390](../app/frontend/templates/progress/_exercise.html#L390), [progress/_overview.html:128](../app/frontend/templates/progress/_overview.html#L128), [progress/_programs.html:168](../app/frontend/templates/progress/_programs.html#L168), [progress/_workouts.html:230](../app/frontend/templates/progress/_workouts.html#L230)
+Referenced by [progress/_exercise.html:312](../app/frontend/templates/progress/_exercise.html#L312), [progress/_overview.html:92](../app/frontend/templates/progress/_overview.html#L92), [progress/_programs.html:126](../app/frontend/templates/progress/_programs.html#L126), [progress/_workouts.html:172](../app/frontend/templates/progress/_workouts.html#L172)
 
 - [1-11](../app/frontend/templates/progress/_controls_script.html#L1-L11) [custom-range](#custom-range)
-- [12-15](../app/frontend/templates/progress/_controls_script.html#L12-L15) [progress-enhancement](#progress-enhancement)
+- [12-12](../app/frontend/templates/progress/_controls_script.html#L12-L12) [progress-enhancement](#progress-enhancement)
 
 ### `templates/progress/_dates.html`
 
-Referenced by [progress/_exercise.html:4](../app/frontend/templates/progress/_exercise.html#L4), [progress/_workouts.html:4](../app/frontend/templates/progress/_workouts.html#L4)
+Referenced by [progress/_series.html:1](../app/frontend/templates/progress/_series.html#L1)
 
-- [1-17](../app/frontend/templates/progress/_dates.html#L1-L17) #442 session_dates links
+- [1-16](../app/frontend/templates/progress/_dates.html#L1-L16) [attempt-dates](#attempt-dates)
+
+### `templates/progress/_direction.html`
+
+Referenced by [sessions/_results.html:127](../app/frontend/templates/sessions/_results.html#L127), [workouts/_positions.html:323](../app/frontend/templates/workouts/_positions.html#L323)
+
+- [1-6](../app/frontend/templates/progress/_direction.html#L1-L6) [comparison-tag](#comparison-tag)
 
 ### `templates/progress/_efforts.html`
 
-Referenced by [progress/_exercise.html:7](../app/frontend/templates/progress/_exercise.html#L7)
+Referenced by [progress/_exercise.html:6](../app/frontend/templates/progress/_exercise.html#L6), [progress/_highlights.html:3](../app/frontend/templates/progress/_highlights.html#L3)
 
-- [1-34](../app/frontend/templates/progress/_efforts.html#L1-L34) #442 awards record badges
-- [35-43](../app/frontend/templates/progress/_efforts.html#L35-L43) #442 annotations
-- [44-62](../app/frontend/templates/progress/_efforts.html#L44-L62) #442 cardio measurements
-- [63-94](../app/frontend/templates/progress/_efforts.html#L63-L94) #442 strength sets
+- [1-9](../app/frontend/templates/progress/_efforts.html#L1-L9) [record-amount](#record-amount)
+- [10-37](../app/frontend/templates/progress/_efforts.html#L10-L37) [effort-records](#effort-records)
+- [38-46](../app/frontend/templates/progress/_efforts.html#L38-L46) [effort-notes](#effort-notes)
+- [47-65](../app/frontend/templates/progress/_efforts.html#L47-L65) [cardio-lines](#cardio-lines)
+- [66-97](../app/frontend/templates/progress/_efforts.html#L66-L97) [strength-lines](#strength-lines)
 
 ### `templates/progress/_exercise.html`
 
 Referenced by [routes/progress.py:75](../app/routes/progress.py#L75), [progress/exercises.html:7](../app/frontend/templates/progress/exercises.html#L7)
 
-- [1-20](../app/frontend/templates/progress/_exercise.html#L1-L20) #442 exercise_value and hold_metrics
-- [21-46](../app/frontend/templates/progress/_exercise.html#L21-L46) #442 marker and record SVG
-- [47-52](../app/frontend/templates/progress/_exercise.html#L47-L52) [exercises-response](#exercises-response)
-- [53-91](../app/frontend/templates/progress/_exercise.html#L53-L91) [progress-matches](#progress-matches)
-- [92-101](../app/frontend/templates/progress/_exercise.html#L92-L101) #442 Empty state
-- [102-140](../app/frontend/templates/progress/_exercise.html#L102-L140) #442 Hold review details
-- [141-169](../app/frontend/templates/progress/_exercise.html#L141-L169) #442 Metric cards
-- [170-267](../app/frontend/templates/progress/_exercise.html#L170-L267) #442 Exercise plot and interactive SVG points
-- [268-279](../app/frontend/templates/progress/_exercise.html#L268-L279) #442 Records, history and attempt
-- [280-384](../app/frontend/templates/progress/_exercise.html#L280-L384) #442 Recorded effort table
-- [385-391](../app/frontend/templates/progress/_exercise.html#L385-L391) [exercises-response](#exercises-response)
+- [1-6](../app/frontend/templates/progress/_exercise.html#L1-L6) [exercises-response](#exercises-response)
+- [7-9](../app/frontend/templates/progress/_exercise.html#L7-L9) [exercise-value](#exercise-value)
+- [10-19](../app/frontend/templates/progress/_exercise.html#L10-L19) [hold-metrics](#hold-metrics)
+- [20-45](../app/frontend/templates/progress/_exercise.html#L20-L45) [exercise-marker](#exercise-marker)
+- [46-51](../app/frontend/templates/progress/_exercise.html#L46-L51) [exercises-response](#exercises-response)
+- [52-90](../app/frontend/templates/progress/_exercise.html#L52-L90) [progress-matches](#progress-matches)
+- [91-99](../app/frontend/templates/progress/_exercise.html#L91-L99) [exercises-response](#exercises-response)
+- [100-134](../app/frontend/templates/progress/_exercise.html#L100-L134) [hold-review](#hold-review)
+- [135-158](../app/frontend/templates/progress/_exercise.html#L135-L158) [exercise-summary](#exercise-summary)
+- [159-160](../app/frontend/templates/progress/_exercise.html#L159-L160) [exercises-response](#exercises-response)
+- [161-178](../app/frontend/templates/progress/_exercise.html#L161-L178) [exercise-trend](#exercise-trend)
+- [179-185](../app/frontend/templates/progress/_exercise.html#L179-L185) [empty-measure](#empty-measure)
+- [186-186](../app/frontend/templates/progress/_exercise.html#L186-L186) [exercise-trend](#exercise-trend)
+- [187-191](../app/frontend/templates/progress/_exercise.html#L187-L191) [exercises-response](#exercises-response)
+- [192-305](../app/frontend/templates/progress/_exercise.html#L192-L305) [exercise-table](#exercise-table)
+- [306-313](../app/frontend/templates/progress/_exercise.html#L306-L313) [exercises-response](#exercises-response)
+
+### `templates/progress/_exercise_points.html`
+
+Referenced by [progress/_series.html:20](../app/frontend/templates/progress/_series.html#L20)
+
+- [1-41](../app/frontend/templates/progress/_exercise_points.html#L1-L41) [exercise-points](#exercise-points)
 
 ### `templates/progress/_filters.html`
 
-Referenced by [progress/_exercise.html:50](../app/frontend/templates/progress/_exercise.html#L50), [progress/_overview.html:7](../app/frontend/templates/progress/_overview.html#L7), [progress/_programs.html:29](../app/frontend/templates/progress/_programs.html#L29), [progress/_workouts.html:12](../app/frontend/templates/progress/_workouts.html#L12)
+Referenced by [progress/_exercise.html:49](../app/frontend/templates/progress/_exercise.html#L49), [progress/_overview.html:7](../app/frontend/templates/progress/_overview.html#L7), [progress/_programs.html:29](../app/frontend/templates/progress/_programs.html#L29), [progress/_workouts.html:12](../app/frontend/templates/progress/_workouts.html#L12)
 
 - [1-83](../app/frontend/templates/progress/_filters.html#L1-L83) [progress-filters](#progress-filters)
 - [84-143](../app/frontend/templates/progress/_filters.html#L84-L143) [progress-program](#progress-program)
@@ -9617,20 +10710,21 @@ Referenced by [progress/_exercise.html:50](../app/frontend/templates/progress/_e
 
 ### `templates/progress/_focused.html`
 
-Referenced by [progress/_overview.html:120](../app/frontend/templates/progress/_overview.html#L120), [progress/_programs.html:166](../app/frontend/templates/progress/_programs.html#L166)
+Referenced by [progress/_overview.html:84](../app/frontend/templates/progress/_overview.html#L84), [progress/_programs.html:124](../app/frontend/templates/progress/_programs.html#L124)
 
 - [1-1](../app/frontend/templates/progress/_focused.html#L1-L1) [focused-sessions](#focused-sessions)
 - [2-15](../app/frontend/templates/progress/_focused.html#L2-L15) [period-stepper](#period-stepper)
-- [16-66](../app/frontend/templates/progress/_focused.html#L16-L66) [focused-sessions](#focused-sessions)
+- [16-72](../app/frontend/templates/progress/_focused.html#L16-L72) [focused-sessions](#focused-sessions)
 
 ### `templates/progress/_frequency_chart.html`
 
-Referenced by [progress/_controls.html:3](../app/frontend/templates/progress/_controls.html#L3), [progress/_overview.html:4](../app/frontend/templates/progress/_overview.html#L4), [progress/_programs.html:4](../app/frontend/templates/progress/_programs.html#L4)
+Referenced by [progress/_controls.html:3](../app/frontend/templates/progress/_controls.html#L3), [progress/_periods.html:1](../app/frontend/templates/progress/_periods.html#L1)
 
-- [1-31](../app/frontend/templates/progress/_frequency_chart.html#L1-L31) #442 selection_gradient and target
-- [32-53](../app/frontend/templates/progress/_frequency_chart.html#L32-L53) #442 guides
-- [54-73](../app/frontend/templates/progress/_frequency_chart.html#L54-L73) #442 bar
-- [74-91](../app/frontend/templates/progress/_frequency_chart.html#L74-L91) #442 date_label
+- [1-13](../app/frontend/templates/progress/_frequency_chart.html#L1-L13) [selection-gradient](#selection-gradient)
+- [14-30](../app/frontend/templates/progress/_frequency_chart.html#L14-L30) [plot-target](#plot-target)
+- [31-52](../app/frontend/templates/progress/_frequency_chart.html#L31-L52) [plot-guides](#plot-guides)
+- [53-71](../app/frontend/templates/progress/_frequency_chart.html#L53-L71) [period-bar](#period-bar)
+- [72-89](../app/frontend/templates/progress/_frequency_chart.html#L72-L89) [period-date](#period-date)
 
 ### `templates/progress/_header.html`
 
@@ -9640,86 +10734,114 @@ Referenced by [progress/exercises.html:5](../app/frontend/templates/progress/exe
 
 ### `templates/progress/_highlights.html`
 
-Referenced by [progress/_exercise.html:268](../app/frontend/templates/progress/_exercise.html#L268), [progress/_overview.html:118](../app/frontend/templates/progress/_overview.html#L118), [progress/_programs.html:112](../app/frontend/templates/progress/_programs.html#L112), [progress/_workouts.html:112](../app/frontend/templates/progress/_workouts.html#L112)
+Referenced by [progress/_exercise.html:188](../app/frontend/templates/progress/_exercise.html#L188), [progress/_overview.html:82](../app/frontend/templates/progress/_overview.html#L82), [progress/_programs.html:69](../app/frontend/templates/progress/_programs.html#L69), [progress/_workouts.html:53](../app/frontend/templates/progress/_workouts.html#L53)
 
-- [1-41](../app/frontend/templates/progress/_highlights.html#L1-L41) #442 award summary
-- [42-73](../app/frontend/templates/progress/_highlights.html#L42-L73) #442 Recent performance and records
-- [74-94](../app/frontend/templates/progress/_highlights.html#L74-L94) #442 Personal record dialog
+- [1-3](../app/frontend/templates/progress/_highlights.html#L1-L3) [record-highlights](#record-highlights)
+- [4-31](../app/frontend/templates/progress/_highlights.html#L4-L31) [record-award](#record-award)
+- [32-67](../app/frontend/templates/progress/_highlights.html#L32-L67) [record-highlights](#record-highlights)
+- [68-82](../app/frontend/templates/progress/_highlights.html#L68-L82) [record-dialog](#record-dialog)
+- [83-88](../app/frontend/templates/progress/_highlights.html#L83-L88) [record-highlights](#record-highlights)
 
 ### `templates/progress/_history.html`
 
-Referenced by [progress/_exercise.html:271](../app/frontend/templates/progress/_exercise.html#L271), [progress/_programs.html:114](../app/frontend/templates/progress/_programs.html#L114), [progress/_workouts.html:118](../app/frontend/templates/progress/_workouts.html#L118)
+Referenced by [progress/_exercise.html:191](../app/frontend/templates/progress/_exercise.html#L191), [progress/_programs.html:71](../app/frontend/templates/progress/_programs.html#L71), [progress/_workouts.html:59](../app/frontend/templates/progress/_workouts.html#L59)
 
-- [1-44](../app/frontend/templates/progress/_history.html#L1-L44) #442 set_summary and row
-- [45-58](../app/frontend/templates/progress/_history.html#L45-L58) #442 Recent sessions
-- [59-80](../app/frontend/templates/progress/_history.html#L59-L80) #442 Session history dialog and other measurements
+- [1-1](../app/frontend/templates/progress/_history.html#L1-L1) [result-history](#result-history)
+- [2-8](../app/frontend/templates/progress/_history.html#L2-L8) [set-summary](#set-summary)
+- [9-42](../app/frontend/templates/progress/_history.html#L9-L42) [history-entry](#history-entry)
+- [43-64](../app/frontend/templates/progress/_history.html#L43-L64) [result-history](#result-history)
+- [65-76](../app/frontend/templates/progress/_history.html#L65-L76) [history-dialog](#history-dialog)
+- [77-86](../app/frontend/templates/progress/_history.html#L77-L86) [result-history](#result-history)
 
 ### `templates/progress/_metrics.html`
 
 Referenced by [progress/_controls.html:2](../app/frontend/templates/progress/_controls.html#L2), [progress/_exercise.html:2](../app/frontend/templates/progress/_exercise.html#L2), [progress/_overview.html:2](../app/frontend/templates/progress/_overview.html#L2), [progress/_programs.html:2](../app/frontend/templates/progress/_programs.html#L2), [progress/_workouts.html:2](../app/frontend/templates/progress/_workouts.html#L2)
 
-- [1-38](../app/frontend/templates/progress/_metrics.html#L1-L38) #442 glyph, count and value_text
-- [39-65](../app/frontend/templates/progress/_metrics.html#L39-L65) #442 sparkline SVG
-- [66-111](../app/frontend/templates/progress/_metrics.html#L66-L111) #442 card and measure selection
-- [112-135](../app/frontend/templates/progress/_metrics.html#L112-L135) #442 overview_cards, dates and comparison
+- [1-1](../app/frontend/templates/progress/_metrics.html#L1-L1) [metric-labels](#metric-labels)
+- [2-10](../app/frontend/templates/progress/_metrics.html#L2-L10) [metric-glyph](#metric-glyph)
+- [11-16](../app/frontend/templates/progress/_metrics.html#L11-L16) [metric-count](#metric-count)
+- [17-36](../app/frontend/templates/progress/_metrics.html#L17-L36) [metric-value](#metric-value)
+- [37-38](../app/frontend/templates/progress/_metrics.html#L37-L38) [metric-labels](#metric-labels)
+- [39-65](../app/frontend/templates/progress/_metrics.html#L39-L65) [metric-sparkline](#metric-sparkline)
+- [66-111](../app/frontend/templates/progress/_metrics.html#L66-L111) [metric-card](#metric-card)
+- [112-118](../app/frontend/templates/progress/_metrics.html#L112-L118) [overview-cards](#overview-cards)
+- [119-120](../app/frontend/templates/progress/_metrics.html#L119-L120) [metric-labels](#metric-labels)
+- [121-125](../app/frontend/templates/progress/_metrics.html#L121-L125) [metric-dates](#metric-dates)
+- [126-135](../app/frontend/templates/progress/_metrics.html#L126-L135) [metric-comparison](#metric-comparison)
 
 ### `templates/progress/_overview.html`
 
 Referenced by [routes/progress.py:101](../app/routes/progress.py#L101), [progress/overview.html:10](../app/frontend/templates/progress/overview.html#L10)
 
 - [1-12](../app/frontend/templates/progress/_overview.html#L1-L12) [overview-response](#overview-response)
-- [13-77](../app/frontend/templates/progress/_overview.html#L13-L77) #442 Trend chart and SVG selection
-- [78-114](../app/frontend/templates/progress/_overview.html#L78-L114) #442 Trend table
-- [115-115](../app/frontend/templates/progress/_overview.html#L115-L115) [overview-response](#overview-response)
-- [116-119](../app/frontend/templates/progress/_overview.html#L116-L119) #442 Empty state and highlights
-- [120-121](../app/frontend/templates/progress/_overview.html#L120-L121) [overview-response](#overview-response)
-- [122-127](../app/frontend/templates/progress/_overview.html#L122-L127) [progress-cardio](#progress-cardio)
-- [128-129](../app/frontend/templates/progress/_overview.html#L128-L129) [overview-response](#overview-response)
+- [13-40](../app/frontend/templates/progress/_overview.html#L13-L40) [frequency-trend](#frequency-trend)
+- [41-77](../app/frontend/templates/progress/_overview.html#L41-L77) [frequency-table](#frequency-table)
+- [78-86](../app/frontend/templates/progress/_overview.html#L78-L86) [overview-response](#overview-response)
+- [87-91](../app/frontend/templates/progress/_overview.html#L87-L91) [progress-cardio](#progress-cardio)
+- [92-93](../app/frontend/templates/progress/_overview.html#L92-L93) [overview-response](#overview-response)
+
+### `templates/progress/_periods.html`
+
+Referenced by [progress/_overview.html:37](../app/frontend/templates/progress/_overview.html#L37), [progress/_programs.html:65](../app/frontend/templates/progress/_programs.html#L65)
+
+- [1-54](../app/frontend/templates/progress/_periods.html#L1-L54) [period-plot](#period-plot)
 
 ### `templates/progress/_plan_chart.html`
 
-Referenced by [progress/_programs.html:110](../app/frontend/templates/progress/_programs.html#L110), [progress/_workouts.html:109](../app/frontend/templates/progress/_workouts.html#L109)
+Referenced by [progress/_exercise.html:178](../app/frontend/templates/progress/_exercise.html#L178), [progress/_overview.html:39](../app/frontend/templates/progress/_overview.html#L39), [progress/_programs.html:67](../app/frontend/templates/progress/_programs.html#L67), [progress/_workouts.html:50](../app/frontend/templates/progress/_workouts.html#L50)
 
-- [1-12](../app/frontend/templates/progress/_plan_chart.html#L1-L12) #442 Prescription change hint, point selection and volume help
+- [1-15](../app/frontend/templates/progress/_plan_chart.html#L1-L15) [plot-hint](#plot-hint)
 
 ### `templates/progress/_plan_totals.html`
 
-Referenced by [progress/_programs.html:50](../app/frontend/templates/progress/_programs.html#L50), [progress/_workouts.html:33](../app/frontend/templates/progress/_workouts.html#L33)
+Referenced by [progress/_programs.html:49](../app/frontend/templates/progress/_programs.html#L49), [progress/_workouts.html:33](../app/frontend/templates/progress/_workouts.html#L33)
 
-- [1-14](../app/frontend/templates/progress/_plan_totals.html#L1-L14) #442 Plan totals
-- [15-26](../app/frontend/templates/progress/_plan_totals.html#L15-L26) #442 Other measurements
+- [1-14](../app/frontend/templates/progress/_plan_totals.html#L1-L14) [plan-totals](#plan-totals)
+- [15-24](../app/frontend/templates/progress/_plan_totals.html#L15-L24) [more-totals](#more-totals)
+- [25-26](../app/frontend/templates/progress/_plan_totals.html#L25-L26) [plan-totals](#plan-totals)
 
 ### `templates/progress/_programs.html`
 
 Referenced by [routes/progress.py:61](../app/routes/progress.py#L61), [progress/overview.html:8](../app/frontend/templates/progress/overview.html#L8)
 
-- [1-25](../app/frontend/templates/progress/_programs.html#L1-L25) #442 point_text weekly totals
-- [26-48](../app/frontend/templates/progress/_programs.html#L26-L48) [programs-response](#programs-response)
-- [49-49](../app/frontend/templates/progress/_programs.html#L49-L49) #442 Empty states
-- [50-93](../app/frontend/templates/progress/_programs.html#L50-L93) #442 Program totals and weekly plot
-- [94-111](../app/frontend/templates/progress/_programs.html#L94-L111) #442 Interactive week points
-- [112-116](../app/frontend/templates/progress/_programs.html#L112-L116) #442 Highlights and history
-- [117-164](../app/frontend/templates/progress/_programs.html#L117-L164) #442 Training weeks table
-- [165-169](../app/frontend/templates/progress/_programs.html#L165-L169) [programs-response](#programs-response)
+- [1-4](../app/frontend/templates/progress/_programs.html#L1-L4) [programs-response](#programs-response)
+- [5-25](../app/frontend/templates/progress/_programs.html#L5-L25) [week-result](#week-result)
+- [26-50](../app/frontend/templates/progress/_programs.html#L26-L50) [programs-response](#programs-response)
+- [51-68](../app/frontend/templates/progress/_programs.html#L51-L68) [program-trend](#program-trend)
+- [69-71](../app/frontend/templates/progress/_programs.html#L69-L71) [programs-response](#programs-response)
+- [72-81](../app/frontend/templates/progress/_programs.html#L72-L81) [plan-history](#plan-history)
+- [82-121](../app/frontend/templates/progress/_programs.html#L82-L121) [week-table](#week-table)
+- [122-127](../app/frontend/templates/progress/_programs.html#L122-L127) [programs-response](#programs-response)
 
 ### `templates/progress/_record.html`
 
-Referenced by [progress/_exercise.html:6](../app/frontend/templates/progress/_exercise.html#L6), [sessions/_results.html:56](../app/frontend/templates/sessions/_results.html#L56)
+Referenced by [progress/_exercise.html:5](../app/frontend/templates/progress/_exercise.html#L5), [sessions/_results.html:56](../app/frontend/templates/sessions/_results.html#L56)
 
 - [1-8](../app/frontend/templates/progress/_record.html#L1-L8) [record-summary](#record-summary)
+
+### `templates/progress/_series.html`
+
+Referenced by [progress/_exercise.html:176](../app/frontend/templates/progress/_exercise.html#L176), [progress/_workouts.html:48](../app/frontend/templates/progress/_workouts.html#L48)
+
+- [1-33](../app/frontend/templates/progress/_series.html#L1-L33) [attempt-plot](#attempt-plot)
+
+### `templates/progress/_workout_points.html`
+
+Referenced by [progress/_series.html:30](../app/frontend/templates/progress/_series.html#L30)
+
+- [1-40](../app/frontend/templates/progress/_workout_points.html#L1-L40) [workout-points](#workout-points)
 
 ### `templates/progress/_workouts.html`
 
 Referenced by [routes/progress.py:88](../app/routes/progress.py#L88), [progress/workouts.html:6](../app/frontend/templates/progress/workouts.html#L6)
 
-- [1-30](../app/frontend/templates/progress/_workouts.html#L1-L30) [workouts-response](#workouts-response)
-- [31-32](../app/frontend/templates/progress/_workouts.html#L31-L32) #442 Empty state
-- [33-67](../app/frontend/templates/progress/_workouts.html#L33-L67) #442 Totals and attempt plot
-- [68-108](../app/frontend/templates/progress/_workouts.html#L68-L108) #442 SVG attempt targets
-- [109-120](../app/frontend/templates/progress/_workouts.html#L109-L120) #442 Highlights and history
-- [121-192](../app/frontend/templates/progress/_workouts.html#L121-L192) #442 Session history table
-- [193-225](../app/frontend/templates/progress/_workouts.html#L193-L225) #442 Prescription changes and fallback
-- [226-231](../app/frontend/templates/progress/_workouts.html#L226-L231) [workouts-response](#workouts-response)
+- [1-34](../app/frontend/templates/progress/_workouts.html#L1-L34) [workouts-response](#workouts-response)
+- [35-52](../app/frontend/templates/progress/_workouts.html#L35-L52) [workout-trend](#workout-trend)
+- [53-59](../app/frontend/templates/progress/_workouts.html#L53-L59) [workouts-response](#workouts-response)
+- [60-124](../app/frontend/templates/progress/_workouts.html#L60-L124) [attempt-table](#attempt-table)
+- [125-154](../app/frontend/templates/progress/_workouts.html#L125-L154) [prescription-change](#prescription-change)
+- [155-167](../app/frontend/templates/progress/_workouts.html#L155-L167) [attempt-table](#attempt-table)
+- [168-173](../app/frontend/templates/progress/_workouts.html#L168-L173) [workouts-response](#workouts-response)
 
 ### `templates/progress/exercises.html`
 
@@ -9819,12 +10941,12 @@ Referenced by [sessions/_report.html:229](../app/frontend/templates/sessions/_re
 - [1-16](../app/frontend/templates/sessions/_results.html#L1-L16) [report-dose](#report-dose)
 - [17-53](../app/frontend/templates/sessions/_results.html#L17-L53) [report-sets](#report-sets)
 - [54-69](../app/frontend/templates/sessions/_results.html#L54-L69) [report-awards](#report-awards)
-- [70-175](../app/frontend/templates/sessions/_results.html#L70-L175) [report-exercise](#report-exercise)
-- [176-215](../app/frontend/templates/sessions/_results.html#L176-L215) [report-results](#report-results)
+- [70-173](../app/frontend/templates/sessions/_results.html#L70-L173) [report-exercise](#report-exercise)
+- [174-213](../app/frontend/templates/sessions/_results.html#L174-L213) [report-results](#report-results)
 
 ### `templates/sessions/_row.html`
 
-Referenced by [home/_recent.html:11](../app/frontend/templates/home/_recent.html#L11), [home/_week.html:41](../app/frontend/templates/home/_week.html#L41), [progress/_focused.html:61](../app/frontend/templates/progress/_focused.html#L61), [progress/_history.html:67](../app/frontend/templates/progress/_history.html#L67), [sessions/_history.html:66](../app/frontend/templates/sessions/_history.html#L66)
+Referenced by [home/_recent.html:11](../app/frontend/templates/home/_recent.html#L11), [home/_week.html:41](../app/frontend/templates/home/_week.html#L41), [progress/_focused.html:67](../app/frontend/templates/progress/_focused.html#L67), [progress/_history.html:73](../app/frontend/templates/progress/_history.html#L73), [sessions/_history.html:66](../app/frontend/templates/sessions/_history.html#L66)
 
 - [1-99](../app/frontend/templates/sessions/_row.html#L1-L99) [history-link](#history-link)
 
@@ -9958,7 +11080,7 @@ Referenced by [workouts/detail.html:20](../app/frontend/templates/workouts/detai
 - [171-233](../app/frontend/templates/workouts/_positions.html#L171-L233) [option-actions](#option-actions)
 - [234-262](../app/frontend/templates/workouts/_positions.html#L234-L262) [move-position](#move-position)
 - [263-309](../app/frontend/templates/workouts/_positions.html#L263-L309) [option-guidance](#option-guidance)
-- [310-346](../app/frontend/templates/workouts/_positions.html#L310-L346) [option-history](#option-history)
+- [310-344](../app/frontend/templates/workouts/_positions.html#L310-L344) [option-history](#option-history)
 
 ### `templates/workouts/_prescribe.html`
 

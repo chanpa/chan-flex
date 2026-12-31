@@ -5,7 +5,7 @@
     <div class="metric-grid">
         {% for key in keys[:4] %}
             {% set value = metric_ui.value_text("duration", plan_totals[key], true) if key in ["duration","time"] else recorded_totals[key] %}
-            {{ metric_ui.card(key, names.get(key,metric_options[key]), value, target="plan-table" if key=="sessions" and tab=="workouts" else none, change=changes.get(key)) }}
+            {{ metric_ui.metric_card(key, names.get(key,metric_options[key]), value, target="plan-table" if key=="sessions" and tab=="workouts" else none, change=changes.get(key)) }}
         {% endfor %}
     </div>
     {% if keys|length > 4 or comparisons_available %}
@@ -16,7 +16,7 @@
                     <summary>More totals {{ icon("down",16) }}</summary>
                     <div class="metric-grid">
                         {% for key in keys[4:] %}
-                            {{ metric_ui.card(key, names.get(key,metric_options[key]), recorded_totals[key], change=changes.get(key)) }}
+                            {{ metric_ui.metric_card(key, names.get(key,metric_options[key]), recorded_totals[key], change=changes.get(key)) }}
                         {% endfor %}
                     </div>
                 </details>

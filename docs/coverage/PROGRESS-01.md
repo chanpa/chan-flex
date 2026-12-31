@@ -2,6 +2,17 @@
 
 ## Current browser evidence
 
+### Progress charts and attempts (#442)
+
+`test_metric_propagation` checks 1,162 kg across the selected range and 682 kg in
+the latest week, including its table link. It repeats after both period changes in
+light and dark themes at 390 and 1280 px.
+
+`test_conditional_metric_propagation` checks 10 min, 1.25 km and 85 kcal on
+Overview and matches the distance to the chart, frequency table and period
+link. An empty custom range retains four read-only zero totals through Day,
+Week and Month.
+
 ### Progress filters and calendar (#441)
 
 `test_progress_steps_through_chart_and_calendar_dates` moves from a

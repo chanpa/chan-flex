@@ -11,7 +11,6 @@
     </defs>
 {% endmacro %}
 
-{# The same column marks a selection even when its value is zero or a star. #}
 {% macro target(center, stride) %}
     <rect
         class="period-target"
@@ -25,7 +24,7 @@
         class="selection-mark"
         x="{{ center }}"
         y="202"
-        style="--column: {{ stride }}px"
+        style="--column: {{ [668000, [0, (stride * 1000)|round|int]|max]|min / 1000 }}px"
     />
 {% endmacro %}
 
@@ -51,7 +50,7 @@
     {% endfor %}
 {% endmacro %}
 
-{% macro bar(index, count, value, chart_top, sessions, span=668) %}
+{% macro period_bar(index, count, value, chart_top, sessions, span=668) %}
     {% set stride = span / count %}
     {% set width = [stride * 0.62, 34]|min %}
     {% set center = 42 + (index + 0.5) * stride %}
@@ -70,7 +69,6 @@
     {% endif %}
 {% endmacro %}
 
-{# Keep dates outside links so edge labels cannot shift tap targets. #}
 {% macro date_label(index, count, start, span=668, monthly=false) %}
     {% set stride = span / count %}
     {% set center = 42 + (index + 0.5) * stride %}

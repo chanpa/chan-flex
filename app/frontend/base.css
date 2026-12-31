@@ -280,7 +280,7 @@ main:focus { outline:none; }
     color: #f87171;
 }
     .field-label { display: grid; gap: .35rem; min-width: 8rem; color: var(--text-muted); font-size: .8rem; font-weight: 700; }
-    .progress-table { border-collapse: collapse; font-size: .9rem; }
+    .progress-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
     .progress-table th, .progress-table td { border-bottom: 1px solid var(--border-subtle); padding: .65rem .5rem; text-align: left; }
     .progress-table th { color: var(--text-muted); }
     .progress-link { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
@@ -1185,3 +1185,13 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
 }
 .progress-link[data-report] { text-decoration:none; font-size:14px; font-weight:700; }
 .progress-link[data-on-demand] { @apply block px-5 py-2; }
+.progress-link[data-resistance] { @apply block py-3; }
+.panel[data-progress-panel] {
+    background: linear-gradient(140deg, var(--surface), transparent), var(--card);
+    padding: 25px;
+}
+.panel[data-attempt-panel] { border-color: var(--accent-border); overflow-wrap: anywhere; scroll-margin-top: 6rem; }
+.panel[data-plan-history] { overflow-x: auto; }
+@media (max-width: 1060px) { .panel[data-progress-panel] { padding: 18px; } }
+@media (max-width: 780px) { .panel[data-trend-panel] { padding: 17px 17px 15px; } }
+@media (max-width: 370px) { .panel[data-trend-panel] { padding: 13px; } }

@@ -1,7 +1,6 @@
 {% from "components/icon.html" import icon %}
 {% import "progress/_metrics.html" as metric_ui with context %}
 {% import "progress/_controls.html" as controls with context %}
-{% import "progress/_dates.html" as axis %}
 {% from "exercises/_source.html" import exercise_label, private_label %}
 {% import "progress/_record.html" as record_ui %}
 {% import "progress/_efforts.html" as results with context %}
@@ -106,11 +105,7 @@
                             sessions. Review the load only if the holds felt
                             controlled and comfortable.
                         </p>
-                        <button
-                            class="btn-ghost"
-                            type="button"
-                            onclick="this.closest('section').hidden=true; const status = document.getElementById('load-status'); status.textContent='Your current targets are unchanged.'; status.focus()"
-                        >
+                        <button class="btn-ghost" type="button">
                             Keep load
                         </button>
                         <details>
@@ -123,7 +118,8 @@
                             </p>
                             {% for workout, program_name in resistance_options %}
                                 <a
-                                    class="progress-link block py-3"
+                                    class="progress-link"
+                                    data-resistance
                                     data-target-exercise="{{ exercise.id }}"
                                     href="{{ '/programs/' ~ workout.program_id if workout.program_id else '' }}/workouts/{{ workout.id }}/targets"
                                     >{{ program_name or 'Library' }} ·
@@ -140,19 +136,19 @@
                 {% if has_matches %}
                     <section class="metric-grid" aria-label="Exercise summary">
                         {% if is_cardio %}
-                            {% for key,(label,value) in summary_metrics.items() %}{{ metric_ui.card(key,label,value) }}{% endfor %}
+                            {% for key,(label,value) in summary_metrics.items() %}{{ metric_ui.metric_card(key,label,value) }}{% endfor %}
                         {% elif hold_summary %}
-                            {{ metric_ui.card("hold_time","Total hold time",hold_summary.hold_time ~ " seconds") }}
-                            {{ metric_ui.card("hold_sets","Completed sets", hold_summary.hold_sets) }}
+                            {{ metric_ui.metric_card("hold_time","Total hold time",hold_summary.hold_time ~ " seconds") }}
+                            {{ metric_ui.metric_card("hold_sets","Completed sets", hold_summary.hold_sets) }}
                         {% elif exercise.equipment and exercise.equipment.value == "bodyweight" %}
-                            {{ metric_ui.card("reps","Max reps", best_reps if best_reps is not none else "—") }}
-                            {{ metric_ui.card("weight","Best added weight", (best_weight|format_metric("weight") ~ " kg") if best_weight is not none else "—") }}
+                            {{ metric_ui.metric_card("reps","Max reps", best_reps if best_reps is not none else "—") }}
+                            {{ metric_ui.metric_card("weight","Best added weight", (best_weight|format_metric("weight") ~ " kg") if best_weight is not none else "—") }}
                         {% else %}
-                            {{ metric_ui.card("weight","Best weight", (best_weight|format_metric("weight") ~ " kg") if best_weight is not none else "—") }}
-                            {{ metric_ui.card("e1rm","Best est. 1RM", (best_e1rm|format_measure ~ " kg") if best_e1rm is not none else "—") }}
+                            {{ metric_ui.metric_card("weight","Best weight", (best_weight|format_metric("weight") ~ " kg") if best_weight is not none else "—") }}
+                            {{ metric_ui.metric_card("e1rm","Best est. 1RM", (best_e1rm|format_measure ~ " kg") if best_e1rm is not none else "—") }}
                         {% endif %}
-                        {{ metric_ui.card("sessions","Sessions",session_count,target="exercise-results") }}
-                        {{ metric_ui.card("records","Personal records",scope_records|length,target="progress-awards") }}
+                        {{ metric_ui.metric_card("sessions","Sessions",session_count,target="exercise-results") }}
+                        {{ metric_ui.metric_card("records","Personal records",scope_records|length,target="progress-awards") }}
                         {% if hold_summary %}
                             <div class="hold-bests">
                                 {{ hold_metrics(hold_summary,["longest","heaviest","at_target"],metric_labels,hold_units) }}
@@ -163,7 +159,9 @@
                 {% if has_matches %}
                     <div class="progress-analysis">
                         <div
-                            class="panel trend-panel exercise-series"
+                            class="panel"
+                            data-progress-panel
+                            data-trend-panel
                             id="exercise-series"
                             tabindex="-1"
                             role="group"
@@ -175,87 +173,9 @@
                             {% endif %}
                             {% if chart_has_values %}
                                 <div class="overflow-x-auto exercise-plot">
-                                    <svg
-                                        class="exercise-chart w-full"
-                                        style="min-width:{{ points|length * 24 }}px"
-                                        viewBox="0 0 720 240"
-                                        role="group"
-                                        aria-labelledby="exercise-chart-title exercise-chart-desc"
-                                        preserveAspectRatio="none"
-                                    >
-                                        {% set chart_title = metric_label ~ ' for ' ~ display_name %}
-                                        <title id="exercise-chart-title">
-                                            {{- chart_title -}}
-                                        </title>
-                                        <desc id="exercise-chart-desc">
-                                            Each point represents one Finished
-                                            Session. The table below lists its
-                                            {{ 'efforts' if is_cardio else 'sets' }}
-                                            and session link.
-                                        </desc>
-                                        {{ controls.series(metric_unit) }}
-                                        {% for point in points %}
-                                            {% if is_cardio %}
-                                                {% if point.chart_y is defined %}
-                                                    {% set point_label = point.date.strftime('%b %-d, %Y') ~ ': ' ~ point.metric_display %}
-                                                    {% set point_records = point.records|selectattr('chart_metric', 'equalto', metric)|list %}
-
-                                                    <a
-                                                        href="#efforts-{{ point.session_id }}"
-                                                        tabindex="0"
-                                                        aria-label="{{ point_label }}.{% for record in point_records %}
-                                                            Personal record for
-                                                            an individual
-                                                            effort:
-                                                            {{ record_ui.summary(record) }}.
-                                                        {% endfor %} Inspect recorded efforts"
-                                                    >
-                                                        {% set tooltip %}
-                                                            {{ point_label }}
-                                                            {% for record in point_records %}
-                                                                · Personal
-                                                                record for an
-                                                                individual
-                                                                effort:
-                                                                {{ record_ui.summary(record) }}
-                                                            {% endfor %}
-                                                        {% endset %}
-                                                        <title>
-                                                            {{- tooltip.split()|join(' ') -}}
-                                                        </title>
-                                                        {{ marker(point, point_records) }}
-                                                    </a>
-                                                {% endif %}
-                                            {% else %}
-                                                {% set value = point[value_key] %}
-                                                {% set point_records = point.records|selectattr('metric', 'equalto', metric)|list %}
-                                                {% if value is not none %}
-                                                    {% set label = value|format_metric(metric) %}
-                                                    {% set tooltip = point.date.strftime('%b %-d, %Y') ~ ': ' ~ label ~ ' ' ~ metric_unit ~ (' · ' ~ point.winners[metric].context if hold_summary and metric in point.winners else '') ~ (' · Personal record' if point_records else '') %}
-                                                    <a
-                                                        href="#sets-{{ point.session_id }}"
-                                                        tabindex="0"
-                                                        aria-label="{{ point.date.strftime('%b %-d, %Y') }}: {{ label }} {{ metric_unit }}{% if point_records %}{{ '. Personal record: ' ~ point_records[0].label ~ ', improved by ' ~ point_records[0].improvement|format_metric(metric) ~ ' ' ~ point_records[0].unit ~ ' over the previous best ' ~ point_records[0].previous_best|format_metric(metric) ~ ' ' ~ point_records[0].unit }}{% endif %}. Inspect recorded sets"
-                                                        ><title>
-                                                            {{- tooltip -}}</title
-                                                        >{{ marker(point, point_records) }}</a
-                                                    >
-                                                {% endif %}
-                                            {% endif %}
-                                        {% endfor %}
-                                        {{ axis.session_dates(points, "date") }}
-                                    </svg>
+                                    {% include "progress/_series.html" %}
                                 </div>
-                                <div class="plot-hint">
-                                    {% if scope_records %}
-                                        <span
-                                            >{{ icon("star",14) }} Personal
-                                            record</span
-                                        >
-                                    {% endif %}
-                                    {{ icon("target",14) }}
-                                    Select a point for details
-                                </div>
+                                {% include "progress/_plan_chart.html" %}
                             {% else %}
                                 <p class="text-muted p-4 text-center">
                                     No recorded {{ metric_label|lower }} values
@@ -270,7 +190,9 @@
                     {% include "progress/_attempt.html" %}
                     {% include "progress/_history.html" %}
                     <div
-                        class="panel history-details"
+                        class="panel"
+                        data-progress-panel
+                        data-history-details
                         id="exercise-results"
                         tabindex="-1"
                     >
@@ -280,7 +202,7 @@
                             <h3 class="text-xl font-bold">Session history</h3>
                             {{ controls.table_link("exercise-series","Show chart","Progress") }}
                         </div>
-                        <table class="progress-table w-full">
+                        <table class="progress-table">
                             <caption class="sr-only">
                                 {{ display_name }}
                                 {{ 'efforts' if is_cardio else 'sets' }}
