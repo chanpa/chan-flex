@@ -357,7 +357,11 @@ async def test_program_propagation(
         await marks(page.locator("main"), "setup", "inventory")
         await visit(base + "/discover/programs?setup=barbell")
         await page.get_by_role("button", name="Filters", exact=True).click()
-        await marks(page.get_by_role("dialog"), "inventory")
+        filters = page.get_by_role("dialog")
+        await expect(filters.get_by_role("button", name="Apply filters")).to_have_text(
+            re.compile(r"^\s*Show results \(\d+\)\s*$")
+        )
+        await marks(filters, "inventory")
         await page.keyboard.press("Escape")
         await page.locator('a[href*="/discover/programs/beginner-5x5"]').first.click()
         await expect(page.get_by_label("Private setup")).to_be_visible()
