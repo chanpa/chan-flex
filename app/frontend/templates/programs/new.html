@@ -4,19 +4,8 @@
 {% block title %}{{ "Edit Program" if editing else "New Program" }} — ChanFlex{% endblock %}
 {% block content %}
     <div class="workout-builder">
-        <div
-            class="program-heading flex justify-between gap-3 items-center mb-4"
-        >
-            <nav class="breadcrumbs" aria-label="Breadcrumb">
-                / <a href="/programs">Library</a> /
-                {{ "Edit Program" if editing else "New Program" }}
-            </nav>
-            {% if not editing %}
-                <button type="button" class="plan-link" id="templates">
-                    {{ icon("sets",17) }} Use template
-                </button>
-            {% endif %}
-        </div>
+        {% from "components/workout_editor.html" import draft_heading, draft_hero, draft_order %}
+        {{ draft_heading("Edit Program" if editing else "New Program", plan=true, editing=editing) }}
         <form
             id="program-draft"
             method="post"
@@ -41,18 +30,7 @@
             />
             <input type="hidden" name="program_template" />
             <input type="hidden" name="program_revision" />
-            <header class="draft-hero">
-                <p class="tag">
-                    {{ icon("book") }}
-                    {{ "Edit Program" if editing else "Training plan" }}
-                </p>
-                <h1 class="display">
-                    {{ "Edit Program" if editing else "New Program" }}
-                </h1>
-                <p id="summary">Open-ended · 0 workouts</p>
-                {% set cover = form.get("cover", 0)|int if form else 0 %}
-                {% include "workouts/_covers.html" %}
-            </header>
+            {{ draft_hero("Edit Program" if editing else "Training plan", "Edit Program" if editing else "New Program", form.get("cover", 0) if form else 0, plan=true) }}
             {% from "components/forms.html" import program_basics %}
             {{ program_basics(form, errors) }}
             {% from "components/draft_actions.html" import draft_items %}
@@ -105,33 +83,7 @@
                 </div>
                 <p class="text-muted text-sm" data-role-help></p>
             </details>
-            <div class="draft-tools" role="group">
-                <button
-                    type="button"
-                    data-up
-                    class="draft-order"
-                    title="Move up"
-                    aria-label="Move up"
-                >
-                    {{ icon("down",17) }}</button
-                ><button
-                    type="button"
-                    data-down
-                    class="draft-order"
-                    title="Move down"
-                    aria-label="Move down"
-                >
-                    {{ icon("down",17) }}</button
-                ><button
-                    type="button"
-                    data-remove
-                    class="draft-order"
-                    title="Remove"
-                    aria-label="Remove"
-                >
-                    {{ icon("close",17) }}
-                </button>
-            </div>
+            {{ draft_order("placement") }}
         </div>
     </template>
     <dialog id="child-editor" aria-label="New Workout">

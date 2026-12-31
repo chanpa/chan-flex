@@ -1,0 +1,175 @@
+{% macro draft_heading(label, plan=false, editing=false, program=none, nested=false) %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/collections.html" import plan_breadcrumb %}
+    <div
+        class="{% if plan %}program-heading{% endif %} flex justify-between gap-3 items-center mb-4"
+    >
+        {% if nested %}
+            <span>Program / Workout</span>
+        {% else %}
+            {{ plan_breadcrumb(program,label,none if plan else "/programs/" ~ program.id if program else "/workouts") }}
+        {% endif %}
+        {% if not plan or not editing %}
+            <button type="button" class="plan-link" id="templates">
+                {{ icon("sets",17) }} Use template
+            </button>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro draft_hero(kind, title, cover, plan=false) %}
+    {% from "components/icon.html" import icon %}
+    {% from "workouts/_covers.html" import draft_covers %}
+    <header class="draft-hero">
+        <p class="tag">
+            {{ icon("book" if plan else "lift") }}
+            <span id="draft-kind">{{ kind }}</span>
+        </p>
+        <h1 class="display">{{ title }}</h1>
+        {% if plan %}
+            <p id="summary">Open-ended · 0 workouts</p>
+        {% else %}
+            <p id="draft-count">0 exercises</p>
+        {% endif %}
+        {{ draft_covers(cover|int) }}
+    </header>
+{% endmacro %}
+
+{% macro draft_order(kind) %}
+    {% from "components/icon.html" import icon %}
+    <div class="draft-tools" data-order="{{ kind }}" role="group">
+        {% for direction in ["up", "down"] %}
+            {% set label = ("Move choice " if kind == "choice" else "Move ") ~ direction %}
+            <button
+                type="button"
+                data-{{ direction }}
+                class="draft-order"
+                title="{{ label }}"
+                aria-label="{{ label }}"
+            >
+                {{ icon("down",17) }}
+            </button>
+        {% endfor %}
+        {% set remove = "Remove" if kind == "placement" else "Remove " ~ kind %}
+        <button
+            type="button"
+            data-remove
+            class="draft-order"
+            title="{{ remove }}"
+            aria-label="{{ remove }}"
+        >
+            {{ icon("close",17) }}
+        </button>
+    </div>
+{% endmacro %}
+
+{% macro assignment_sources(program, collection, library) %}
+    {% from "components/icon.html" import icon %}
+    <aside
+        class="assignment-sources lg:col-span-2 min-w-0 border border-theme p-5 sm:p-6 space-y-6"
+    >
+        <section>
+            <h2 class="display">Add from Library</h2>
+            {% if library %}
+                <form
+                    class="space-y-4"
+                    action="{{ collection }}/copy"
+                    method="post"
+                >
+                    {% from "components/editor_fields.html" import copy_fields %}
+                    {{ copy_fields("regular", library) }}
+                    <button class="btn-ghost">
+                        {{ icon("plus",17) }} Add editable copy
+                    </button>
+                </form>
+                <details class="mt-4">
+                    <summary class="cursor-pointer text-muted">
+                        Preview Library Workouts
+                    </summary>
+                    {% for source_id,label in library %}
+                        <a
+                            class="block accent-text mt-2 break-words"
+                            href="/workouts/{{ source_id }}"
+                            >Preview {{ label }}</a
+                        >
+                    {% endfor %}
+                </details>
+            {% else %}
+                <p class="text-muted mb-4">
+                    You have no reusable Workouts yet.
+                </p>
+                <a class="btn-ghost" href="/workouts/new"
+                    >{{ icon("plus",17) }} Create a Library Workout</a
+                >
+            {% endif %}
+        </section>
+        <section class="border-t border-subtle pt-6">
+            <h2 class="display">Discover Workouts</h2>
+            <p class="text-muted mb-4">
+                Browse Official and Community Workouts to add to this Program.
+            </p>
+            <a
+                class="btn-ghost"
+                href="/discover/workouts?program_id={{ program.id }}"
+                >{{ icon("Discover",17) }} Add from Discover</a
+            >
+        </section>
+    </aside>
+{% endmacro %}
+
+{% macro workout_form(parent) %}
+    <form
+        id="workout-draft"
+        method="post"
+        action="{{ parent ~ '/draft' if editing else collection }}"
+        data-measurements="{{ measurements|default({})|tojson|forceescape }}"
+    >
+        <input type="hidden" name="draft_id" value="{{ draft_id }}" />
+        {% if editing %}
+            <input
+                type="hidden"
+                name="edit_revision"
+                value="{{ edit_revision }}"
+            />
+            <input
+                type="hidden"
+                id="existing-choices"
+                value="{{ choices|tojson|forceescape }}"
+            />
+        {% endif %}
+        {{ draft_hero("Edit Workout" if editing else "Program workout" if program or nested else "Standalone workout", form.name or "New Workout", form.cover|default(1)) }}
+        {% from "components/forms.html" import workout_basics %}
+        {{ workout_basics(form, program or nested) }}
+        {% from "components/draft_actions.html" import draft_items %}
+        {{ draft_items("workout") }}
+        <span class="sr-only" data-saving role="status"></span>
+    </form>
+{% endmacro %}
+
+{% macro workout_layout(parent, label) %}
+    {% from "components/draft_actions.html" import draft_actions %}
+    <div
+        class="workout-builder workout-editor {% if nested %}nested-builder{% endif %}"
+    >
+        {{ draft_heading(label, program=program, nested=nested) }}
+        {{ workout_form(parent) }}
+        {% if program and not editing %}
+            {{ assignment_sources(program, collection, library) }}
+        {% endif %}
+        {{ draft_actions("workout", "Add to program" if nested else "Save changes" if editing else "Create workout", none if nested else parent, errors.name if errors else "") }}
+    </div>
+{% endmacro %}
+
+{% macro draft_symbols() %}
+    {% from "components/icon.html" import icon %}
+    {% for kind in ["position", "choice"] %}
+        <template id="order-{{ kind }}">{{ draft_order(kind) }}</template>
+    {% endfor %}
+    {% for symbol in ["down", "swap", "plus", "sets", "list", "pen"] %}
+        <template id="draft-{{ symbol }}">{{ icon(symbol,17) }}</template>
+    {% endfor %}
+    <script
+        type="module"
+        src="/static/workout-draft.js?v={{ asset_versions['workout-draft.js'] }}"
+    ></script>
+{% endmacro %}

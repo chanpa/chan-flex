@@ -6591,8 +6591,10 @@ body > main:has(.workout-builder) {
   font-weight: 700;
   letter-spacing: -.03em;
 }
-.workout-builder .panel h2 span {
+.workout-builder h2 span {
   font-size: 16px;
+  color: var(--muted);
+  margin-left: 5px;
 }
 .workout-builder .draft-hero .tag {
   font-size: 13px;
@@ -6945,13 +6947,13 @@ body > main:has(#workout-draft) {
 #positions .draft-row > * {
   grid-area: 1/1;
 }
-#positions .draft-position-actions {
+.draft-tools[data-order=position] {
   z-index: 1;
   place-self: start end;
   gap: 4px;
   padding-block: 2px;
 }
-#positions .draft-position-actions button {
+.draft-tools[data-order=position] button {
   min-height: 36px;
   width: 36px;
   border-radius: 9px;
@@ -7108,7 +7110,7 @@ body > main:has(#workout-draft) {
   #positions summary .tag {
     letter-spacing: .065em;
   }
-  #positions .draft-position-actions button {
+  .draft-tools[data-order=position] button {
     min-height: 38px;
   }
   #positions .draft-choice .draft-order {
@@ -7206,6 +7208,30 @@ html:has(#child-editor[open]) {
 #template-undo button {
   margin-left: 12px;
   padding-block: 6px;
+}
+@media (max-width:600px) {
+  .exercise-builder form [class~=tag], .exercise-builder legend {
+    font-size: 14px;
+  }
+  .workout-builder label {
+    font-size: 14px;
+  }
+}
+.draft-covers label {
+  transition: transform .18s;
+}
+.draft-covers label:hover {
+  transform: translateY(-2px);
+}
+.assignment-sources h2 {
+  margin-bottom: calc(var(--spacing) * 2);
+  font-size: var(--text-xl);
+  line-height: var(--tw-leading, var(--text-xl--line-height));
+  --tw-font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-bold);
+}
+.assignment-sources section:first-child h2 {
+  margin-bottom: calc(var(--spacing) * 4);
 }
 body > main:has(#program-draft) {
   padding-bottom: 20px;
@@ -9864,10 +9890,6 @@ body > main:has(> .plan-cover) {
   font-size: 38px;
   max-width: 530px;
 }
-.workout-builder .panel h2 span {
-  color: var(--muted);
-  margin-left: 5px;
-}
 .draft-items [id=new], .draft-items [id=add], .draft-items [id=add-choice] {
   display: inline-flex;
   align-items: center;
@@ -9887,12 +9909,6 @@ body > main:has(> .plan-cover) {
 }
 .draft-tools button {
   scroll-margin-block: 100px;
-}
-.draft-covers label {
-  transition: transform .18s;
-}
-.draft-covers label:hover {
-  transform: translateY(-2px);
 }
 .draft-recovery > summary, #required-equipment summary {
   display: flex;
@@ -9994,9 +10010,6 @@ body > main:has(> .plan-cover) {
   .workout-builder .draft-hero .tag {
     font-size: 11px;
   }
-  .workout-builder label, .exercise-builder form .tag, .exercise-builder legend, .exercise-tracking label {
-    font-size: 14px;
-  }
   .draft-recovery > summary {
     font-size: 16px;
   }
@@ -10006,11 +10019,8 @@ body > main:has(> .plan-cover) {
   .draft-row .draft-tools .draft-order {
     width: 36px;
   }
-  #placements summary, #positions summary {
+  .draft-row summary {
     font-size: 16px;
-  }
-  .draft-row .draft-tools > strong {
-    font-size: 11px;
   }
 }
 .exercise-sheet :is(.btn-ghost,.btn-primary), .exercise-measurements h2 {

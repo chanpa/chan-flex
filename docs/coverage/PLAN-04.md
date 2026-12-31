@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Workout editor (#434)
+
+`test_workout_editor_propagates_shared_designs` reopens two occurrences
+of one Exercise and checks 8 and 15 reps in order. `test_mixed_draft`
+reloads a saved mixed Workout, checks the timed hold, load, Cardio duration
+and cue, then reopens its target disclosure. `test_saved_distance_units_in_both_editors`
+checks the per-occurrence distance units.
+
 `test_follow_choose_resume_and_switch_options` checks that the preferred option is labeled and muscle previews stay 68 px high on phones.
 
 For #388, `test_review_next_targets` checks the compact review sheet, target changes and confirmation at both widths. `test_confirm_resistance_after_three_holds` follows a specific hold from Progress to review its resistance.

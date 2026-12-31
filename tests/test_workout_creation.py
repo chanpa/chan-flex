@@ -490,3 +490,12 @@ async def test_active_session_blocks_draft_save(client, workout_with_exercise):
     data = dict(name="Discarded", edit_revision=token, positions="[]")
     assert (await client.post(path + "/draft", data=data)).status_code == 409
     assert "Regression Exercise" in (await client.get(path)).text
+
+
+@pytest.mark.parametrize("query", ["", "?nested=1"])
+async def test_workout_save_announces_progress(client, query):
+    response = await client.get("/workouts/new" + query)
+    assert response.status_code == 200
+    draft = response.text.split('id="workout-draft"', 1)[1].split("</form>", 1)[0]
+    assert 'data-saving role="status"' in draft
+    assert 'form="workout-draft"' in response.text

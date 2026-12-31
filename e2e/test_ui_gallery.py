@@ -43,7 +43,7 @@ async def test_gallery_search_and_focus(browser, gallery):
     await page.get_by_role("link", name="primary-action").click()
     assert page.url == gallery + "#primary-action"
     await page.reload()
-    await expect(page.get_by_role("link", name="Source")).to_have_attribute(
+    await expect(page.get_by_role("link", name="Source", exact=True)).to_have_attribute(
         "href",
         "https://github.com/chanpa/chan-flex/blob/main/app/frontend/base.css#L153",
     )

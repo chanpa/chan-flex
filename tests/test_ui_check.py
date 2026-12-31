@@ -1077,35 +1077,60 @@ def test_field_accepts_named_density_but_rejects_registered_masks():
     )
 
 
-def test_private_editor_loads_only_its_registered_renderer_inside_its_macro():
-    (PAGE.parent / "exercises").mkdir()
+@pytest.mark.parametrize(
+    "owner, path, macro_name, renderer, filename, function, mode",
+    [
+        (
+            "private-editor",
+            "exercises/_picker.html",
+            "private_editor",
+            "embedded-creation",
+            "private-editor.js",
+            "openPrivateExercise",
+            "defer",
+        ),
+        (
+            "draft-symbols",
+            "components/workout_editor.html",
+            "draft_symbols",
+            "workout-draft",
+            "workout-draft.js",
+            "workoutDraft",
+            'type="module"',
+        ),
+    ],
+)
+def test_editor_loads_only_its_registered_renderer_inside_its_macro(
+    owner, path, macro_name, renderer, filename, function, mode
+):
+    source = PAGE.parent / path
+    source.parent.mkdir()
     Path("app/frontend/static").mkdir()
+    register(owner, path + ":1", "page.html:2", macro_name + "(")
     register(
-        "private-editor", "exercises/_picker.html:1", "page.html:2", "private_editor("
+        renderer,
+        "static/" + filename + ":1",
+        "static/" + filename + ":2",
+        function + "(",
     )
-    register(
-        "embedded-creation",
-        "static/private-editor.js:1",
-        "static/private-editor.js:2",
-        "openPrivateExercise(",
+    replace(
+        PAGE, '{{ badge("Draft") }}', '{{ badge("Draft") }}{{ ' + macro_name + "() }}"
     )
-    replace(PAGE, '{{ badge("Draft") }}', '{{ badge("Draft") }}{{ private_editor() }}')
-    add_source(
-        "static/private-editor.js",
-        "function openPrivateExercise() {}\nopenPrivateExercise();",
-    )
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-2" = "@embedded-creation"')
-    script = """<script defer src="/static/private-editor.js?v={{ asset_versions['private-editor.js'] }}"></script>"""
-    macro = "{% macro private_editor() %}" + script + "{% endmacro %}"
-    add_source("templates/exercises/_picker.html", macro)
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@private-editor"')
+    add_source("static/" + filename, f"function {function}() {{}}\n{function}();")
+    replace(REGISTRY, '"1-1" = "@badge"', f'"1-2" = "@{renderer}"')
+    script = """<script MODE src="/static/FILE?v={{ asset_versions['FILE'] }}"></script>""".replace(
+        "MODE", mode
+    ).replace("FILE", filename)
+    macro = "{% macro " + macro_name + "() %}" + script + "{% endmacro %}"
+    add_source("templates/" + path, macro)
+    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "@{owner}"')
     generate()
     result = check()
     assert result.returncode == 0, result.stderr
-    source = PAGE.parent / "exercises/_picker.html"
     for extra in (
         script * 2,
-        script.replace("private-editor.js", "other.js"),
+        script.replace(filename, "other.js"),
+        script.replace(mode, "async"),
         "<script>render()</script>",
     ):
         source.write_text(macro.replace(script, extra))
@@ -1113,3 +1138,41 @@ def test_private_editor_loads_only_its_registered_renderer_inside_its_macro():
     source.write_text(script + macro.replace(script, ""))
     generate()
     assert "register scripts" in check().stderr
+
+
+def test_workout_targets_inherit_only_their_retired_styles():
+    register("draft-targets", "editors.css:1", "page.html:1", "draft-targets")
+    replace(PAGE, "<p>Old</p>", '<div class="draft-targets">Sets</div>')
+    rule = "#positions .draft-targets label { font-size:14px; }"
+    add_source("editors.css", rule)
+    label = "#434 Position summary and targets"
+    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
+    git("add", ".")
+    git("commit", "-qm", "existing targets")
+    replace(REGISTRY, label, "@draft-targets")
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    for extra in (rule, ".page .draft-targets {color:red}"):
+        Path("app/frontend/editors.css").write_text(rule + extra)
+        assert "override" in check().stderr
+
+
+def test_workout_renderer_cannot_be_duplicated():
+    Path("app/frontend/static").mkdir()
+    register(
+        "workout-position",
+        "static/workout-draft.js:1",
+        "static/workout-draft.js:2",
+        "position(",
+    )
+    renderer = "function position() {}\nposition();"
+    add_source("static/workout-draft.js", renderer + "\n" + renderer)
+    replace(
+        REGISTRY,
+        '"1-1" = "@badge"',
+        '"1-2" = "@workout-position"\n"3-4" = "@workout-position"',
+    )
+    generate()
+    result = check()
+    assert "duplicate" in result.stderr and "workout-draft.js:3" in result.stderr

@@ -1,133 +1,20 @@
 {% extends "base.html" %}
-{% from "components/draft_actions.html" import draft_actions %}
-{% from "components/icon.html" import icon %}
-{% from "components/collections.html" import plan_breadcrumb %}
 {% block title %}
     {{ "Edit Workout" if editing else "New Workout" }}
     — {{ program.name if program else "Workouts" }}
 {% endblock %}
-
 {% block content %}
+    {% from "components/workout_editor.html" import workout_layout, draft_symbols with context %}
     {% set parent = '/programs/' ~ program.id if program else '/workouts' %}
     {% if editing %}{% set parent = collection ~ "/" ~ editing.id %}{% endif %}
-    {% set cover=form.cover|default(1)|int %}
-    <div
-        class="workout-builder workout-editor {% if nested %}nested-builder{% endif %}"
-    >
-        <div class="flex justify-between gap-3 items-center mb-4">
-            {% if nested %}
-                <span>Program / Workout</span>
-            {% else %}
-                {{ plan_breadcrumb(program,"Edit Workout" if editing else "New Workout", "/programs/" ~ program.id if program else "/workouts") }}
-            {% endif %}
-            <button type="button" class="plan-link" id="templates">
-                {{ icon("sets",17) }} Use template
-            </button>
-        </div>
-        <form
-            id="workout-draft"
-            method="post"
-            action="{{ parent ~ '/draft' if editing else collection }}"
-            data-measurements="{{ measurements|default({})|tojson|forceescape }}"
-        >
-            <input type="hidden" name="draft_id" value="{{ draft_id }}" />
-            {% if editing %}
-                <input
-                    type="hidden"
-                    name="edit_revision"
-                    value="{{ edit_revision }}"
-                />
-                <input
-                    type="hidden"
-                    id="existing-choices"
-                    value="{{ choices|tojson|forceescape }}"
-                />
-            {% endif %}
-            <header class="draft-hero">
-                <p class="tag">
-                    {{ icon("lift") }}
-                    <span id="draft-kind"
-                        >{{ "Edit Workout" if editing else "Program workout" if program or nested else "Standalone workout" }}</span
-                    >
-                </p>
-                <h1 class="display">{{ form.name or "New Workout" }}</h1>
-                <p id="draft-count">0 exercises</p>
-                {% include "workouts/_covers.html" %}
-            </header>
-            {% from "components/forms.html" import workout_basics %}
-            {{ workout_basics(form, program or nested) }}
-            {% from "components/draft_actions.html" import draft_items %}
-            {{ draft_items("workout") }}
-        </form>
-        {% if program and not editing %}
-            <aside
-                class="lg:col-span-2 min-w-0 border border-theme p-5 sm:p-6 space-y-6"
-            >
-                <section>
-                    <h2 class="display font-bold text-xl mb-4">
-                        Add from Library
-                    </h2>
-                    {% if library %}
-                        <form
-                            class="space-y-4"
-                            action="{{ collection }}/copy"
-                            method="post"
-                        >
-                            {% from "components/editor_fields.html" import copy_fields %}
-                            {{ copy_fields(role, library) }}
-                            <button class="btn-ghost">
-                                {{ icon("plus",17) }} Add editable copy
-                            </button>
-                        </form>
-                        <details class="mt-4">
-                            <summary class="cursor-pointer text-muted">
-                                Preview Library Workouts
-                            </summary>
-                            {% for source_id,label in library %}
-                                <a
-                                    class="block accent-text mt-2 break-words"
-                                    href="/workouts/{{ source_id }}"
-                                    >Preview {{ label }}</a
-                                >
-                            {% endfor %}
-                        </details>
-                    {% else %}
-                        <p class="text-muted mb-4">
-                            You have no reusable Workouts yet.
-                        </p>
-                        <a class="btn-ghost" href="/workouts/new"
-                            >{{ icon("plus",17) }} Create a Library Workout</a
-                        >
-                    {% endif %}
-                </section>
-                <section class="border-t border-subtle pt-6">
-                    <h2 class="display font-bold text-xl mb-2">
-                        Discover Workouts
-                    </h2>
-                    <p class="text-muted mb-4">
-                        Browse Official and Community Workouts to add to this
-                        Program.
-                    </p>
-                    <a
-                        class="btn-ghost"
-                        href="/discover/workouts?program_id={{ program.id }}"
-                        >{{ icon("Discover",17) }} Add from Discover</a
-                    >
-                </section>
-            </aside>
-        {% endif %}
-
-        {{ draft_actions("workout", "Add to program" if nested else "Save changes" if editing else "Create workout", none if nested else parent, errors.name if errors else "") }}
-    </div>
+    {{ workout_layout(parent, "Edit Workout" if editing else "New Workout") }}
     {% from "components/draft_picker.html" import draft_picker with context %}
     {% from "components/template_picker.html" import template_picker with context %}
     {{ template_picker(false) }}
     {{ draft_picker("Exercises") }}
-    {% for symbol in ["down", "close", "swap", "plus", "sets", "list", "pen"] %}
-        <template id="draft-{{ symbol }}">{{ icon(symbol,17) }}</template>
-    {% endfor %}
     {% from "exercises/_picker.html" import private_editor with context %}
     {{ private_editor() }}
-    {% include "components/preview.html" %}
-    <script src="/static/workout-draft.js?v={{ asset_versions['workout-draft.js'] }}"></script>
+    {% from "components/library_cards.html" import preview_host with context %}
+    {{ preview_host() }}
+    {{ draft_symbols() }}
 {% endblock %}

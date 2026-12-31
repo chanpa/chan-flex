@@ -115,6 +115,10 @@ def template(path, key, entry, text, source, components):
             )
     # Only the owning macro can load its versioned external renderer.
     asset = {
+        ("templates/components/workout_editor.html", "draft-symbols"): (
+            "workout-draft.js",
+            "workout-draft",
+        ),
         ("templates/components/exercise_editor.html", "exercise-builder"): (
             "exercise-editor.js",
             "exercise-controls",
@@ -144,10 +148,14 @@ def template(path, key, entry, text, source, components):
         re.S,
     ):
         filename, renderer = asset
-        if components[renderer]["source"].split(":")[0] == "static/" + filename:
+        if (
+            components.get(renderer, {}).get("source", "").split(":")[0]
+            == "static/" + filename
+        ):
             src = "/static/" + filename + "?v={{ asset_versions['" + filename + "'] }}"
+            mode = 'type="module"' if key == "draft-symbols" else "defer"
             text = re.sub(
-                r'<script\s+defer\s+src="' + re.escape(src) + r'"\s*></script>',
+                r"<script\s+" + mode + r'\s+src="' + re.escape(src) + r'"\s*></script>',
                 "",
                 text,
                 count=1,
@@ -158,6 +166,12 @@ def template(path, key, entry, text, source, components):
             r"^(?:{% set (?:query_suffix|collection_query|collection_suffix) = [^<>{}]+ %}\n){3}",
             "",
             text,
+        )
+    if (path, key) == ("templates/workouts/new.html", "workout-layout"):
+        text = text.replace(
+            '{{ "Edit Workout" if editing else "New Workout" }}\n    — {{ program.name if program else "Workouts" }}',
+            "Workout",
+            1,
         )
     # Inheriting pages supply title data and direct component calls only.
     text = re.sub(
@@ -399,13 +413,31 @@ COLLECTION_STYLES = {
 }
 
 
-def collection_selectors(regions, path, first, lines, key):
+EDITOR_STYLES = {
+    "#434 Shared editor layout, breadcrumbs, hero, covers and labels": "workout-layout draft-heading draft-hero draft-covers",
+    "#434 Mobile editor layout, breadcrumbs, hero and covers": "workout-layout draft-heading draft-hero draft-covers",
+    "#434 Mobile editor panel headings": "workout-layout",
+    "#434 Workout fields and role": "workout-form draft-heading draft-hero",
+    "#434 Add choice and empty override": "workout-position",
+    "#434 Position summary and targets": "workout-position draft-order choice-label draft-targets workout-button workout-form",
+    "#434 Responsive ordering and choice art": "choice-label draft-targets workout-form draft-heading draft-hero workout-position draft-order",
+    "#434 Editor hero, panel counts and select spacing": "draft-hero",
+    "#434 Target toggle, draft row order controls and disclosure states": "draft-order draft-row draft-tools",
+    "#434 Tablet editor cover placement and phone breakpoint": "draft-hero",
+    "#434 Compact editor covers, labels, recovery and ordering tools": "draft-hero draft-tools draft-order",
+}
+
+
+def component_selectors(regions, path, first, lines, key):
+    transfers = (
+        EDITOR_STYLES if path in ("editors.css", "plans.css") else COLLECTION_STYLES
+    )
     # Only the original slice at this position may transfer. In particular,
     # splitting a mixed range cannot grant all its selectors to each owner.
     for old_path, start, owner, block in regions:
         if path != old_path or not start <= first < start + len(block):
             continue
-        if key in COLLECTION_STYLES.get(owner, "").split():
+        if key in transfers.get(owner, "").split():
             offset = first - start
             if lines == block[offset : offset + len(lines)]:
                 yield from css_selectors("\n".join(lines))
@@ -452,6 +484,7 @@ def validate_regions(registry, files, regions, original_regions):
         entry["selector"] for entry in components.values() if "selector" in entry
     }
     stylesheets = {}
+    renderer_definitions = set()
     macro_definitions = set()
     for path, first, label, lines in regions:
         if not label.startswith("@"):
@@ -515,9 +548,9 @@ def validate_regions(registry, files, regions, original_regions):
                 "icon",
             }:
                 existing.extend(migrated_selectors(original_regions, first, len(lines)))
-            if path in ("base.css", "catalog.css"):
+            if path in ("base.css", "catalog.css", "editors.css", "plans.css"):
                 existing.extend(
-                    collection_selectors(original_regions, path, first, lines, key)
+                    component_selectors(original_regions, path, first, lines, key)
                 )
             problem = stylesheet(entry, text, existing)
         elif path != source:
@@ -528,6 +561,10 @@ def validate_regions(registry, files, regions, original_regions):
                 problem = "invoke the registered renderer without caller markup"
         elif not owns_renderer(entry, text):
             problem = "register a separate renderer at its source"
+        elif key in renderer_definitions:
+            problem = "remove duplicate renderer and reuse its registered definition"
+        else:
+            renderer_definitions.add(key)
         if problem:
             raise ValueError(f"{path}:{first} ({key}): {problem}")
 

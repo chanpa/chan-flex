@@ -442,7 +442,7 @@ body > main:has(> .plan-cover) {
 }
 .draft-hero { box-shadow: inset 0 0 0 1px #ffffff1a; }
 .draft-hero h1.long { font-size: 38px; max-width: 530px; }
-.workout-builder .panel h2 span { color: var(--muted); margin-left: 5px; }
+
 .draft-items [id=new], .draft-items [id=add], .draft-items [id=add-choice] {
     display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:15px;
 }
@@ -450,8 +450,8 @@ body > main:has(> .plan-cover) {
 .draft-items [id=new], .draft-items [id=add-choice] { background:var(--tint); color:var(--accent); }
 .draft-items [id=add-choice]:hover { background:var(--accent-wash); }
 .draft-tools button { scroll-margin-block:100px; }
-.draft-covers label { transition: transform .18s; }
-.draft-covers label:hover { transform: translateY(-2px); }
+
+/* Recovery and equipment disclosures */
 .draft-recovery > summary, #required-equipment summary {
     display: flex;
     align-items: center;
@@ -498,12 +498,12 @@ body > main:has(> .plan-cover) {
     .workout-builder .draft-hero h1.long { font-size: 26px; }
     .draft-hero .draft-covers label { height: 38px; }
     .workout-builder .draft-hero .tag { font-size: 11px; }
-    .workout-builder label, .exercise-builder form .tag, .exercise-builder legend, .exercise-tracking label { font-size: 14px; }
+
     .draft-recovery > summary { font-size: 16px; }
     .draft-row .draft-tools { gap: 4px; }
     .draft-row .draft-tools .draft-order { width: 36px; }
-    #placements summary, #positions summary { font-size: 16px; }
-    .draft-row .draft-tools > strong { font-size: 11px; }
+    .draft-row summary { font-size: 16px; }
+
 }
 
 /* Exercise detail, including the Discover dialog */
