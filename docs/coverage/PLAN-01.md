@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_gallery_empty_drafts` follows the marked rotation title through
+the gallery and New Program. The embedded Workout also inherits the edit.
+`test_settings_and_publication_feedback` checks the four Program publication
+alerts and the enabled confirmation control after rejection.
+
 ### Program details and Runs (#436)
 
 `test_program_propagation` checks Follow Program on a retained original,

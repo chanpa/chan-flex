@@ -20,6 +20,14 @@ def changed_template(path, before, after):
     return templates.env.overlay(loader=ChoiceLoader([DictLoader(changed), loader]))
 
 
+def underlined_feedback():
+    return changed_template(
+        "components/forms.html",
+        'class="form-feedback',
+        'class="form-feedback underline',
+    )
+
+
 @pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_draft_feedback(browser, browser_app, theme, width, monkeypatch):
@@ -181,11 +189,69 @@ async def test_draft_feedback(browser, browser_app, theme, width, monkeypatch):
         patch.setattr(
             templates,
             "env",
-            changed_template(
-                "components/forms.html",
-                'class="form-feedback',
-                'class="form-feedback underline',
-            ),
+            underlined_feedback(),
         )
         assert await compare("feedback") == baseline
     assert await compare("restored") == baseline
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_settings_and_publication_feedback(
+    browser, browser_app, theme, width, monkeypatch
+):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
+    base = browser_app["base_url"]
+    original = templates.env
+    changed = underlined_feedback()
+    controls = {}
+    for phase in ("baseline", "edit", "restore"):
+        edited = phase == "edit"
+        monkeypatch.setattr(templates, "env", changed if edited else original)
+        expected = "underline" if edited else "none"
+
+        async def compare(errors, count, label):
+            await expect(page.locator("html")).to_have_css("color-scheme", theme)
+            await expect(errors).to_have_count(count)
+            for alert in await errors.all():
+                await expect(alert).to_be_visible()
+                await expect(alert).to_have_css("text-decoration-line", expected)
+            heading = page.get_by_role("heading", level=1)
+            await expect(heading).to_have_css("text-decoration-line", "none")
+            text = await heading.inner_text()
+            if phase == "baseline":
+                controls[label] = text
+            assert text == controls[label]
+
+        for field, message in (
+            ("Time zone", "Choose a valid IANA time zone."),
+            ("Weekly goal", "Choose a weekly goal of 1–7 sessions."),
+            ("Weight increment", "Choose a listed weight increment."),
+            (
+                "Default hold preparation",
+                "Choose a listed preparation and valid cue setting.",
+            ),
+        ):
+            await page.goto(base + "/settings")
+            choice = page.locator("main").get_by_label(field, exact=True)
+            saved = await choice.input_value()
+            async with page.expect_navigation() as rejection:
+                await choice.evaluate("""select => {
+                    select.add(new Option('Invalid', '999', true, true));
+                    select.form.submit();
+                }""")
+            assert (await rejection.value).status == 422
+            await expect(choice).to_have_value(saved)
+            await compare(page.get_by_text(message, exact=True), 1, field)
+        await page.goto(base + "/programs/" + browser_app["program_id"] + "/publish")
+        await page.get_by_label("Public author name").fill(" ")
+        await page.get_by_label("Sessions per week").fill("8")
+        await page.get_by_label("Experience").evaluate("""select => {
+            select.add(new Option('Unknown', 'unknown', true, true));
+            select.form.submit();
+        }""")
+        await compare(page.get_by_role("alert"), 4, "Publication")
+        await expect(
+            page.get_by_role("button", name="Confirm publication")
+        ).to_be_enabled()

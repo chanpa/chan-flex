@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_finished_report` checks the 682 kg report, expands results,
+cancels the marked delete confirmation and restores focus to Delete session.
+
 ### Review and Finish (#446)
 
 `test_ui_screenshots_finish` compares the logged review, three saved results in

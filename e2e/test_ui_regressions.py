@@ -11,7 +11,8 @@ from PIL import Image, ImageChops
 from playwright.async_api import Page, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from ui_probe import build_probe, build_probes, input_dialog_probe as input_dialog_probe
+from ui_probe import build_probe, build_probes
+from ui_probe import input_dialog_probe as input_dialog_probe
 
 from app.db.models import (
     Program,
@@ -743,21 +744,34 @@ def wider_draft_focus(tmp_path_factory):
     )
 
 
-async def test_shared_draft_focus(ui_page, wider_draft_focus):
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_shared_draft_focus(ui_page, wider_draft_focus, theme, width):
     page = ui_page
-    await page.route(
-        "**/static/styles.css*", lambda route: route.fulfill(path=wider_draft_focus)
-    )
-    for section, label, multiline in (
-        ("programs", "Program name", "Description"),
-        ("workouts", "Workout name", "Notes"),
-    ):
-        await page.goto(f"/{section}/new")
-        await page.keyboard.press("Tab")
-        for field in (label, multiline):
-            control = page.get_by_label(field).first
-            await control.focus()
-            await expect(control).to_have_css("outline-width", "6px", timeout=1500)
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    pattern = "**/static/styles.css*"
+    for size in ("2px", "6px", "2px"):
+        if size == "6px":
+            await page.route(
+                pattern, lambda route: route.fulfill(path=wider_draft_focus)
+            )
+        else:
+            await page.unroute(pattern)
+        for section, label, multiline in (
+            ("programs", "Program name", "Description"),
+            ("workouts", "Workout name", "Notes"),
+            ("exercises", "Exercise name", "Description"),
+        ):
+            await page.goto(f"/{section}/new")
+            await page.keyboard.press("Tab")
+            for field in (label, multiline):
+                control = page.get_by_label(field).first
+                await control.focus()
+                await expect(control).to_have_css("outline-width", size, timeout=1500)
+            brand = page.get_by_role("link", name="CHAN FLEX", exact=True)
+            await brand.focus()
+            await expect(brand).to_have_css("outline-width", "2px")
 
 
 async def test_recovery_input_dialog(ui_page, visual_history, browser_now, monkeypatch):
@@ -824,7 +838,7 @@ async def test_shared_input_dialog_change(
         await page.get_by_role("button", name="Create workout").click()
     workout = page.url
 
-    async def check(radius, saved=""):
+    async def check(radius, saved, next_value):
         await page.goto(program)
         trigger = page.get_by_role("button", name="Recovery")
         await trigger.click()
@@ -840,13 +854,18 @@ async def test_shared_input_dialog_change(
         await expect(days).to_be_focused()
         await page.keyboard.press("Escape")
         await expect(trigger).to_be_focused()
-        if radius == "32px":
-            await trigger.click()
-            await expect(days).to_have_value("")
-            await days.fill("2")
-            await expect(dialog.get_by_role("status")).to_contain_text("Return")
+        await trigger.click()
+        await expect(days).to_have_value(saved)
+        await days.fill(next_value)
+        await expect(dialog.get_by_role("status")).to_contain_text("Return")
+        async with page.expect_navigation():
             await save.click()
-            await expect(trigger).to_contain_text("2 rest days")
+        await expect(trigger).to_contain_text(f"{next_value} rest days")
+        await page.reload()
+        await trigger.click()
+        await expect(days).to_have_value(next_value)
+        await page.keyboard.press("Escape")
+        await expect(trigger).to_be_focused()
         controls = []
         for url, opener, close in (
             (program, "Progression", "Close"),
@@ -875,12 +894,12 @@ async def test_shared_input_dialog_change(
                 await expect(page.locator("form[data-submitted]")).to_have_count(0)
         return controls
 
-    before = await check("20px")
+    before = await check("20px", "", "3")
     pattern = "**/static/styles.css*"
     await page.route(pattern, lambda route: route.fulfill(path=rounder_input_dialog))
-    assert await check("32px") == before
+    assert await check("32px", "3", "2") == before
     await page.unroute(pattern)
-    assert await check("20px", saved="2") == before
+    assert await check("20px", "2", "3") == before
 
 
 async def test_recovery_short_viewport(ui_page, visual_history):

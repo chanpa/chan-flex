@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_empty_collection_propagation` compares an empty Saved Programs
+view with a filtered miss. Both titles change size and revert. Discover Programs
+remains available in the empty collection.
+
 ### Publication review (#431)
 
 At 390 and 1280 px in both themes, `test_publication_propagation` compares

@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_training_review_propagation` follows shared labels and counts into
+early Finish, completed Finish and discard, preserving focus on dismissal.
+
 ### Review and Finish (#446)
 
 `test_training_review_propagation` enters Workout notes, changes them in Finish
