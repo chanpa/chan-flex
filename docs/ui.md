@@ -44,13 +44,16 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [draft-actions](#draft-actions) · Keep save, cancel, feedback and optional undo together in a sticky draft footer
 - [draft-clearance](#draft-clearance) · Reserve scroll space for a wrapping draft footer
 - [draft-covers](#draft-covers) · Choose one of six cover images
+- [draft-disclosure](#draft-disclosure) · Align the heading and arrow of an expandable editor section
 - [draft-empty](#draft-empty) · Explain how to start an empty Program or Workout draft
 - [draft-heading](#draft-heading) · Navigate from the draft and open a template
 - [draft-hero](#draft-hero) · Preview the name, workload and selected cover
 - [draft-items](#draft-items) · Show the draft count, first-item prompt and controls for adding items
 - [draft-order](#draft-order) · Move or remove a draft item by keyboard
 - [draft-picker](#draft-picker) · Add existing Workouts or choose Exercises without leaving a draft
+- [draft-rotation](#draft-rotation) · Number Regular placements and populate weekday choices
 - [draft-row](#draft-row) · Group a draft item with its expandable details
+- [draft-summary](#draft-summary) · Update the Program cover, title, workload and recovery preview
 - [draft-symbols](#draft-symbols) · Supply order controls and icons for browser-created choices
 - [draft-targets](#draft-targets) · Prescribe targets and coaching notes for one Workout choice
 - [draft-tools](#draft-tools) · Align the controls for one draft item
@@ -112,6 +115,8 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [multi-filter](#multi-filter) · Choose multiple goals or available equipment
 - [muscle-assignment](#muscle-assignment) · Assign muscle roles against front and back anatomy
 - [native-save](#native-save) · Prevent duplicate native submission
+- [nested-return](#nested-return) · Return a validated Workout to the parent Program
+- [nested-workout](#nested-workout) · Open the Workout editor without submitting the Program
 - [page-frame](#page-frame) · Align the site header, main content and collection headings with responsive spacing
 - [personal-grid](#personal-grid) · Open personal items in a responsive result grid or list
 - [personal-program-card](#personal-program-card) · Identify personal Program status and guidance
@@ -122,6 +127,10 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [picker-search](#picker-search) · Search Library or Discover in a draft
 - [picker-search-controls](#picker-search-controls) · Change source, Exercise scope or query and cancel a picker
 - [placement-fields](#placement-fields) · Assign a Workout role and reminder interval in a Program draft
+- [placement-list](#placement-list) · Refresh the ordered Workout disclosures and archive warning
+- [placement-order](#placement-order) · Reorder, remove or restore a scheduled Workout placement
+- [placement-role](#placement-role) · Explain placement roles and reveal reminder fields
+- [placement-template](#placement-template) · Display the cover, number, role and edit controls of one Workout placement
 - [plan-breadcrumb](#plan-breadcrumb) · Trace the Workout editor back through its Program
 - [preference-fields](#preference-fields) · Choose session goal, weight increment and hold timer cues
 - [preference-toast](#preference-toast) · Announce a successful preferences save
@@ -144,9 +153,13 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [private-report](#private-report) · Report a reviewed revision confidentially and acknowledge receipt
 - [program-audience](#program-audience) · Describe training goals, experience and frequency
 - [program-basics](#program-basics) · Describe a Program and its duration
+- [program-draft](#program-draft) · Initialize the unsaved Program and its placement editors
 - [program-facts](#program-facts) · Summarize published frequency and Workout counts
+- [program-fields](#program-fields) · Pair two related Program fields in a responsive grid
+- [program-form](#program-form) · Submit Program details and ordered placements under one draft identity
 - [program-goals](#program-goals) · Summarize training goals
 - [program-overview](#program-overview) · Inspect a shared Program before following
+- [program-replacement](#program-replacement) · Replace a Program draft from a template and undo replacement
 - [program-review](#program-review) · Compare a Program snapshot with its publication details
 - [program-save](#program-save) · Save a Program draft and announce rejected fields
 - [program-snapshot](#program-snapshot) · Review shared Program progression and Workout sequence
@@ -198,6 +211,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [unavailable-programs](#unavailable-programs) · Remove withdrawn Programs from Saved
 - [variation-credit](#variation-credit) · Credit the original plan and public author
 - [weekly-goal](#weekly-goal) · Save the weekly session target
+- [weekly-schedule](#weekly-schedule) · Assign Regular Workouts to weekdays beside recovery and progression
 - [weight-step](#weight-step) · Save weight increment
 - [withdraw-listing](#withdraw-listing) · Withdraw only the reviewed revision
 - [workload](#workload) · Count sets and time without adding alternative prescriptions together
@@ -322,7 +336,7 @@ Navigate, submit, cancel or perform a secondary or destructive action
 - **Alternatives** Use primary-action or secondary-action directly for native markup.
 - **Example** [components/choice_sheet.html:27](../app/frontend/templates/components/choice_sheet.html#L27)
 - [Local gallery](http://127.0.0.1:8023/#action) · [Scenario](gallery/action.html) · Button, Link, Submit, Disabled, Busy, Destructive, Cancel
-- **Consumers** [_account.html:96](../app/frontend/templates/_account.html#L96), [_hold_preferences.html:14](../app/frontend/templates/_hold_preferences.html#L14), [_weight_step.html:14](../app/frontend/templates/_weight_step.html#L14), [components/choice_sheet.html:27](../app/frontend/templates/components/choice_sheet.html#L27), [components/collections.html:74](../app/frontend/templates/components/collections.html#L74), [components/draft_actions.html:78](../app/frontend/templates/components/draft_actions.html#L78), [components/forms.html:82](../app/frontend/templates/components/forms.html#L82), [components/input_dialog.html:20](../app/frontend/templates/components/input_dialog.html#L20), [components/preferences.html:45](../app/frontend/templates/components/preferences.html#L45), [components/preview_sheet.html:81](../app/frontend/templates/components/preview_sheet.html#L81), [components/publication.html:16](../app/frontend/templates/components/publication.html#L16)
+- **Consumers** [_account.html:96](../app/frontend/templates/_account.html#L96), [_hold_preferences.html:14](../app/frontend/templates/_hold_preferences.html#L14), [_weight_step.html:14](../app/frontend/templates/_weight_step.html#L14), [components/choice_sheet.html:27](../app/frontend/templates/components/choice_sheet.html#L27), [components/collections.html:74](../app/frontend/templates/components/collections.html#L74), [components/draft_actions.html:79](../app/frontend/templates/components/draft_actions.html#L79), [components/forms.html:83](../app/frontend/templates/components/forms.html#L83), [components/input_dialog.html:20](../app/frontend/templates/components/input_dialog.html#L20), [components/preferences.html:45](../app/frontend/templates/components/preferences.html#L45), [components/preview_sheet.html:81](../app/frontend/templates/components/preview_sheet.html#L81), [components/publication.html:16](../app/frontend/templates/components/publication.html#L16)
 - **Verify** `e2e/test_ui_gallery.py::test_gallery_form_actions`
 
 ### add-exercises
@@ -569,15 +583,15 @@ Toggle a checkbox independently
 
 Choose one radio option by keyboard
 
-- Shared controls · current · [components/forms.html:147](../app/frontend/templates/components/forms.html#L147)
+- Shared controls · current · [components/forms.html:148](../app/frontend/templates/components/forms.html#L148)
 - **Inputs** Name, legend, value-label-hint triples and selected value
 - **Variants** Single native fieldset for Program role or Exercise type
 - **States** Selected, unselected, arrow key focus
 - **Constraints** Use one name for the group.
 - **Alternatives** checkbox for independent choices
-- **Example** [components/forms.html:171](../app/frontend/templates/components/forms.html#L171)
+- **Example** [components/forms.html:172](../app/frontend/templates/components/forms.html#L172)
 - [Local gallery](http://127.0.0.1:8023/#choice-group) · [Scenario](gallery/choice-group.html) · Regular, Supplementary
-- **Consumers** [components/exercise_editor.html:205](../app/frontend/templates/components/exercise_editor.html#L205), [components/forms.html:171](../app/frontend/templates/components/forms.html#L171)
+- **Consumers** [components/exercise_editor.html:206](../app/frontend/templates/components/exercise_editor.html#L206), [components/forms.html:172](../app/frontend/templates/components/forms.html#L172)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_form_controls`
 
 ### choice-label
@@ -794,7 +808,7 @@ Confirm or cancel a consequential action
 
 Choose a Workout to copy and its role
 
-- Planning editor · current · [components/editor_fields.html:225](../app/frontend/templates/components/editor_fields.html#L225)
+- Planning editor · current · [components/editor_fields.html:224](../app/frontend/templates/components/editor_fields.html#L224)
 - **Inputs** Selected role and optional Library choices
 - **Variants** Inline Library source and role or role alone
 - **States** Regular or Supplementary
@@ -839,7 +853,7 @@ Open the selected catalog and its personal creation action
 
 Keep save, cancel, feedback and optional undo together in a sticky draft footer
 
-- Planning editors and Exercise creation · current · [components/draft_actions.html:62](../app/frontend/templates/components/draft_actions.html#L62)
+- Planning editors and Exercise creation · current · [components/draft_actions.html:63](../app/frontend/templates/components/draft_actions.html#L63)
 - **Inputs** Editor kind, save label, cancel URL or embedded dismissal, optional error and archive notice
 - **Variants** Program, Workout or Exercise, standalone or embedded
 - **States** Ready, undo available, error and saving
@@ -847,7 +861,7 @@ Keep save, cancel, feedback and optional undo together in a sticky draft footer
 - **Alternatives** action for a single control without sticky placement or draft state
 - **Example** [components/workout_editor.html:159](../app/frontend/templates/components/workout_editor.html#L159)
 - No live example
-- **Consumers** [components/exercise_editor.html:213](../app/frontend/templates/components/exercise_editor.html#L213), [components/workout_editor.html:159](../app/frontend/templates/components/workout_editor.html#L159), [programs/new.html:62](../app/frontend/templates/programs/new.html#L62)
+- **Consumers** [components/exercise_editor.html:214](../app/frontend/templates/components/exercise_editor.html#L214), [components/program_editor.html:67](../app/frontend/templates/components/program_editor.html#L67), [components/workout_editor.html:159](../app/frontend/templates/components/workout_editor.html#L159)
 - **Verify** `e2e/test_workout_creation.py::test_draft_actions_stay_clear_of_scrollable_fields`
 
 ### draft-clearance
@@ -880,6 +894,21 @@ Choose one of six cover images
 - **Consumers** [components/workout_editor.html:34](../app/frontend/templates/components/workout_editor.html#L34), [workouts/_settings.html:22](../app/frontend/templates/workouts/_settings.html#L22)
 - **Verify** `e2e/test_workout_editor.py::test_workout_editor_propagates_shared_designs`
 
+### draft-disclosure
+
+Align the heading and arrow of an expandable editor section
+
+- Program planning · current · [plans.css:455](../app/frontend/plans.css#L455)
+- **Inputs** Native details and summary with leading and trailing icons
+- **Variants** Schedule and recovery or Exercise equipment
+- **States** Collapsed and expanded
+- **Constraints** Keep the summary keyboard accessible.
+- **Alternatives** Draft rows add ordering controls.
+- **Example** [components/program_editor.html:5](../app/frontend/templates/components/program_editor.html#L5)
+- No live example
+- **Consumers** [components/exercise_editor.html:92](../app/frontend/templates/components/exercise_editor.html#L92), [components/program_editor.html:5](../app/frontend/templates/components/program_editor.html#L5)
+- **Verify** `e2e/test_draft_feedback.py::test_draft_feedback`
+
 ### draft-empty
 
 Explain how to start an empty Program or Workout draft
@@ -890,9 +919,9 @@ Explain how to start an empty Program or Workout draft
 - **States** Shown when the adjacent draft list is empty, including after removal. Hidden on add, undo or restore.
 - **Constraints** Use within [draft-items](#draft-items) immediately before the list.
 - **Alternatives** library-empty offers navigation or search reset outside the editor.
-- **Example** [components/draft_actions.html:54](../app/frontend/templates/components/draft_actions.html#L54)
+- **Example** [components/draft_actions.html:55](../app/frontend/templates/components/draft_actions.html#L55)
 - No live example
-- **Consumers** [components/draft_actions.html:54](../app/frontend/templates/components/draft_actions.html#L54)
+- **Consumers** [components/draft_actions.html:55](../app/frontend/templates/components/draft_actions.html#L55)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_empty_draft_change`
 
 ### draft-heading
@@ -907,7 +936,7 @@ Navigate from the draft and open a template
 - **Alternatives** Plan breadcrumb has no template action.
 - **Example** [components/workout_editor.html:154](../app/frontend/templates/components/workout_editor.html#L154)
 - No live example
-- **Consumers** [components/workout_editor.html:154](../app/frontend/templates/components/workout_editor.html#L154), [programs/new.html:8](../app/frontend/templates/programs/new.html#L8)
+- **Consumers** [components/program_editor.html:36](../app/frontend/templates/components/program_editor.html#L36), [components/workout_editor.html:154](../app/frontend/templates/components/workout_editor.html#L154)
 - **Verify** `e2e/test_workout_editor.py::test_workout_editor_propagates_shared_designs`
 
 ### draft-hero
@@ -922,7 +951,7 @@ Preview the name, workload and selected cover
 - **Alternatives** Workout cover summarizes a saved plan.
 - **Example** [components/workout_editor.html:140](../app/frontend/templates/components/workout_editor.html#L140)
 - No live example
-- **Consumers** [components/workout_editor.html:140](../app/frontend/templates/components/workout_editor.html#L140), [programs/new.html:33](../app/frontend/templates/programs/new.html#L33)
+- **Consumers** [components/program_editor.html:61](../app/frontend/templates/components/program_editor.html#L61), [components/workout_editor.html:140](../app/frontend/templates/components/workout_editor.html#L140)
 - **Verify** `e2e/test_workout_editor.py::test_workout_editor_propagates_shared_designs`
 
 ### draft-items
@@ -935,9 +964,9 @@ Show the draft count, first-item prompt and controls for adding items
 - **States** Empty, populated, removed or restored
 - **Constraints** The editor fills the list and manages count and focus. [draft-empty](#draft-empty) follows the list contents.
 - **Alternatives** picker-row presents one match inside a picker.
-- **Example** [programs/new.html:37](../app/frontend/templates/programs/new.html#L37)
+- **Example** [components/program_editor.html:65](../app/frontend/templates/components/program_editor.html#L65)
 - No live example
-- **Consumers** [components/workout_editor.html:144](../app/frontend/templates/components/workout_editor.html#L144), [programs/new.html:37](../app/frontend/templates/programs/new.html#L37)
+- **Consumers** [components/program_editor.html:65](../app/frontend/templates/components/program_editor.html#L65), [components/workout_editor.html:144](../app/frontend/templates/components/workout_editor.html#L144)
 - **Verify** `e2e/test_workout_creation.py::test_empty_draft_transitions`
 
 ### draft-order
@@ -952,7 +981,7 @@ Move or remove a draft item by keyboard
 - **Alternatives** Draft actions operate on the entire form.
 - **Example** [components/workout_editor.html:166](../app/frontend/templates/components/workout_editor.html#L166)
 - No live example
-- **Consumers** [components/workout_editor.html:166](../app/frontend/templates/components/workout_editor.html#L166), [programs/new.html:86](../app/frontend/templates/programs/new.html#L86)
+- **Consumers** [components/program_editor.html:96](../app/frontend/templates/components/program_editor.html#L96), [components/workout_editor.html:166](../app/frontend/templates/components/workout_editor.html#L166)
 - **Verify** `e2e/test_workout_editor.py::test_workout_editor_propagates_shared_designs`
 
 ### draft-picker
@@ -965,10 +994,25 @@ Add existing Workouts or choose Exercises without leaving a draft
 - **States** Open, cancelled, pending, selected, retry or empty
 - **Constraints** Use picker-row to bind the search and selection. Exercise scopes and private creation only apply to Exercises.
 - **Alternatives** Template-picker previews a replacement.
-- **Example** [programs/new.html:95](../app/frontend/templates/programs/new.html#L95)
+- **Example** [programs/new.html:11](../app/frontend/templates/programs/new.html#L11)
 - No live example
-- **Consumers** [programs/new.html:95](../app/frontend/templates/programs/new.html#L95), [workouts/new.html:14](../app/frontend/templates/workouts/new.html#L14)
+- **Consumers** [programs/new.html:11](../app/frontend/templates/programs/new.html#L11), [workouts/new.html:14](../app/frontend/templates/workouts/new.html#L14)
 - **Verify** `e2e/test_draft_pickers.py::test_picker_propagation`
+
+### draft-rotation
+
+Number Regular placements and populate weekday choices
+
+- Program planning · current · [static/program-draft.js:52](../app/frontend/static/program-draft.js#L52)
+- **Inputs** Ordered rows, roles and days
+- **Variants** Distinct or duplicate names
+- **States** Flexible, assigned or outside rotation
+- **Constraints** Preserve day ownership when the order changes.
+- **Alternatives** Draft summary counts every placement.
+- **Example** [static/program-draft.js:119](../app/frontend/static/program-draft.js#L119)
+- No live example
+- **Consumers** [static/program-draft.js:119](../app/frontend/static/program-draft.js#L119)
+- **Verify** `e2e/test_program_edit.py::test_program_rotation_and_schedule`
 
 ### draft-row
 
@@ -980,10 +1024,25 @@ Group a draft item with its expandable details
 - **States** Expanded and collapsed
 - **Constraints** Keep the summary keyboard accessible.
 - **Alternatives** draft-items for the entire collection
-- **Example** [programs/new.html:66](../app/frontend/templates/programs/new.html#L66)
+- **Example** [components/program_editor.html:76](../app/frontend/templates/components/program_editor.html#L76)
 - No live example
-- **Consumers** [programs/new.html:66](../app/frontend/templates/programs/new.html#L66), [static/workout-draft.js:461](../app/frontend/static/workout-draft.js#L461)
+- **Consumers** [components/program_editor.html:76](../app/frontend/templates/components/program_editor.html#L76), [static/workout-draft.js:461](../app/frontend/static/workout-draft.js#L461)
 - **Verify** `e2e/test_workout_creation.py::test_empty_draft_transitions`
+
+### draft-summary
+
+Update the Program cover, title, workload and recovery preview
+
+- Program planning · current · [static/program-draft.js:23](../app/frontend/static/program-draft.js#L23)
+- **Inputs** Name, cover, weeks, rest days and placement count
+- **Variants** Short or long name
+- **States** Open-ended, timed or invalid
+- **Constraints** Count both roles toward the workload.
+- **Alternatives** Draft rotation numbers only Regular placements.
+- **Example** [static/program-draft.js:14](../app/frontend/static/program-draft.js#L14)
+- No live example
+- **Consumers** [static/program-draft.js:14](../app/frontend/static/program-draft.js#L14)
+- **Verify** `e2e/test_draft_feedback.py::test_draft_feedback`
 
 ### draft-symbols
 
@@ -1064,15 +1123,15 @@ Submit a private Exercise without losing the parent draft
 
 Enter a labeled text, number or multiline value
 
-- Shared controls · current · [components/forms.html:88](../app/frontend/templates/components/forms.html#L88)
+- Shared controls · current · [components/forms.html:89](../app/frontend/templates/components/forms.html#L89)
 - **Inputs** Name, label, value, placeholder, kind, required, limit, minimum, maximum, validate, error, autofocus, draft
 - **Variants** Text, bounded number or two-row multiline. Use draft=true for responsive stacked fields.
 - **States** Blank, retained value, required, optional and invalid
 - **Constraints** Provide bounds for numbers. Use validate for inline text and number errors.
 - **Alternatives** select-field for fixed values
-- **Example** [components/forms.html:135](../app/frontend/templates/components/forms.html#L135)
+- **Example** [components/forms.html:136](../app/frontend/templates/components/forms.html#L136)
 - [Local gallery](http://127.0.0.1:8023/#entry-field) · [Scenario](gallery/entry-field.html) · Text, Number, Multiline, Invalid
-- **Consumers** [components/forms.html:135](../app/frontend/templates/components/forms.html#L135), [components/input_dialog.html:16](../app/frontend/templates/components/input_dialog.html#L16)
+- **Consumers** [components/forms.html:136](../app/frontend/templates/components/forms.html#L136), [components/input_dialog.html:16](../app/frontend/templates/components/input_dialog.html#L16)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_form_controls`
 
 ### equipment-disclosure
@@ -1085,9 +1144,9 @@ Review required equipment without opening the whole list
 - **States** Unspecified, selected, invalid
 - **Constraints** Open on a requirement error.
 - **Alternatives** Equipment requirements alone serves inline editing.
-- **Example** [components/exercise_editor.html:209](../app/frontend/templates/components/exercise_editor.html#L209)
+- **Example** [components/exercise_editor.html:210](../app/frontend/templates/components/exercise_editor.html#L210)
 - No live example
-- **Consumers** [components/exercise_editor.html:209](../app/frontend/templates/components/exercise_editor.html#L209)
+- **Consumers** [components/exercise_editor.html:210](../app/frontend/templates/components/exercise_editor.html#L210)
 - **Verify** `e2e/test_exercise_editor.py::test_exercise_editor_propagates_shared_designs`
 
 ### equipment-requirements
@@ -1100,9 +1159,9 @@ Choose required equipment and accessories
 - **States** Unknown, no extra equipment or selected items
 - **Constraints** Keep individual items distinct from the category.
 - **Alternatives** Classification chooses only a category.
-- **Example** [components/exercise_editor.html:101](../app/frontend/templates/components/exercise_editor.html#L101)
+- **Example** [components/exercise_editor.html:102](../app/frontend/templates/components/exercise_editor.html#L102)
 - No live example
-- **Consumers** [components/exercise_editor.html:101](../app/frontend/templates/components/exercise_editor.html#L101), [exercises/_management.html:69](../app/frontend/templates/exercises/_management.html#L69)
+- **Consumers** [components/exercise_editor.html:102](../app/frontend/templates/components/exercise_editor.html#L102), [exercises/_management.html:69](../app/frontend/templates/exercises/_management.html#L69)
 - **Verify** `e2e/test_exercise_editor.py::test_exercise_editor_propagates_shared_designs`
 
 ### equipment-suggestions
@@ -1199,7 +1258,7 @@ Identify a shared Exercise and reach its public actions
 
 Create a private Exercise in Library or inside a Workout
 
-- Private Exercise creation · current · [components/exercise_editor.html:178](../app/frontend/templates/components/exercise_editor.html#L178)
+- Private Exercise creation · current · [components/exercise_editor.html:179](../app/frontend/templates/components/exercise_editor.html#L179)
 - **Inputs** Embedded flag and server draft, options and errors
 - **Variants** Standalone or embedded form
 - **States** Strength, timed hold, Cardio, invalid and resubmitted
@@ -1229,15 +1288,15 @@ Identify an Exercise in a picker and draft
 
 Classify a private Exercise
 
-- Planning editor · current · [components/editor_fields.html:76](../app/frontend/templates/components/editor_fields.html#L76)
+- Planning editor · current · [components/editor_fields.html:75](../app/frontend/templates/components/editor_fields.html#L75)
 - **Inputs** Form, errors, type flags, activity selection and labels, activity, equipment and category choices
 - **Variants** Strength unit and category or Cardio activity
 - **States** New, selected or invalid
 - **Constraints** Keep equipment available for both types.
 - **Alternatives** Select field describes one Settings choice.
-- **Example** [components/exercise_editor.html:207](../app/frontend/templates/components/exercise_editor.html#L207)
+- **Example** [components/exercise_editor.html:208](../app/frontend/templates/components/exercise_editor.html#L208)
 - No live example
-- **Consumers** [components/exercise_editor.html:207](../app/frontend/templates/components/exercise_editor.html#L207)
+- **Consumers** [components/exercise_editor.html:208](../app/frontend/templates/components/exercise_editor.html#L208)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_field_spacing`
 
 ### exercise-consent
@@ -1265,9 +1324,9 @@ Update Exercise previews and dynamic muscle inputs
 - **States** Type changes, role toggle, cancellation and focused error
 - **Constraints** Use only server roles and rendered muscle controls for dynamic values.
 - **Alternatives** Equipment suggestions govern accessories.
-- **Example** [components/exercise_editor.html:218](../app/frontend/templates/components/exercise_editor.html#L218)
+- **Example** [components/exercise_editor.html:219](../app/frontend/templates/components/exercise_editor.html#L219)
 - No live example
-- **Consumers** [components/exercise_editor.html:218](../app/frontend/templates/components/exercise_editor.html#L218)
+- **Consumers** [components/exercise_editor.html:219](../app/frontend/templates/components/exercise_editor.html#L219)
 - **Verify** `e2e/test_exercise_editor.py::test_exercise_editor_propagates_shared_designs`
 
 ### exercise-facts
@@ -1334,15 +1393,15 @@ Identify the main activity or muscles
 
 Describe a movement and how to perform it
 
-- Planning editor · current · [components/editor_fields.html:176](../app/frontend/templates/components/editor_fields.html#L176)
+- Planning editor · current · [components/editor_fields.html:175](../app/frontend/templates/components/editor_fields.html#L175)
 - **Inputs** Retained form
 - **Variants** Description, instructions and video URL
 - **States** Empty or populated
 - **Constraints** Keep each instruction on its own line.
 - **Alternatives** Entry field asks for a single value.
-- **Example** [components/exercise_editor.html:211](../app/frontend/templates/components/exercise_editor.html#L211)
+- **Example** [components/exercise_editor.html:212](../app/frontend/templates/components/exercise_editor.html#L212)
 - No live example
-- **Consumers** [components/exercise_editor.html:211](../app/frontend/templates/components/exercise_editor.html#L211)
+- **Consumers** [components/exercise_editor.html:212](../app/frontend/templates/components/exercise_editor.html#L212)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_field_spacing`
 
 ### exercise-header
@@ -1370,9 +1429,9 @@ Preview the Exercise name, type, equipment and live anatomy
 - **States** Unnamed, typed, timed and populated
 - **Constraints** Keep the illustration separate from the editable muscle grid.
 - **Alternatives** Exercise anatomy describes an already saved movement.
-- **Example** [components/exercise_editor.html:192](../app/frontend/templates/components/exercise_editor.html#L192)
+- **Example** [components/exercise_editor.html:193](../app/frontend/templates/components/exercise_editor.html#L193)
 - No live example
-- **Consumers** [components/exercise_editor.html:192](../app/frontend/templates/components/exercise_editor.html#L192)
+- **Consumers** [components/exercise_editor.html:193](../app/frontend/templates/components/exercise_editor.html#L193)
 - **Verify** `e2e/test_exercise_editor.py::test_exercise_editor_propagates_shared_designs`
 
 ### exercise-measurements
@@ -1385,9 +1444,9 @@ Select additional supported Cardio measurements
 - **States** Checked, disabled or invalid
 - **Constraints** Duration always applies. Disable optional measurements for other activities.
 - **Alternatives** Exercise classification selects a single activity.
-- **Example** [components/exercise_editor.html:208](../app/frontend/templates/components/exercise_editor.html#L208)
+- **Example** [components/exercise_editor.html:209](../app/frontend/templates/components/exercise_editor.html#L209)
 - No live example
-- **Consumers** [components/exercise_editor.html:208](../app/frontend/templates/components/exercise_editor.html#L208)
+- **Consumers** [components/exercise_editor.html:209](../app/frontend/templates/components/exercise_editor.html#L209)
 - **Verify** `e2e/test_exercise_editor.py::test_exercise_editor_propagates_shared_designs`
 
 ### exercise-name
@@ -1400,9 +1459,9 @@ Name a Personal Exercise
 - **States** Empty, prefilled, required and duplicate
 - **Constraints** Use input-field draft density without the stacked gap.
 - **Alternatives** Entry field uses an enclosing label with stacked spacing.
-- **Example** [components/exercise_editor.html:204](../app/frontend/templates/components/exercise_editor.html#L204)
+- **Example** [components/exercise_editor.html:205](../app/frontend/templates/components/exercise_editor.html#L205)
 - No live example
-- **Consumers** [components/exercise_editor.html:204](../app/frontend/templates/components/exercise_editor.html#L204), [workouts/next_targets.html:99](../app/frontend/templates/workouts/next_targets.html#L99)
+- **Consumers** [components/exercise_editor.html:205](../app/frontend/templates/components/exercise_editor.html#L205), [workouts/next_targets.html:99](../app/frontend/templates/workouts/next_targets.html#L99)
 - **Verify** `e2e/test_exercise_editor.py::test_exercise_editor_propagates_shared_designs`
 
 ### exercise-pages
@@ -1499,15 +1558,15 @@ Replace a private or retired Exercise before sharing
 
 Explain primary, secondary and tertiary muscle roles
 
-- Private Exercise creation · current · [components/exercise_editor.html:106](../app/frontend/templates/components/exercise_editor.html#L106)
+- Private Exercise creation · current · [components/exercise_editor.html:107](../app/frontend/templates/components/exercise_editor.html#L107)
 - **Inputs** Fixed role descriptions
 - **Variants** One row or stacked pairs
 - **States** Visible for Strength
 - **Constraints** Keep each label beside its meaning.
 - **Alternatives** Anatomy shows selected muscles instead of definitions.
-- **Example** [components/exercise_editor.html:174](../app/frontend/templates/components/exercise_editor.html#L174)
+- **Example** [components/exercise_editor.html:175](../app/frontend/templates/components/exercise_editor.html#L175)
 - No live example
-- **Consumers** [components/exercise_editor.html:174](../app/frontend/templates/components/exercise_editor.html#L174)
+- **Consumers** [components/exercise_editor.html:175](../app/frontend/templates/components/exercise_editor.html#L175)
 - **Verify** `e2e/test_exercise_editor.py::test_exercise_editor_propagates_shared_designs`
 
 ### exercise-thumbnail
@@ -1546,13 +1605,13 @@ Announce validation errors, retry, saving or success feedback
 
 - Shared controls · current · [components/forms.html:26](../app/frontend/templates/components/forms.html#L26)
 - **Inputs** Unique id, message, kind
-- **Variants** Error alert, plain-error for inherited field text, warning for a highlighted conflict, status for polite updates or receipt for a separate acknowledgement
+- **Variants** Error alert, retry for a hidden embedded save failure, plain-error for inherited field text, warning for a highlighted conflict, status for polite updates or receipt for a separate acknowledgement
 - **States** Error, retry, saving and success
 - **Constraints** Keep the live region mounted for asynchronous messages.
 - **Alternatives** Native constraints for immediate invalid input
-- **Example** [components/forms.html:75](../app/frontend/templates/components/forms.html#L75)
+- **Example** [components/forms.html:76](../app/frontend/templates/components/forms.html#L76)
 - [Local gallery](http://127.0.0.1:8023/#feedback) · [Scenario](gallery/feedback.html) · Error, Retry, Saving, Success
-- **Consumers** [_account.html:95](../app/frontend/templates/_account.html#L95), [_hold_preferences.html:12](../app/frontend/templates/_hold_preferences.html#L12), [_weight_step.html:12](../app/frontend/templates/_weight_step.html#L12), [components/draft_actions.html:67](../app/frontend/templates/components/draft_actions.html#L67), [components/editor_fields.html:98](../app/frontend/templates/components/editor_fields.html#L98), [components/exercise_editor.html:61](../app/frontend/templates/components/exercise_editor.html#L61), [components/forms.html:75](../app/frontend/templates/components/forms.html#L75), [components/publication.html:25](../app/frontend/templates/components/publication.html#L25), [programs/_comparison.html:8](../app/frontend/templates/programs/_comparison.html#L8), [programs/_publication.html:64](../app/frontend/templates/programs/_publication.html#L64)
+- **Consumers** [_account.html:95](../app/frontend/templates/_account.html#L95), [_hold_preferences.html:12](../app/frontend/templates/_hold_preferences.html#L12), [_weight_step.html:12](../app/frontend/templates/_weight_step.html#L12), [components/draft_actions.html:68](../app/frontend/templates/components/draft_actions.html#L68), [components/editor_fields.html:35](../app/frontend/templates/components/editor_fields.html#L35), [components/exercise_editor.html:61](../app/frontend/templates/components/exercise_editor.html#L61), [components/forms.html:76](../app/frontend/templates/components/forms.html#L76), [components/publication.html:25](../app/frontend/templates/components/publication.html#L25), [programs/_comparison.html:8](../app/frontend/templates/programs/_comparison.html#L8), [programs/_publication.html:64](../app/frontend/templates/programs/_publication.html#L64)
 - **Verify** `e2e/test_ui_gallery.py::test_gallery_form_actions`
 
 ### field-label
@@ -1642,7 +1701,7 @@ Add a decorative action or navigation icon
 - **Alternatives** Use anatomy for data-driven muscle diagrams.
 - **Example** [_account.html:14](../app/frontend/templates/_account.html#L14)
 - No live example
-- **Consumers** [_account.html:14](../app/frontend/templates/_account.html#L14), [base.html:52](../app/frontend/templates/base.html#L52), [components/bookmark.html:21](../app/frontend/templates/components/bookmark.html#L21), [components/catalog_card.html:9](../app/frontend/templates/components/catalog_card.html#L9), [components/catalog_filters.html:42](../app/frontend/templates/components/catalog_filters.html#L42), [components/choice_sheet.html:11](../app/frontend/templates/components/choice_sheet.html#L11), [components/collections.html:55](../app/frontend/templates/components/collections.html#L55), [components/create.html:6](../app/frontend/templates/components/create.html#L6), [components/discovery.html:27](../app/frontend/templates/components/discovery.html#L27), [components/draft_actions.html:4](../app/frontend/templates/components/draft_actions.html#L4), [components/draft_picker.html:22](../app/frontend/templates/components/draft_picker.html#L22), [components/exercise_editor.html:6](../app/frontend/templates/components/exercise_editor.html#L6), [components/forms.html:20](../app/frontend/templates/components/forms.html#L20), [components/library_cards.html:108](../app/frontend/templates/components/library_cards.html#L108), [components/picker.html:47](../app/frontend/templates/components/picker.html#L47), [components/preview_banner.html:24](../app/frontend/templates/components/preview_banner.html#L24), [components/preview_sheet.html:27](../app/frontend/templates/components/preview_sheet.html#L27), [components/private_exercises.html:36](../app/frontend/templates/components/private_exercises.html#L36), [components/publication.html:5](../app/frontend/templates/components/publication.html#L5), [components/resume.html:15](../app/frontend/templates/components/resume.html#L15), [components/shell.html:25](../app/frontend/templates/components/shell.html#L25), [components/template_picker.html:6](../app/frontend/templates/components/template_picker.html#L6), [components/ui.html:19](../app/frontend/templates/components/ui.html#L19), [components/workout_editor.html:14](../app/frontend/templates/components/workout_editor.html#L14), [error.html:37](../app/frontend/templates/error.html#L37), [exercises/_management.html:3](../app/frontend/templates/exercises/_management.html#L3), [exercises/_pagination.html:13](../app/frontend/templates/exercises/_pagination.html#L13), [exercises/_preview.html:30](../app/frontend/templates/exercises/_preview.html#L30), [exercises/_publication.html:19](../app/frontend/templates/exercises/_publication.html#L19), [exercises/_source.html:26](../app/frontend/templates/exercises/_source.html#L26), [home/_rest.html:3](../app/frontend/templates/home/_rest.html#L3), [home/_schedule.html:53](../app/frontend/templates/home/_schedule.html#L53), [programs/_equipment.html:43](../app/frontend/templates/programs/_equipment.html#L43), [programs/_follow_actions.html:7](../app/frontend/templates/programs/_follow_actions.html#L7), [programs/_preferences.html:14](../app/frontend/templates/programs/_preferences.html#L14), [programs/_preview.html:81](../app/frontend/templates/programs/_preview.html#L81), [programs/_preview_workouts.html:21](../app/frontend/templates/programs/_preview_workouts.html#L21), [programs/_rest_preview.html:3](../app/frontend/templates/programs/_rest_preview.html#L3), [programs/_runs.html:32](../app/frontend/templates/programs/_runs.html#L32), [programs/_unavailable.html:23](../app/frontend/templates/programs/_unavailable.html#L23), [programs/detail.html:15](../app/frontend/templates/programs/detail.html#L15), [programs/new.html:43](../app/frontend/templates/programs/new.html#L43), [progress/_attempt.html:17](../app/frontend/templates/progress/_attempt.html#L17), [progress/_calendar.html:20](../app/frontend/templates/progress/_calendar.html#L20), [progress/_controls.html:24](../app/frontend/templates/progress/_controls.html#L24), [progress/_efforts.html:12](../app/frontend/templates/progress/_efforts.html#L12), [progress/_exercise.html:154](../app/frontend/templates/progress/_exercise.html#L154), [progress/_focused.html:15](../app/frontend/templates/progress/_focused.html#L15), [progress/_header.html:9](../app/frontend/templates/progress/_header.html#L9), [progress/_highlights.html:6](../app/frontend/templates/progress/_highlights.html#L6), [progress/_history.html:35](../app/frontend/templates/progress/_history.html#L35), [progress/_metrics.html:8](../app/frontend/templates/progress/_metrics.html#L8), [progress/_overview.html:113](../app/frontend/templates/progress/_overview.html#L113), [progress/_plan_chart.html:5](../app/frontend/templates/progress/_plan_chart.html#L5), [progress/_plan_totals.html:16](../app/frontend/templates/progress/_plan_totals.html#L16), [sessions/_cardio.html:71](../app/frontend/templates/sessions/_cardio.html#L71), [sessions/_exercise.html:6](../app/frontend/templates/sessions/_exercise.html#L6), [sessions/_options.html:5](../app/frontend/templates/sessions/_options.html#L5), [sessions/_row.html:33](../app/frontend/templates/sessions/_row.html#L33), [sessions/_set_comparison.html:28](../app/frontend/templates/sessions/_set_comparison.html#L28), [sessions/_visit.html:16](../app/frontend/templates/sessions/_visit.html#L16), [sessions/active.html:28](../app/frontend/templates/sessions/active.html#L28), [sessions/detail.html:30](../app/frontend/templates/sessions/detail.html#L30), [sessions/list.html:46](../app/frontend/templates/sessions/list.html#L46), [sessions/start_conflict.html:21](../app/frontend/templates/sessions/start_conflict.html#L21), [workouts/_catalog_actions.html:18](../app/frontend/templates/workouts/_catalog_actions.html#L18), [workouts/_muscles.html:18](../app/frontend/templates/workouts/_muscles.html#L18), [workouts/_preview.html:39](../app/frontend/templates/workouts/_preview.html#L39), [workouts/_preview_muscles.html:8](../app/frontend/templates/workouts/_preview_muscles.html#L8), [workouts/_preview_position.html:25](../app/frontend/templates/workouts/_preview_position.html#L25), [workouts/_publication.html:48](../app/frontend/templates/workouts/_publication.html#L48), [workouts/_reminder.html:9](../app/frontend/templates/workouts/_reminder.html#L9), [workouts/_settings.html:10](../app/frontend/templates/workouts/_settings.html#L10), [workouts/detail.html:30](../app/frontend/templates/workouts/detail.html#L30), [workouts/next_targets.html:35](../app/frontend/templates/workouts/next_targets.html#L35), [workouts/review.html:83](../app/frontend/templates/workouts/review.html#L83)
+- **Consumers** [_account.html:14](../app/frontend/templates/_account.html#L14), [base.html:52](../app/frontend/templates/base.html#L52), [components/bookmark.html:21](../app/frontend/templates/components/bookmark.html#L21), [components/catalog_card.html:9](../app/frontend/templates/components/catalog_card.html#L9), [components/catalog_filters.html:42](../app/frontend/templates/components/catalog_filters.html#L42), [components/choice_sheet.html:11](../app/frontend/templates/components/choice_sheet.html#L11), [components/collections.html:55](../app/frontend/templates/components/collections.html#L55), [components/create.html:6](../app/frontend/templates/components/create.html#L6), [components/discovery.html:27](../app/frontend/templates/components/discovery.html#L27), [components/draft_actions.html:4](../app/frontend/templates/components/draft_actions.html#L4), [components/draft_picker.html:22](../app/frontend/templates/components/draft_picker.html#L22), [components/exercise_editor.html:6](../app/frontend/templates/components/exercise_editor.html#L6), [components/forms.html:20](../app/frontend/templates/components/forms.html#L20), [components/library_cards.html:108](../app/frontend/templates/components/library_cards.html#L108), [components/picker.html:47](../app/frontend/templates/components/picker.html#L47), [components/preview_banner.html:24](../app/frontend/templates/components/preview_banner.html#L24), [components/preview_sheet.html:27](../app/frontend/templates/components/preview_sheet.html#L27), [components/private_exercises.html:36](../app/frontend/templates/components/private_exercises.html#L36), [components/program_editor.html:10](../app/frontend/templates/components/program_editor.html#L10), [components/publication.html:5](../app/frontend/templates/components/publication.html#L5), [components/resume.html:15](../app/frontend/templates/components/resume.html#L15), [components/shell.html:25](../app/frontend/templates/components/shell.html#L25), [components/template_picker.html:6](../app/frontend/templates/components/template_picker.html#L6), [components/ui.html:19](../app/frontend/templates/components/ui.html#L19), [components/workout_editor.html:14](../app/frontend/templates/components/workout_editor.html#L14), [error.html:37](../app/frontend/templates/error.html#L37), [exercises/_management.html:3](../app/frontend/templates/exercises/_management.html#L3), [exercises/_pagination.html:13](../app/frontend/templates/exercises/_pagination.html#L13), [exercises/_preview.html:30](../app/frontend/templates/exercises/_preview.html#L30), [exercises/_publication.html:19](../app/frontend/templates/exercises/_publication.html#L19), [exercises/_source.html:26](../app/frontend/templates/exercises/_source.html#L26), [home/_rest.html:3](../app/frontend/templates/home/_rest.html#L3), [home/_schedule.html:53](../app/frontend/templates/home/_schedule.html#L53), [programs/_equipment.html:43](../app/frontend/templates/programs/_equipment.html#L43), [programs/_follow_actions.html:7](../app/frontend/templates/programs/_follow_actions.html#L7), [programs/_preferences.html:14](../app/frontend/templates/programs/_preferences.html#L14), [programs/_preview.html:81](../app/frontend/templates/programs/_preview.html#L81), [programs/_preview_workouts.html:21](../app/frontend/templates/programs/_preview_workouts.html#L21), [programs/_rest_preview.html:3](../app/frontend/templates/programs/_rest_preview.html#L3), [programs/_runs.html:32](../app/frontend/templates/programs/_runs.html#L32), [programs/_unavailable.html:23](../app/frontend/templates/programs/_unavailable.html#L23), [programs/detail.html:15](../app/frontend/templates/programs/detail.html#L15), [progress/_attempt.html:17](../app/frontend/templates/progress/_attempt.html#L17), [progress/_calendar.html:20](../app/frontend/templates/progress/_calendar.html#L20), [progress/_controls.html:24](../app/frontend/templates/progress/_controls.html#L24), [progress/_efforts.html:12](../app/frontend/templates/progress/_efforts.html#L12), [progress/_exercise.html:154](../app/frontend/templates/progress/_exercise.html#L154), [progress/_focused.html:15](../app/frontend/templates/progress/_focused.html#L15), [progress/_header.html:9](../app/frontend/templates/progress/_header.html#L9), [progress/_highlights.html:6](../app/frontend/templates/progress/_highlights.html#L6), [progress/_history.html:35](../app/frontend/templates/progress/_history.html#L35), [progress/_metrics.html:8](../app/frontend/templates/progress/_metrics.html#L8), [progress/_overview.html:113](../app/frontend/templates/progress/_overview.html#L113), [progress/_plan_chart.html:5](../app/frontend/templates/progress/_plan_chart.html#L5), [progress/_plan_totals.html:16](../app/frontend/templates/progress/_plan_totals.html#L16), [sessions/_cardio.html:71](../app/frontend/templates/sessions/_cardio.html#L71), [sessions/_exercise.html:6](../app/frontend/templates/sessions/_exercise.html#L6), [sessions/_options.html:5](../app/frontend/templates/sessions/_options.html#L5), [sessions/_row.html:33](../app/frontend/templates/sessions/_row.html#L33), [sessions/_set_comparison.html:28](../app/frontend/templates/sessions/_set_comparison.html#L28), [sessions/_visit.html:16](../app/frontend/templates/sessions/_visit.html#L16), [sessions/active.html:28](../app/frontend/templates/sessions/active.html#L28), [sessions/detail.html:30](../app/frontend/templates/sessions/detail.html#L30), [sessions/list.html:46](../app/frontend/templates/sessions/list.html#L46), [sessions/start_conflict.html:21](../app/frontend/templates/sessions/start_conflict.html#L21), [workouts/_catalog_actions.html:18](../app/frontend/templates/workouts/_catalog_actions.html#L18), [workouts/_muscles.html:18](../app/frontend/templates/workouts/_muscles.html#L18), [workouts/_preview.html:39](../app/frontend/templates/workouts/_preview.html#L39), [workouts/_preview_muscles.html:8](../app/frontend/templates/workouts/_preview_muscles.html#L8), [workouts/_preview_position.html:25](../app/frontend/templates/workouts/_preview_position.html#L25), [workouts/_publication.html:48](../app/frontend/templates/workouts/_publication.html#L48), [workouts/_reminder.html:9](../app/frontend/templates/workouts/_reminder.html#L9), [workouts/_settings.html:10](../app/frontend/templates/workouts/_settings.html#L10), [workouts/detail.html:30](../app/frontend/templates/workouts/detail.html#L30), [workouts/next_targets.html:35](../app/frontend/templates/workouts/next_targets.html#L35), [workouts/review.html:83](../app/frontend/templates/workouts/review.html#L83)
 - **Verify** `e2e/test_ui_regressions.py::test_navigation_foundations`
 
 ### input-dialog
@@ -1685,9 +1744,9 @@ Style a native text, numeric, date, multiline or select field
 - **States** Placeholder, focus, invalid
 - **Constraints** Provide a label and native constraints.
 - **Alternatives** Use entry-field for linked validation or select-field for a described choice.
-- **Example** [components/forms.html:50](../app/frontend/templates/components/forms.html#L50)
+- **Example** [components/forms.html:51](../app/frontend/templates/components/forms.html#L51)
 - [Local gallery](http://127.0.0.1:8023/#input-field) · [Scenario](gallery/input-field.html) · Date, Text, Draft, Target, Fitted, Choice
-- **Consumers** [components/editor_fields.html:5](../app/frontend/templates/components/editor_fields.html#L5), [components/exercise_editor.html:56](../app/frontend/templates/components/exercise_editor.html#L56), [components/forms.html:50](../app/frontend/templates/components/forms.html#L50), [components/publication.html:44](../app/frontend/templates/components/publication.html#L44), [exercises/_management.html:16](../app/frontend/templates/exercises/_management.html#L16), [programs/_preferences.html:91](../app/frontend/templates/programs/_preferences.html#L91), [programs/_publication.html:94](../app/frontend/templates/programs/_publication.html#L94), [programs/_routine_selection.html:35](../app/frontend/templates/programs/_routine_selection.html#L35), [progress/_controls.html:93](../app/frontend/templates/progress/_controls.html#L93), [progress/_controls_script.html:7](../app/frontend/templates/progress/_controls_script.html#L7), [progress/_exercise.html:77](../app/frontend/templates/progress/_exercise.html#L77), [sessions/_cardio.html:32](../app/frontend/templates/sessions/_cardio.html#L32), [sessions/active.html:196](../app/frontend/templates/sessions/active.html#L196), [workouts/_publication.html:20](../app/frontend/templates/workouts/_publication.html#L20), [workouts/_reminder.html:46](../app/frontend/templates/workouts/_reminder.html#L46), [workouts/_settings.html:27](../app/frontend/templates/workouts/_settings.html#L27), [workouts/detail.html:730](../app/frontend/templates/workouts/detail.html#L730), [workouts/next_targets.html:142](../app/frontend/templates/workouts/next_targets.html#L142), [static/workout-draft.js:123](../app/frontend/static/workout-draft.js#L123)
+- **Consumers** [components/editor_fields.html:5](../app/frontend/templates/components/editor_fields.html#L5), [components/exercise_editor.html:56](../app/frontend/templates/components/exercise_editor.html#L56), [components/forms.html:51](../app/frontend/templates/components/forms.html#L51), [components/publication.html:44](../app/frontend/templates/components/publication.html#L44), [exercises/_management.html:16](../app/frontend/templates/exercises/_management.html#L16), [programs/_preferences.html:91](../app/frontend/templates/programs/_preferences.html#L91), [programs/_publication.html:94](../app/frontend/templates/programs/_publication.html#L94), [programs/_routine_selection.html:35](../app/frontend/templates/programs/_routine_selection.html#L35), [progress/_controls.html:93](../app/frontend/templates/progress/_controls.html#L93), [progress/_controls_script.html:7](../app/frontend/templates/progress/_controls_script.html#L7), [progress/_exercise.html:77](../app/frontend/templates/progress/_exercise.html#L77), [sessions/_cardio.html:32](../app/frontend/templates/sessions/_cardio.html#L32), [sessions/active.html:196](../app/frontend/templates/sessions/active.html#L196), [workouts/_publication.html:20](../app/frontend/templates/workouts/_publication.html#L20), [workouts/_reminder.html:46](../app/frontend/templates/workouts/_reminder.html#L46), [workouts/_settings.html:27](../app/frontend/templates/workouts/_settings.html#L27), [workouts/detail.html:730](../app/frontend/templates/workouts/detail.html#L730), [workouts/next_targets.html:142](../app/frontend/templates/workouts/next_targets.html#L142), [static/workout-draft.js:123](../app/frontend/static/workout-draft.js#L123)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_field_spacing`
 
 ### keyboard-focus
@@ -1874,15 +1933,15 @@ Choose multiple goals or available equipment
 
 Assign muscle roles against front and back anatomy
 
-- Private Exercise creation · current · [components/exercise_editor.html:120](../app/frontend/templates/components/exercise_editor.html#L120)
+- Private Exercise creation · current · [components/exercise_editor.html:121](../app/frontend/templates/components/exercise_editor.html#L121)
 - **Inputs** Strength flag, role and region choices, retained rows and errors
 - **Variants** Side by side or stacked grid
 - **States** Primary required, assigned, reassigned or cleared
 - **Constraints** Use the anatomy map and preserve the indexed muscle and role pairs.
 - **Alternatives** Anatomy alone is read only.
-- **Example** [components/exercise_editor.html:210](../app/frontend/templates/components/exercise_editor.html#L210)
+- **Example** [components/exercise_editor.html:211](../app/frontend/templates/components/exercise_editor.html#L211)
 - No live example
-- **Consumers** [components/exercise_editor.html:210](../app/frontend/templates/components/exercise_editor.html#L210)
+- **Consumers** [components/exercise_editor.html:211](../app/frontend/templates/components/exercise_editor.html#L211)
 - **Verify** `e2e/test_exercise_editor.py::test_exercise_editor_propagates_shared_designs`
 
 ### native-save
@@ -1899,6 +1958,36 @@ Prevent duplicate native submission
 - No live example
 - **Consumers** [static/account.js:193](../app/frontend/static/account.js#L193)
 - **Verify** `e2e/test_ui_regressions.py::test_busy_submit_once`
+
+### nested-return
+
+Return a validated Workout to the parent Program
+
+- Program planning · current · [static/program-draft.js:176](../app/frontend/static/program-draft.js#L176)
+- **Inputs** Child frame and placement being edited
+- **Variants** Create, edit or cancel
+- **States** Open, canceled or accepted
+- **Constraints** Accept only this frame and origin. Restore focus in the parent.
+- **Alternatives** Workout picker appends copies from saved sources.
+- **Example** [static/program-draft.js:15](../app/frontend/static/program-draft.js#L15)
+- No live example
+- **Consumers** [static/program-draft.js:15](../app/frontend/static/program-draft.js#L15)
+- **Verify** `e2e/test_draft_feedback.py::test_draft_feedback`
+
+### nested-workout
+
+Open the Workout editor without submitting the Program
+
+- Program planning · current · [components/program_editor.html:105](../app/frontend/templates/components/program_editor.html#L105)
+- **Inputs** Workout editor frame
+- **Variants** New or edited child
+- **States** Closed or modal
+- **Constraints** Keep the parent form outside the frame.
+- **Alternatives** Private editor opens an Exercise.
+- **Example** [programs/new.html:7](../app/frontend/templates/programs/new.html#L7)
+- No live example
+- **Consumers** [programs/new.html:7](../app/frontend/templates/programs/new.html#L7)
+- **Verify** `e2e/test_draft_feedback.py::test_draft_feedback`
 
 ### page-frame
 
@@ -2002,7 +2091,7 @@ Choose a dynamic result in a search-and-select picker
 - **Alternatives** Template-selection previews before replacing.
 - **Example** [static/workout-draft.js:267](../app/frontend/static/workout-draft.js#L267)
 - [Local gallery](http://127.0.0.1:8023/#picker-row) · [Scenario](gallery/picker-row.html) · Populated, Empty, Loading, Retry, Success
-- **Consumers** [static/program-draft.js:223](../app/frontend/static/program-draft.js#L223), [static/workout-draft.js:267](../app/frontend/static/workout-draft.js#L267)
+- **Consumers** [static/program-draft.js:252](../app/frontend/static/program-draft.js#L252), [static/workout-draft.js:267](../app/frontend/static/workout-draft.js#L267)
 - **Verify** `e2e/test_draft_pickers.py::test_picker_propagation`
 
 ### picker-search
@@ -2039,16 +2128,76 @@ Change source, Exercise scope or query and cancel a picker
 
 Assign a Workout role and reminder interval in a Program draft
 
-- Planning editor · current · [components/editor_fields.html:56](../app/frontend/templates/components/editor_fields.html#L56)
+- Planning editor · current · [components/editor_fields.html:55](../app/frontend/templates/components/editor_fields.html#L55)
 - **Inputs** Role and days populated on clone
 - **Variants** Regular or Supplementary
 - **States** Manual or repeated reminder
 - **Constraints** Only show the interval for Supplementary Workouts.
 - **Alternatives** Choice group shows both roles in a Workout.
-- **Example** [programs/new.html:79](../app/frontend/templates/programs/new.html#L79)
+- **Example** [components/program_editor.html:89](../app/frontend/templates/components/program_editor.html#L89)
 - No live example
-- **Consumers** [programs/new.html:79](../app/frontend/templates/programs/new.html#L79)
+- **Consumers** [components/program_editor.html:89](../app/frontend/templates/components/program_editor.html#L89)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_field_spacing`
+
+### placement-list
+
+Refresh the ordered Workout disclosures and archive warning
+
+- Program planning · current · [static/program-draft.js:92](../app/frontend/static/program-draft.js#L92)
+- **Inputs** Draft rows and expansion state
+- **Variants** Existing, copied or nested
+- **States** Expanded, collapsed, removed or restored
+- **Constraints** Only nested choices open the child editor.
+- **Alternatives** Workout list renders Exercise positions.
+- **Example** [static/program-draft.js:19](../app/frontend/static/program-draft.js#L19)
+- No live example
+- **Consumers** [static/program-draft.js:19](../app/frontend/static/program-draft.js#L19)
+- **Verify** `e2e/test_program_edit.py::test_program_rotation_and_schedule`
+
+### placement-order
+
+Reorder, remove or restore a scheduled Workout placement
+
+- Program planning · current · [static/program-draft.js:122](../app/frontend/static/program-draft.js#L122)
+- **Inputs** Current row, index and list
+- **Variants** Move or undo removal
+- **States** First, last, removed or restored
+- **Constraints** Undo preserves reassigned days.
+- **Alternatives** Draft order supplies buttons without changing rows.
+- **Example** [static/program-draft.js:113](../app/frontend/static/program-draft.js#L113)
+- No live example
+- **Consumers** [static/program-draft.js:113](../app/frontend/static/program-draft.js#L113)
+- **Verify** `e2e/test_program_edit.py::test_program_rotation_and_schedule`
+
+### placement-role
+
+Explain placement roles and reveal reminder fields
+
+- Program planning · current · [static/program-draft.js:154](../app/frontend/static/program-draft.js#L154)
+- **Inputs** Role and interval
+- **Variants** Regular or Supplementary
+- **States** In rotation, manual or repeating
+- **Constraints** Existing reminders stay on the saved Workout.
+- **Alternatives** Draft rotation handles weekday choices.
+- **Example** [static/program-draft.js:114](../app/frontend/static/program-draft.js#L114)
+- No live example
+- **Consumers** [static/program-draft.js:114](../app/frontend/static/program-draft.js#L114)
+- **Verify** `e2e/test_program_edit.py::test_program_rotation_and_schedule`
+
+### placement-template
+
+Display the cover, number, role and edit controls of one Workout placement
+
+- Program planning · current · [components/program_editor.html:72](../app/frontend/templates/components/program_editor.html#L72)
+- **Inputs** Placement fields, draft order and versioned Program renderer
+- **Variants** Regular or Supplementary
+- **States** Collapsed, expanded or editable
+- **Constraints** Keep movement controls outside the disclosure.
+- **Alternatives** Workout positions contain Exercise choices instead.
+- **Example** [programs/new.html:6](../app/frontend/templates/programs/new.html#L6)
+- No live example
+- **Consumers** [programs/new.html:6](../app/frontend/templates/programs/new.html#L6)
+- **Verify** `e2e/test_program_edit.py::test_program_rotation_and_schedule`
 
 ### plan-breadcrumb
 
@@ -2150,9 +2299,9 @@ Mount the shared preview dialog and load its behavior
 - **States** Closed or opened after fetch
 - **Constraints** Include once.
 - **Alternatives** Choice-sheet serves fixed content.
-- **Example** [programs/new.html:96](../app/frontend/templates/programs/new.html#L96)
+- **Example** [components/library_cards.html:125](../app/frontend/templates/components/library_cards.html#L125)
 - No live example
-- **Consumers** [components/library_cards.html:125](../app/frontend/templates/components/library_cards.html#L125), [programs/new.html:96](../app/frontend/templates/programs/new.html#L96), [workouts/detail.html:1187](../app/frontend/templates/workouts/detail.html#L1187)
+- **Consumers** [components/library_cards.html:125](../app/frontend/templates/components/library_cards.html#L125), [workouts/detail.html:1187](../app/frontend/templates/workouts/detail.html#L1187)
 - **Verify** `e2e/test_catalog_journeys.py::test_nested_program_return`
 
 ### preview-host
@@ -2167,7 +2316,7 @@ Provide a dialog target for saved results
 - **Alternatives** Private items use detail pages.
 - **Example** [workouts/saved.html:16](../app/frontend/templates/workouts/saved.html#L16)
 - No live example
-- **Consumers** [components/discovery.html:128](../app/frontend/templates/components/discovery.html#L128), [components/preview_sheet.html:67](../app/frontend/templates/components/preview_sheet.html#L67), [exercises/collection.html:16](../app/frontend/templates/exercises/collection.html#L16), [programs/published.html:15](../app/frontend/templates/programs/published.html#L15), [programs/saved.html:22](../app/frontend/templates/programs/saved.html#L22), [workouts/new.html:18](../app/frontend/templates/workouts/new.html#L18), [workouts/published.html:15](../app/frontend/templates/workouts/published.html#L15), [workouts/saved.html:16](../app/frontend/templates/workouts/saved.html#L16)
+- **Consumers** [components/discovery.html:128](../app/frontend/templates/components/discovery.html#L128), [components/preview_sheet.html:67](../app/frontend/templates/components/preview_sheet.html#L67), [exercises/collection.html:16](../app/frontend/templates/exercises/collection.html#L16), [programs/new.html:13](../app/frontend/templates/programs/new.html#L13), [programs/published.html:15](../app/frontend/templates/programs/published.html#L15), [programs/saved.html:22](../app/frontend/templates/programs/saved.html#L22), [workouts/new.html:18](../app/frontend/templates/workouts/new.html#L18), [workouts/published.html:15](../app/frontend/templates/workouts/published.html#L15), [workouts/saved.html:16](../app/frontend/templates/workouts/saved.html#L16)
 - **Verify** `e2e/test_collection_cards.py::test_collection_card_propagation`
 
 ### preview-muscles
@@ -2302,7 +2451,7 @@ Emphasize the primary action · submit, save, follow a link or open a disclosure
 - **Alternatives** Secondary action .btn-ghost or .btn-ghost-accent (secondary-action)
 - **Example** [components/shell.html:23](../app/frontend/templates/components/shell.html#L23)
 - [Local gallery](http://127.0.0.1:8023/#primary-action) · [Scenario](gallery/primary-action.html) · Ready, Disabled, Busy
-- **Consumers** [components/collections.html:53](../app/frontend/templates/components/collections.html#L53), [components/create.html:5](../app/frontend/templates/components/create.html#L5), [components/discovery.html:66](../app/frontend/templates/components/discovery.html#L66), [components/draft_actions.html:29](../app/frontend/templates/components/draft_actions.html#L29), [components/draft_picker.html:29](../app/frontend/templates/components/draft_picker.html#L29), [components/forms.html:13](../app/frontend/templates/components/forms.html#L13), [components/library_cards.html:104](../app/frontend/templates/components/library_cards.html#L104), [components/picker.html:94](../app/frontend/templates/components/picker.html#L94), [components/private_exercises.html:35](../app/frontend/templates/components/private_exercises.html#L35), [components/publication.html:114](../app/frontend/templates/components/publication.html#L114), [components/resume.html:44](../app/frontend/templates/components/resume.html#L44), [components/shell.html:23](../app/frontend/templates/components/shell.html#L23), [error.html:35](../app/frontend/templates/error.html#L35), [exercises/_management.html:33](../app/frontend/templates/exercises/_management.html#L33), [exercises/_preview.html:123](../app/frontend/templates/exercises/_preview.html#L123), [home/_arrange.html:54](../app/frontend/templates/home/_arrange.html#L54), [home/_reminders.html:42](../app/frontend/templates/home/_reminders.html#L42), [home/_schedule.html:52](../app/frontend/templates/home/_schedule.html#L52), [home/_training.html:23](../app/frontend/templates/home/_training.html#L23), [home/_workout_row.html:77](../app/frontend/templates/home/_workout_row.html#L77), [programs/_equipment.html:93](../app/frontend/templates/programs/_equipment.html#L93), [programs/_follow_actions.html:5](../app/frontend/templates/programs/_follow_actions.html#L5), [programs/_preferences.html:101](../app/frontend/templates/programs/_preferences.html#L101), [programs/_run.html:38](../app/frontend/templates/programs/_run.html#L38), [programs/_runs.html:61](../app/frontend/templates/programs/_runs.html#L61), [programs/detail.html:70](../app/frontend/templates/programs/detail.html#L70), [programs/restart.html:74](../app/frontend/templates/programs/restart.html#L74), [progress/_controls.html:283](../app/frontend/templates/progress/_controls.html#L283), [progress/_controls_script.html:21](../app/frontend/templates/progress/_controls_script.html#L21), [progress/_exercise.html:153](../app/frontend/templates/progress/_exercise.html#L153), [progress/_overview.html:46](../app/frontend/templates/progress/_overview.html#L46), [sessions/_cardio.html:118](../app/frontend/templates/sessions/_cardio.html#L118), [sessions/_exercise.html:247](../app/frontend/templates/sessions/_exercise.html#L247), [sessions/_options.html:112](../app/frontend/templates/sessions/_options.html#L112), [sessions/_visit.html:15](../app/frontend/templates/sessions/_visit.html#L15), [sessions/active.html:599](../app/frontend/templates/sessions/active.html#L599), [sessions/detail.html:472](../app/frontend/templates/sessions/detail.html#L472), [sessions/list.html:45](../app/frontend/templates/sessions/list.html#L45), [sessions/start_conflict.html:20](../app/frontend/templates/sessions/start_conflict.html#L20), [workouts/_preview.html:85](../app/frontend/templates/workouts/_preview.html#L85), [workouts/_reminder.html:143](../app/frontend/templates/workouts/_reminder.html#L143), [workouts/_settings.html:70](../app/frontend/templates/workouts/_settings.html#L70), [workouts/detail.html:55](../app/frontend/templates/workouts/detail.html#L55), [workouts/next_targets.html:186](../app/frontend/templates/workouts/next_targets.html#L186), [workouts/review.html:82](../app/frontend/templates/workouts/review.html#L82)
+- **Consumers** [components/collections.html:53](../app/frontend/templates/components/collections.html#L53), [components/create.html:5](../app/frontend/templates/components/create.html#L5), [components/discovery.html:66](../app/frontend/templates/components/discovery.html#L66), [components/draft_actions.html:30](../app/frontend/templates/components/draft_actions.html#L30), [components/draft_picker.html:29](../app/frontend/templates/components/draft_picker.html#L29), [components/forms.html:13](../app/frontend/templates/components/forms.html#L13), [components/library_cards.html:104](../app/frontend/templates/components/library_cards.html#L104), [components/picker.html:94](../app/frontend/templates/components/picker.html#L94), [components/private_exercises.html:35](../app/frontend/templates/components/private_exercises.html#L35), [components/publication.html:114](../app/frontend/templates/components/publication.html#L114), [components/resume.html:44](../app/frontend/templates/components/resume.html#L44), [components/shell.html:23](../app/frontend/templates/components/shell.html#L23), [error.html:35](../app/frontend/templates/error.html#L35), [exercises/_management.html:33](../app/frontend/templates/exercises/_management.html#L33), [exercises/_preview.html:123](../app/frontend/templates/exercises/_preview.html#L123), [home/_arrange.html:54](../app/frontend/templates/home/_arrange.html#L54), [home/_reminders.html:42](../app/frontend/templates/home/_reminders.html#L42), [home/_schedule.html:52](../app/frontend/templates/home/_schedule.html#L52), [home/_training.html:23](../app/frontend/templates/home/_training.html#L23), [home/_workout_row.html:77](../app/frontend/templates/home/_workout_row.html#L77), [programs/_equipment.html:93](../app/frontend/templates/programs/_equipment.html#L93), [programs/_follow_actions.html:5](../app/frontend/templates/programs/_follow_actions.html#L5), [programs/_preferences.html:101](../app/frontend/templates/programs/_preferences.html#L101), [programs/_run.html:38](../app/frontend/templates/programs/_run.html#L38), [programs/_runs.html:61](../app/frontend/templates/programs/_runs.html#L61), [programs/detail.html:70](../app/frontend/templates/programs/detail.html#L70), [programs/restart.html:74](../app/frontend/templates/programs/restart.html#L74), [progress/_controls.html:283](../app/frontend/templates/progress/_controls.html#L283), [progress/_controls_script.html:21](../app/frontend/templates/progress/_controls_script.html#L21), [progress/_exercise.html:153](../app/frontend/templates/progress/_exercise.html#L153), [progress/_overview.html:46](../app/frontend/templates/progress/_overview.html#L46), [sessions/_cardio.html:118](../app/frontend/templates/sessions/_cardio.html#L118), [sessions/_exercise.html:247](../app/frontend/templates/sessions/_exercise.html#L247), [sessions/_options.html:112](../app/frontend/templates/sessions/_options.html#L112), [sessions/_visit.html:15](../app/frontend/templates/sessions/_visit.html#L15), [sessions/active.html:599](../app/frontend/templates/sessions/active.html#L599), [sessions/detail.html:472](../app/frontend/templates/sessions/detail.html#L472), [sessions/list.html:45](../app/frontend/templates/sessions/list.html#L45), [sessions/start_conflict.html:20](../app/frontend/templates/sessions/start_conflict.html#L20), [workouts/_preview.html:85](../app/frontend/templates/workouts/_preview.html#L85), [workouts/_reminder.html:143](../app/frontend/templates/workouts/_reminder.html#L143), [workouts/_settings.html:70](../app/frontend/templates/workouts/_settings.html#L70), [workouts/detail.html:55](../app/frontend/templates/workouts/detail.html#L55), [workouts/next_targets.html:186](../app/frontend/templates/workouts/next_targets.html#L186), [workouts/review.html:82](../app/frontend/templates/workouts/review.html#L82)
 - **Verify** `e2e/test_ui_regressions.py::test_ui_screenshots_training`
 
 ### private-decisions
@@ -2369,16 +2518,31 @@ Describe training goals, experience and frequency
 
 Describe a Program and its duration
 
-- Planning editor · current · [components/forms.html:130](../app/frontend/templates/components/forms.html#L130)
+- Planning editor · current · [components/forms.html:131](../app/frontend/templates/components/forms.html#L131)
 - **Inputs** Form values and errors
 - **Variants** Name, weeks and description
 - **States** Empty, populated, invalid
 - **Constraints** Duration is optional and bounded to 1–52 weeks.
 - **Alternatives** workout-basics for prescriptions
-- **Example** [programs/new.html:35](../app/frontend/templates/programs/new.html#L35)
+- **Example** [components/program_editor.html:63](../app/frontend/templates/components/program_editor.html#L63)
 - [Local gallery](http://127.0.0.1:8023/#program-basics) · [Scenario](gallery/program-basics.html) · Empty, Invalid, Populated
-- **Consumers** [programs/new.html:35](../app/frontend/templates/programs/new.html#L35)
+- **Consumers** [components/program_editor.html:63](../app/frontend/templates/components/program_editor.html#L63)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_form_controls`
+
+### program-draft
+
+Initialize the unsaved Program and its placement editors
+
+- Program planning · current · [static/program-draft.js:1](../app/frontend/static/program-draft.js#L1)
+- **Inputs** Form and existing placement data
+- **Variants** Create or edit
+- **States** Empty or populated
+- **Constraints** Keep current rows scoped to one draft.
+- **Alternatives** Program save commits those rows.
+- **Example** [static/program-draft.js:21](../app/frontend/static/program-draft.js#L21)
+- No live example
+- **Consumers** [static/program-draft.js:21](../app/frontend/static/program-draft.js#L21)
+- **Verify** `e2e/test_draft_feedback.py::test_draft_feedback`
 
 ### program-facts
 
@@ -2394,6 +2558,36 @@ Summarize published frequency and Workout counts
 - No live example
 - **Consumers** [components/catalog_card.html:171](../app/frontend/templates/components/catalog_card.html#L171), [components/library_cards.html:77](../app/frontend/templates/components/library_cards.html#L77), [programs/_preview_summary.html:11](../app/frontend/templates/programs/_preview_summary.html#L11)
 - **Verify** `e2e/test_collection_cards.py::test_collection_card_propagation`
+
+### program-fields
+
+Pair two related Program fields in a responsive grid
+
+- Program planning · current · [program-editor.css:12](../app/frontend/program-editor.css#L12)
+- **Inputs** Two labeled controls
+- **Variants** Name and duration or equipment and recovery
+- **States** Wide or compact
+- **Constraints** Let both columns shrink on phones.
+- **Alternatives** Draft items arrange actions alongside a count.
+- **Example** [components/editor_fields.html:2](../app/frontend/templates/components/editor_fields.html#L2)
+- No live example
+- **Consumers** [components/editor_fields.html:2](../app/frontend/templates/components/editor_fields.html#L2), [components/forms.html:134](../app/frontend/templates/components/forms.html#L134)
+- **Verify** `e2e/test_draft_feedback.py::test_draft_feedback`
+
+### program-form
+
+Submit Program details and ordered placements under one draft identity
+
+- Program planning · current · [components/program_editor.html:32](../app/frontend/templates/components/program_editor.html#L32)
+- **Inputs** Title, draft ID, existing rows and edit revision
+- **Variants** New or existing Program
+- **States** Empty, editing or rejected
+- **Constraints** Keep the revision and original placement identities when editing.
+- **Alternatives** Workout form submits one prescription.
+- **Example** [programs/new.html:5](../app/frontend/templates/programs/new.html#L5)
+- No live example
+- **Consumers** [programs/new.html:5](../app/frontend/templates/programs/new.html#L5)
+- **Verify** `e2e/test_draft_feedback.py::test_draft_feedback`
 
 ### program-goals
 
@@ -2425,6 +2619,21 @@ Inspect a shared Program before following
 - **Consumers** [components/preview_sheet.html:47](../app/frontend/templates/components/preview_sheet.html#L47)
 - **Verify** `e2e/test_catalog_journeys.py::test_nested_program_return`
 
+### program-replacement
+
+Replace a Program draft from a template and undo replacement
+
+- Program planning · current · [static/program-draft.js:260](../app/frontend/static/program-draft.js#L260)
+- **Inputs** Template snapshot and current fields and placements
+- **Variants** Catalog or Library
+- **States** Previewed, replaced or restored
+- **Constraints** Restore weekday selections together with their rows.
+- **Alternatives** Workout picker appends without replacing.
+- **Example** [static/program-draft.js:17](../app/frontend/static/program-draft.js#L17)
+- No live example
+- **Consumers** [static/program-draft.js:17](../app/frontend/static/program-draft.js#L17)
+- **Verify** `e2e/test_workout_creation.py::test_program_template_and_library_copy`
+
 ### program-review
 
 Compare a Program snapshot with its publication details
@@ -2444,15 +2653,15 @@ Compare a Program snapshot with its publication details
 
 Save a Program draft and announce rejected fields
 
-- Planning editor · current · [static/program-draft.js:278](../app/frontend/static/program-draft.js#L278)
+- Planning editor · current · [static/program-draft.js:303](../app/frontend/static/program-draft.js#L303)
 - **Inputs** Draft fields, placements and schedule
 - **Variants** Create or update
 - **States** Saving, invalid, retry, redirect
 - **Constraints** Keep values until the server accepts the draft.
 - **Alternatives** native-save for ordinary POST
-- **Example** [static/program-draft.js:331](../app/frontend/static/program-draft.js#L331)
+- **Example** [static/program-draft.js:18](../app/frontend/static/program-draft.js#L18)
 - No live example
-- **Consumers** [static/program-draft.js:331](../app/frontend/static/program-draft.js#L331)
+- **Consumers** [static/program-draft.js:18](../app/frontend/static/program-draft.js#L18)
 - **Verify** `e2e/test_ui_regressions.py::test_busy_submit_once`
 
 ### program-snapshot
@@ -2720,9 +2929,9 @@ Set Program recovery and progression
 - **States** Flexible, bounded delay, invalid or retained
 - **Constraints** Keep the live recovery preview beside rest days.
 - **Alternatives** Program basics sets duration.
-- **Example** [programs/new.html:46](../app/frontend/templates/programs/new.html#L46)
+- **Example** [components/program_editor.html:13](../app/frontend/templates/components/program_editor.html#L13)
 - No live example
-- **Consumers** [programs/new.html:46](../app/frontend/templates/programs/new.html#L46)
+- **Consumers** [components/program_editor.html:13](../app/frontend/templates/components/program_editor.html#L13)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_field_spacing`
 
 ### remove-bookmark
@@ -2840,9 +3049,9 @@ Mark an action as saving without changing its name
 - **States** Disabled during save, enabled on failure
 - **Constraints** Check disabled before starting the write.
 - **Alternatives** native-save for ordinary POST
-- **Example** [static/program-draft.js:283](../app/frontend/static/program-draft.js#L283)
+- **Example** [static/program-draft.js:317](../app/frontend/static/program-draft.js#L317)
 - No live example
-- **Consumers** [static/account.js:125](../app/frontend/static/account.js#L125), [static/private-editor.js:30](../app/frontend/static/private-editor.js#L30), [static/program-draft.js:283](../app/frontend/static/program-draft.js#L283), [static/workout-draft.js:569](../app/frontend/static/workout-draft.js#L569)
+- **Consumers** [static/account.js:125](../app/frontend/static/account.js#L125), [static/private-editor.js:30](../app/frontend/static/private-editor.js#L30), [static/program-draft.js:317](../app/frontend/static/program-draft.js#L317), [static/workout-draft.js:569](../app/frontend/static/workout-draft.js#L569)
 - **Verify** `e2e/test_ui_regressions.py::test_busy_submit_once`
 
 ### secondary-action
@@ -2855,31 +3064,31 @@ Offer a secondary or cancel action
 - **States** Focus, hover, pressed, disabled, destructive
 - **Constraints** Use data-destructive only on explicit destructive submits.
 - **Alternatives** Primary action for save
-- **Example** [components/draft_actions.html:26](../app/frontend/templates/components/draft_actions.html#L26)
+- **Example** [components/draft_actions.html:27](../app/frontend/templates/components/draft_actions.html#L27)
 - [Local gallery](http://127.0.0.1:8023/#secondary-action) · [Scenario](gallery/secondary-action.html) · Cancel, Accent
-- **Consumers** [components/collections.html:145](../app/frontend/templates/components/collections.html#L145), [components/discovery.html:21](../app/frontend/templates/components/discovery.html#L21), [components/draft_actions.html:26](../app/frontend/templates/components/draft_actions.html#L26), [components/forms.html:6](../app/frontend/templates/components/forms.html#L6), [components/picker.html:93](../app/frontend/templates/components/picker.html#L93), [components/private_exercises.html:54](../app/frontend/templates/components/private_exercises.html#L54), [components/publication.html:54](../app/frontend/templates/components/publication.html#L54), [components/workout_editor.html:81](../app/frontend/templates/components/workout_editor.html#L81), [error.html:41](../app/frontend/templates/error.html#L41), [exercises/_pagination.html:12](../app/frontend/templates/exercises/_pagination.html#L12), [exercises/_preview.html:56](../app/frontend/templates/exercises/_preview.html#L56), [exercises/_publication.html:17](../app/frontend/templates/exercises/_publication.html#L17), [exercises/_source.html:25](../app/frontend/templates/exercises/_source.html#L25), [home/_recent.html:13](../app/frontend/templates/home/_recent.html#L13), [home/_training.html:109](../app/frontend/templates/home/_training.html#L109), [home/_workout_row.html:77](../app/frontend/templates/home/_workout_row.html#L77), [programs/_pause.html:7](../app/frontend/templates/programs/_pause.html#L7), [programs/_preview.html:67](../app/frontend/templates/programs/_preview.html#L67), [programs/_runs.html:52](../app/frontend/templates/programs/_runs.html#L52), [programs/_unavailable.html:22](../app/frontend/templates/programs/_unavailable.html#L22), [programs/detail.html:44](../app/frontend/templates/programs/detail.html#L44), [programs/restart.html:78](../app/frontend/templates/programs/restart.html#L78), [progress/_controls.html:287](../app/frontend/templates/progress/_controls.html#L287), [progress/_exercise.html:221](../app/frontend/templates/progress/_exercise.html#L221), [sessions/_cardio.html:125](../app/frontend/templates/sessions/_cardio.html#L125), [sessions/_exercise.html:92](../app/frontend/templates/sessions/_exercise.html#L92), [sessions/_options.html:4](../app/frontend/templates/sessions/_options.html#L4), [sessions/_visit.html:21](../app/frontend/templates/sessions/_visit.html#L21), [sessions/active.html:24](../app/frontend/templates/sessions/active.html#L24), [sessions/detail.html:115](../app/frontend/templates/sessions/detail.html#L115), [sessions/list.html:66](../app/frontend/templates/sessions/list.html#L66), [workouts/_catalog_actions.html:17](../app/frontend/templates/workouts/_catalog_actions.html#L17), [workouts/_preview.html:67](../app/frontend/templates/workouts/_preview.html#L67), [workouts/_reminder.html:188](../app/frontend/templates/workouts/_reminder.html#L188), [workouts/detail.html:86](../app/frontend/templates/workouts/detail.html#L86), [workouts/next_targets.html:168](../app/frontend/templates/workouts/next_targets.html#L168), [workouts/review.html:85](../app/frontend/templates/workouts/review.html#L85), [static/cardio-timers.js:252](../app/frontend/static/cardio-timers.js#L252)
+- **Consumers** [components/collections.html:145](../app/frontend/templates/components/collections.html#L145), [components/discovery.html:21](../app/frontend/templates/components/discovery.html#L21), [components/draft_actions.html:27](../app/frontend/templates/components/draft_actions.html#L27), [components/forms.html:6](../app/frontend/templates/components/forms.html#L6), [components/picker.html:93](../app/frontend/templates/components/picker.html#L93), [components/private_exercises.html:54](../app/frontend/templates/components/private_exercises.html#L54), [components/publication.html:54](../app/frontend/templates/components/publication.html#L54), [components/workout_editor.html:81](../app/frontend/templates/components/workout_editor.html#L81), [error.html:41](../app/frontend/templates/error.html#L41), [exercises/_pagination.html:12](../app/frontend/templates/exercises/_pagination.html#L12), [exercises/_preview.html:56](../app/frontend/templates/exercises/_preview.html#L56), [exercises/_publication.html:17](../app/frontend/templates/exercises/_publication.html#L17), [exercises/_source.html:25](../app/frontend/templates/exercises/_source.html#L25), [home/_recent.html:13](../app/frontend/templates/home/_recent.html#L13), [home/_training.html:109](../app/frontend/templates/home/_training.html#L109), [home/_workout_row.html:77](../app/frontend/templates/home/_workout_row.html#L77), [programs/_pause.html:7](../app/frontend/templates/programs/_pause.html#L7), [programs/_preview.html:67](../app/frontend/templates/programs/_preview.html#L67), [programs/_runs.html:52](../app/frontend/templates/programs/_runs.html#L52), [programs/_unavailable.html:22](../app/frontend/templates/programs/_unavailable.html#L22), [programs/detail.html:44](../app/frontend/templates/programs/detail.html#L44), [programs/restart.html:78](../app/frontend/templates/programs/restart.html#L78), [progress/_controls.html:287](../app/frontend/templates/progress/_controls.html#L287), [progress/_exercise.html:221](../app/frontend/templates/progress/_exercise.html#L221), [sessions/_cardio.html:125](../app/frontend/templates/sessions/_cardio.html#L125), [sessions/_exercise.html:92](../app/frontend/templates/sessions/_exercise.html#L92), [sessions/_options.html:4](../app/frontend/templates/sessions/_options.html#L4), [sessions/_visit.html:21](../app/frontend/templates/sessions/_visit.html#L21), [sessions/active.html:24](../app/frontend/templates/sessions/active.html#L24), [sessions/detail.html:115](../app/frontend/templates/sessions/detail.html#L115), [sessions/list.html:66](../app/frontend/templates/sessions/list.html#L66), [workouts/_catalog_actions.html:17](../app/frontend/templates/workouts/_catalog_actions.html#L17), [workouts/_preview.html:67](../app/frontend/templates/workouts/_preview.html#L67), [workouts/_reminder.html:188](../app/frontend/templates/workouts/_reminder.html#L188), [workouts/detail.html:86](../app/frontend/templates/workouts/detail.html#L86), [workouts/next_targets.html:168](../app/frontend/templates/workouts/next_targets.html#L168), [workouts/review.html:85](../app/frontend/templates/workouts/review.html#L85), [static/cardio-timers.js:252](../app/frontend/static/cardio-timers.js#L252)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_form_controls`
 
 ### select-field
 
 Choose a single value with a label and description
 
-- Shared controls · current · [components/forms.html:41](../app/frontend/templates/components/forms.html#L41)
+- Shared controls · current · [components/forms.html:42](../app/frontend/templates/components/forms.html#L42)
 - **Inputs** Name, label, options, value, description, error, required flag, optional field id, unit and compact flag
 - **Variants** Optional or required native select, compact in the combined preferences sheet
 - **States** Selected or invalid with linked error
 - **Constraints** Keep submitted values unchanged. Format sessions, grams as kg or countdown seconds through the unit option.
 - **Alternatives** choice-group for visible radio choices
-- **Example** [components/forms.html:80](../app/frontend/templates/components/forms.html#L80)
+- **Example** [components/forms.html:81](../app/frontend/templates/components/forms.html#L81)
 - [Local gallery](http://127.0.0.1:8023/#select-field) · [Scenario](gallery/select-field.html) · Selected, Invalid
-- **Consumers** [components/forms.html:80](../app/frontend/templates/components/forms.html#L80), [components/preferences.html:5](../app/frontend/templates/components/preferences.html#L5)
+- **Consumers** [components/forms.html:81](../app/frontend/templates/components/forms.html#L81), [components/preferences.html:5](../app/frontend/templates/components/preferences.html#L5)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_form_controls`
 
 ### select-form
 
 Save one required select choice
 
-- Shared controls · current · [components/forms.html:78](../app/frontend/templates/components/forms.html#L78)
+- Shared controls · current · [components/forms.html:79](../app/frontend/templates/components/forms.html#L79)
 - **Inputs** Destination, select-field data and submit wording
 - **Variants** Native POST with check icon
 - **States** Ready, invalid, saving
@@ -2977,7 +3186,7 @@ Group content on cards and give panels depth
 - **Alternatives** Use page-frame to space groups without adding a panel.
 - **Example** [components/draft_actions.html:12](../app/frontend/templates/components/draft_actions.html#L12)
 - No live example
-- **Consumers** [components/draft_actions.html:12](../app/frontend/templates/components/draft_actions.html#L12), [components/exercise_editor.html:20](../app/frontend/templates/components/exercise_editor.html#L20), [components/forms.html:131](../app/frontend/templates/components/forms.html#L131), [home/_recent.html:2](../app/frontend/templates/home/_recent.html#L2), [home/_reminders.html:133](../app/frontend/templates/home/_reminders.html#L133), [home/_training.html:99](../app/frontend/templates/home/_training.html#L99), [home/_week.html:3](../app/frontend/templates/home/_week.html#L3), [home/dashboard.html:33](../app/frontend/templates/home/dashboard.html#L33), [programs/_comparison.html:13](../app/frontend/templates/programs/_comparison.html#L13), [programs/_preferences.html:3](../app/frontend/templates/programs/_preferences.html#L3), [programs/_preview.html:39](../app/frontend/templates/programs/_preview.html#L39), [programs/detail.html:130](../app/frontend/templates/programs/detail.html#L130), [programs/new.html:39](../app/frontend/templates/programs/new.html#L39), [programs/restart.html:14](../app/frontend/templates/programs/restart.html#L14), [progress/_attempt.html:2](../app/frontend/templates/progress/_attempt.html#L2), [progress/_calendar.html:2](../app/frontend/templates/progress/_calendar.html#L2), [progress/_exercise.html:277](../app/frontend/templates/progress/_exercise.html#L277), [progress/_focused.html:21](../app/frontend/templates/progress/_focused.html#L21), [progress/_highlights.html:43](../app/frontend/templates/progress/_highlights.html#L43), [progress/_history.html:45](../app/frontend/templates/progress/_history.html#L45), [progress/_overview.html:52](../app/frontend/templates/progress/_overview.html#L52), [progress/_programs.html:144](../app/frontend/templates/progress/_programs.html#L144), [progress/_workouts.html:82](../app/frontend/templates/progress/_workouts.html#L82), [sessions/_exercise.html:138](../app/frontend/templates/sessions/_exercise.html#L138), [sessions/_options.html:18](../app/frontend/templates/sessions/_options.html#L18), [sessions/_visit.html:3](../app/frontend/templates/sessions/_visit.html#L3), [sessions/active.html:559](../app/frontend/templates/sessions/active.html#L559), [sessions/detail.html:137](../app/frontend/templates/sessions/detail.html#L137), [sessions/list.html:41](../app/frontend/templates/sessions/list.html#L41), [sessions/start_conflict.html:6](../app/frontend/templates/sessions/start_conflict.html#L6), [settings.html:12](../app/frontend/templates/settings.html#L12), [workouts/detail.html:135](../app/frontend/templates/workouts/detail.html#L135), [workouts/next_targets.html:52](../app/frontend/templates/workouts/next_targets.html#L52), [workouts/review.html:14](../app/frontend/templates/workouts/review.html#L14), [static/session-dialogs.js:155](../app/frontend/static/session-dialogs.js#L155)
+- **Consumers** [components/draft_actions.html:12](../app/frontend/templates/components/draft_actions.html#L12), [components/exercise_editor.html:20](../app/frontend/templates/components/exercise_editor.html#L20), [components/forms.html:132](../app/frontend/templates/components/forms.html#L132), [components/program_editor.html:3](../app/frontend/templates/components/program_editor.html#L3), [home/_recent.html:2](../app/frontend/templates/home/_recent.html#L2), [home/_reminders.html:133](../app/frontend/templates/home/_reminders.html#L133), [home/_training.html:99](../app/frontend/templates/home/_training.html#L99), [home/_week.html:3](../app/frontend/templates/home/_week.html#L3), [home/dashboard.html:33](../app/frontend/templates/home/dashboard.html#L33), [programs/_comparison.html:13](../app/frontend/templates/programs/_comparison.html#L13), [programs/_preferences.html:3](../app/frontend/templates/programs/_preferences.html#L3), [programs/_preview.html:39](../app/frontend/templates/programs/_preview.html#L39), [programs/detail.html:130](../app/frontend/templates/programs/detail.html#L130), [programs/restart.html:14](../app/frontend/templates/programs/restart.html#L14), [progress/_attempt.html:2](../app/frontend/templates/progress/_attempt.html#L2), [progress/_calendar.html:2](../app/frontend/templates/progress/_calendar.html#L2), [progress/_exercise.html:277](../app/frontend/templates/progress/_exercise.html#L277), [progress/_focused.html:21](../app/frontend/templates/progress/_focused.html#L21), [progress/_highlights.html:43](../app/frontend/templates/progress/_highlights.html#L43), [progress/_history.html:45](../app/frontend/templates/progress/_history.html#L45), [progress/_overview.html:52](../app/frontend/templates/progress/_overview.html#L52), [progress/_programs.html:144](../app/frontend/templates/progress/_programs.html#L144), [progress/_workouts.html:82](../app/frontend/templates/progress/_workouts.html#L82), [sessions/_exercise.html:138](../app/frontend/templates/sessions/_exercise.html#L138), [sessions/_options.html:18](../app/frontend/templates/sessions/_options.html#L18), [sessions/_visit.html:3](../app/frontend/templates/sessions/_visit.html#L3), [sessions/active.html:559](../app/frontend/templates/sessions/active.html#L559), [sessions/detail.html:137](../app/frontend/templates/sessions/detail.html#L137), [sessions/list.html:41](../app/frontend/templates/sessions/list.html#L41), [sessions/start_conflict.html:6](../app/frontend/templates/sessions/start_conflict.html#L6), [settings.html:12](../app/frontend/templates/settings.html#L12), [workouts/detail.html:135](../app/frontend/templates/workouts/detail.html#L135), [workouts/next_targets.html:52](../app/frontend/templates/workouts/next_targets.html#L52), [workouts/review.html:14](../app/frontend/templates/workouts/review.html#L14), [static/session-dialogs.js:155](../app/frontend/static/session-dialogs.js#L155)
 - **Verify** `e2e/test_ui_regressions.py::test_ui_screenshots_training`
 
 ### tab-position
@@ -3022,7 +3231,7 @@ Compare templates before replacing a draft
 - **Alternatives** Draft-picker appends choices.
 - **Example** [workouts/new.html:13](../app/frontend/templates/workouts/new.html#L13)
 - No live example
-- **Consumers** [programs/new.html:94](../app/frontend/templates/programs/new.html#L94), [workouts/new.html:13](../app/frontend/templates/workouts/new.html#L13)
+- **Consumers** [programs/new.html:10](../app/frontend/templates/programs/new.html#L10), [workouts/new.html:13](../app/frontend/templates/workouts/new.html#L13)
 - **Verify** `e2e/test_draft_pickers.py::test_picker_propagation`
 
 ### template-return
@@ -3050,9 +3259,9 @@ Filter templates, load a preview, replace a draft and undo
 - **States** Loading, failed, empty, preview, replaced or restored
 - **Constraints** Only insert a successful same-origin template response. Back restores search and focus.
 - **Alternatives** Picker-row appends without preview.
-- **Example** [static/program-draft.js:232](../app/frontend/static/program-draft.js#L232)
+- **Example** [static/program-draft.js:263](../app/frontend/static/program-draft.js#L263)
 - No live example
-- **Consumers** [static/program-draft.js:232](../app/frontend/static/program-draft.js#L232), [static/workout-draft.js:512](../app/frontend/static/workout-draft.js#L512)
+- **Consumers** [static/program-draft.js:263](../app/frontend/static/program-draft.js#L263), [static/workout-draft.js:512](../app/frontend/static/workout-draft.js#L512)
 - **Verify** `e2e/test_draft_pickers.py::test_picker_propagation`
 
 ### template-undo
@@ -3142,7 +3351,7 @@ Set body copy, headings and compact tags
 - **Alternatives** Use theme for label colors and page-frame for alignment.
 - **Example** [home/dashboard.html:11](../app/frontend/templates/home/dashboard.html#L11)
 - No live example
-- **Consumers** [components/draft_actions.html:16](../app/frontend/templates/components/draft_actions.html#L16), [components/library_cards.html:25](../app/frontend/templates/components/library_cards.html#L25), [components/preview_title.html:4](../app/frontend/templates/components/preview_title.html#L4), [components/private_exercises.html:9](../app/frontend/templates/components/private_exercises.html#L9), [components/publication.html:8](../app/frontend/templates/components/publication.html#L8), [components/workout_editor.html:28](../app/frontend/templates/components/workout_editor.html#L28), [error.html:17](../app/frontend/templates/error.html#L17), [exercises/_release.html:3](../app/frontend/templates/exercises/_release.html#L3), [exercises/_source.html:38](../app/frontend/templates/exercises/_source.html#L38), [home/_program.html:5](../app/frontend/templates/home/_program.html#L5), [home/dashboard.html:11](../app/frontend/templates/home/dashboard.html#L11), [home/landing.html:13](../app/frontend/templates/home/landing.html#L13), [programs/_comparison.html:4](../app/frontend/templates/programs/_comparison.html#L4), [programs/_preferences.html:12](../app/frontend/templates/programs/_preferences.html#L12), [programs/_preview.html:41](../app/frontend/templates/programs/_preview.html#L41), [programs/_publication.html:119](../app/frontend/templates/programs/_publication.html#L119), [programs/_routine_selection.html:2](../app/frontend/templates/programs/_routine_selection.html#L2), [programs/_template.html:14](../app/frontend/templates/programs/_template.html#L14), [programs/_totals.html:5](../app/frontend/templates/programs/_totals.html#L5), [programs/_unavailable.html:4](../app/frontend/templates/programs/_unavailable.html#L4), [programs/detail.html:114](../app/frontend/templates/programs/detail.html#L114), [programs/restart.html:6](../app/frontend/templates/programs/restart.html#L6), [progress/_exercise.html:170](../app/frontend/templates/progress/_exercise.html#L170), [sessions/active.html:698](../app/frontend/templates/sessions/active.html#L698), [sessions/detail.html:7](../app/frontend/templates/sessions/detail.html#L7), [sessions/start_conflict.html:8](../app/frontend/templates/sessions/start_conflict.html#L8), [settings.html:14](../app/frontend/templates/settings.html#L14), [workouts/_catalog_actions.html:7](../app/frontend/templates/workouts/_catalog_actions.html#L7), [workouts/_summary.html:23](../app/frontend/templates/workouts/_summary.html#L23), [workouts/detail.html:140](../app/frontend/templates/workouts/detail.html#L140), [workouts/review.html:5](../app/frontend/templates/workouts/review.html#L5)
+- **Consumers** [components/draft_actions.html:17](../app/frontend/templates/components/draft_actions.html#L17), [components/library_cards.html:25](../app/frontend/templates/components/library_cards.html#L25), [components/preview_title.html:4](../app/frontend/templates/components/preview_title.html#L4), [components/private_exercises.html:9](../app/frontend/templates/components/private_exercises.html#L9), [components/publication.html:8](../app/frontend/templates/components/publication.html#L8), [components/workout_editor.html:28](../app/frontend/templates/components/workout_editor.html#L28), [error.html:17](../app/frontend/templates/error.html#L17), [exercises/_release.html:3](../app/frontend/templates/exercises/_release.html#L3), [exercises/_source.html:38](../app/frontend/templates/exercises/_source.html#L38), [home/_program.html:5](../app/frontend/templates/home/_program.html#L5), [home/dashboard.html:11](../app/frontend/templates/home/dashboard.html#L11), [home/landing.html:13](../app/frontend/templates/home/landing.html#L13), [programs/_comparison.html:4](../app/frontend/templates/programs/_comparison.html#L4), [programs/_preferences.html:12](../app/frontend/templates/programs/_preferences.html#L12), [programs/_preview.html:41](../app/frontend/templates/programs/_preview.html#L41), [programs/_publication.html:119](../app/frontend/templates/programs/_publication.html#L119), [programs/_routine_selection.html:2](../app/frontend/templates/programs/_routine_selection.html#L2), [programs/_template.html:14](../app/frontend/templates/programs/_template.html#L14), [programs/_totals.html:5](../app/frontend/templates/programs/_totals.html#L5), [programs/_unavailable.html:4](../app/frontend/templates/programs/_unavailable.html#L4), [programs/detail.html:114](../app/frontend/templates/programs/detail.html#L114), [programs/restart.html:6](../app/frontend/templates/programs/restart.html#L6), [progress/_exercise.html:170](../app/frontend/templates/progress/_exercise.html#L170), [sessions/active.html:698](../app/frontend/templates/sessions/active.html#L698), [sessions/detail.html:7](../app/frontend/templates/sessions/detail.html#L7), [sessions/start_conflict.html:8](../app/frontend/templates/sessions/start_conflict.html#L8), [settings.html:14](../app/frontend/templates/settings.html#L14), [workouts/_catalog_actions.html:7](../app/frontend/templates/workouts/_catalog_actions.html#L7), [workouts/_summary.html:23](../app/frontend/templates/workouts/_summary.html#L23), [workouts/detail.html:140](../app/frontend/templates/workouts/detail.html#L140), [workouts/review.html:5](../app/frontend/templates/workouts/review.html#L5)
 - **Verify** `e2e/test_ui_regressions.py::test_ui_screenshots_training`
 
 ### unavailable-programs
@@ -3189,6 +3398,21 @@ Save the weekly session target
 - No live example
 - **Consumers** [settings.html:23](../app/frontend/templates/settings.html#L23)
 - **Verify** `e2e/test_weekly_goal.py::test_account_keyboard_and_saved_values`
+
+### weekly-schedule
+
+Assign Regular Workouts to weekdays beside recovery and progression
+
+- Program planning · current · [components/program_editor.html:1](../app/frontend/templates/components/program_editor.html#L1)
+- **Inputs** Weekdays, saved values, errors and equipment options
+- **Variants** Flexible or assigned days
+- **States** Collapsed, expanded or invalid
+- **Constraints** Hide assignment controls without Regular placements.
+- **Alternatives** Placement fields set a Supplementary interval.
+- **Example** [components/program_editor.html:66](../app/frontend/templates/components/program_editor.html#L66)
+- No live example
+- **Consumers** [components/program_editor.html:66](../app/frontend/templates/components/program_editor.html#L66)
+- **Verify** `e2e/test_program_edit.py::test_program_rotation_and_schedule`
 
 ### weight-step
 
@@ -3284,7 +3508,7 @@ Distinguish a Workout template from publication review
 
 Describe a Workout and its Program role
 
-- Planning editor · current · [components/forms.html:165](../app/frontend/templates/components/forms.html#L165)
+- Planning editor · current · [components/forms.html:166](../app/frontend/templates/components/forms.html#L166)
 - **Inputs** Form values and show_role flag
 - **Variants** Standalone or in a Program
 - **States** Empty or populated
@@ -3509,15 +3733,15 @@ Read published Workout facts, alternatives and fit
 
 Append Workout copies to a Program draft
 
-- Planning · bindWorkoutPicker() in static/program-draft.js · current · [static/program-draft.js:191](../app/frontend/static/program-draft.js#L191)
+- Planning · bindWorkoutPicker() in static/program-draft.js · current · [static/program-draft.js:219](../app/frontend/static/program-draft.js#L219)
 - **Inputs** Library IDs or Discover listing IDs, revision, cover, role and workload
 - **Variants** Library or Discover
 - **States** Filtered or appended in order
 - **Constraints** Keep the source in each key.
 - **Alternatives** Template-selection replaces the Program.
-- **Example** [static/program-draft.js:230](../app/frontend/static/program-draft.js#L230)
+- **Example** [static/program-draft.js:16](../app/frontend/static/program-draft.js#L16)
 - No live example
-- **Consumers** [static/program-draft.js:230](../app/frontend/static/program-draft.js#L230)
+- **Consumers** [static/program-draft.js:16](../app/frontend/static/program-draft.js#L16)
 - **Verify** `e2e/test_draft_pickers.py::test_picker_propagation`
 
 ### workout-position
@@ -3656,7 +3880,6 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 | --- | ---: | --- |
 | #424 | 0 | Foundations, typography, theme, motion, icons and layout |
 | #425 | 0 | Actions, native fields, validation and feedback |
-| #435 | 27 | Program editor and nested placements |
 | #436 | 57 | Program details, preferences and Runs |
 | #437 | 74 | Workout details, Exercise search and next targets |
 | #438 | 47 | Dashboard, Current and Resume |
@@ -3668,9 +3891,9 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 | #444 | 46 | Session Set entry, correction, notes and retry |
 | #445 | 25 | Hold and Cardio timers and results |
 | #446 | 17 | Finish, review and discard |
-| **Total** | **562** | 226 registrations |
+| **Total** | **535** | 240 registrations |
 
-158 templates · 14 stylesheets · 16 scripts. Inline script and SVG stay in template ranges. Tailwind builds static/styles.css from input_styles.css and frontend utilities. Vendor HTMX and Sortable are covered at their Progress and Exercise order integrations. Fonts, covers, gym and recovery photos, favicon and anatomy assets belong to their consuming rules or templates.
+159 templates · 14 stylesheets · 16 scripts. Inline script and SVG stay in template ranges. Tailwind builds static/styles.css from input_styles.css and frontend utilities. Vendor HTMX and Sortable are covered at their Progress and Exercise order integrations. Fonts, covers, gym and recovery photos, favicon and anatomy assets belong to their consuming rules or templates.
 
 ## Source ledger
 
@@ -3908,7 +4131,7 @@ Legacy ranges marked with issue numbers have no live example.
 - [258-259](../app/frontend/editors.css#L258-L259) [draft-tools](#draft-tools)
 - [260-261](../app/frontend/editors.css#L260-L261) [draft-row](#draft-row)
 - [262-285](../app/frontend/editors.css#L262-L285) [draft-actions](#draft-actions)
-- [286-287](../app/frontend/editors.css#L286-L287) #435 Schedule and recovery disclosure spacing
+- [286-287](../app/frontend/editors.css#L286-L287) [draft-tools](#draft-tools)
 - [288-290](../app/frontend/editors.css#L288-L290) [workout-layout](#workout-layout)
 - [291-292](../app/frontend/editors.css#L291-L292) [draft-hero](#draft-hero)
 - [293-293](../app/frontend/editors.css#L293-L293) [draft-covers](#draft-covers)
@@ -3922,7 +4145,7 @@ Legacy ranges marked with issue numbers have no live example.
 - [320-322](../app/frontend/editors.css#L320-L322) [draft-tools](#draft-tools)
 - [323-324](../app/frontend/editors.css#L323-L324) [workout-form](#workout-form)
 - [325-325](../app/frontend/editors.css#L325-L325) [draft-heading](#draft-heading)
-- [326-327](../app/frontend/editors.css#L326-L327) [draft-hero](#draft-hero)
+- [326-327](../app/frontend/editors.css#L326-L327) [draft-tools](#draft-tools)
 - [328-329](../app/frontend/editors.css#L328-L329) [workout-form](#workout-form)
 - [330-334](../app/frontend/editors.css#L330-L334) [workout-form](#workout-form)
 - [335-341](../app/frontend/editors.css#L335-L341) [workout-position](#workout-position)
@@ -3942,7 +4165,7 @@ Legacy ranges marked with issue numbers have no live example.
 - [381-385](../app/frontend/editors.css#L381-L385) [draft-targets](#draft-targets)
 - [386-387](../app/frontend/editors.css#L386-L387) [workout-form](#workout-form)
 - [388-389](../app/frontend/editors.css#L388-L389) [draft-heading](#draft-heading)
-- [390-390](../app/frontend/editors.css#L390-L390) [draft-hero](#draft-hero)
+- [390-390](../app/frontend/editors.css#L390-L390) [draft-tools](#draft-tools)
 - [391-391](../app/frontend/editors.css#L391-L391) [workout-form](#workout-form)
 - [392-392](../app/frontend/editors.css#L392-L392) [workout-position](#workout-position)
 - [393-393](../app/frontend/editors.css#L393-L393) [draft-tools](#draft-tools)
@@ -3952,14 +4175,15 @@ Legacy ranges marked with issue numbers have no live example.
 - [401-402](../app/frontend/editors.css#L401-L402) [workout-form](#workout-form)
 - [403-403](../app/frontend/editors.css#L403-L403) [choice-label](#choice-label)
 - [404-406](../app/frontend/editors.css#L404-L406) [workout-position](#workout-position)
-- [407-410](../app/frontend/editors.css#L407-L410) #435 Child editor frame
-- [411-412](../app/frontend/editors.css#L411-L412) #435 Disabled draft actions
+- [407-410](../app/frontend/editors.css#L407-L410) [nested-workout](#nested-workout)
+- [411-412](../app/frontend/editors.css#L411-L412) [draft-tools](#draft-tools)
 - [413-419](../app/frontend/editors.css#L413-L419) [template-picker](#template-picker)
 - [420-421](../app/frontend/editors.css#L420-L421) [template-undo](#template-undo)
 - [422-424](../app/frontend/editors.css#L422-L424) [exercise-builder](#exercise-builder)
 - [425-426](../app/frontend/editors.css#L425-L426) [workout-layout](#workout-layout)
 - [427-429](../app/frontend/editors.css#L427-L429) [draft-covers](#draft-covers)
 - [430-432](../app/frontend/editors.css#L430-L432) [assignment-sources](#assignment-sources)
+- [433-438](../app/frontend/editors.css#L433-L438) [draft-heading](#draft-heading)
 
 ### `input_styles.css`
 
@@ -4006,7 +4230,9 @@ Legacy ranges marked with issue numbers have no live example.
 - [436-444](../app/frontend/plans.css#L436-L444) [draft-hero](#draft-hero)
 - [445-451](../app/frontend/plans.css#L445-L451) [draft-items](#draft-items)
 - [452-454](../app/frontend/plans.css#L452-L454) [draft-tools](#draft-tools)
-- [455-467](../app/frontend/plans.css#L455-L467) #435 Cover hover, recovery and placement disclosure icons
+- [455-464](../app/frontend/plans.css#L455-L464) [draft-disclosure](#draft-disclosure)
+- [465-466](../app/frontend/plans.css#L465-L466) [draft-row](#draft-row)
+- [467-467](../app/frontend/plans.css#L467-L467) [draft-order](#draft-order)
 - [468-478](../app/frontend/plans.css#L468-L478) [draft-order](#draft-order)
 - [479-479](../app/frontend/plans.css#L479-L479) [draft-row](#draft-row)
 - [480-482](../app/frontend/plans.css#L480-L482) [draft-tools](#draft-tools)
@@ -4017,8 +4243,7 @@ Legacy ranges marked with issue numbers have no live example.
 - [496-498](../app/frontend/plans.css#L496-L498) [draft-hero](#draft-hero)
 - [499-499](../app/frontend/plans.css#L499-L499) [draft-hero](#draft-hero)
 - [500-500](../app/frontend/plans.css#L500-L500) [draft-hero](#draft-hero)
-- [501-502](../app/frontend/plans.css#L501-L502) [recovery-fields](#recovery-fields)
-- [503-503](../app/frontend/plans.css#L503-L503) [draft-tools](#draft-tools)
+- [501-503](../app/frontend/plans.css#L501-L503) [draft-tools](#draft-tools)
 - [504-504](../app/frontend/plans.css#L504-L504) [draft-order](#draft-order)
 - [505-508](../app/frontend/plans.css#L505-L508) [draft-row](#draft-row)
 - [509-567](../app/frontend/plans.css#L509-L567) #437 Exercise sheet and measurements
@@ -4027,13 +4252,27 @@ Legacy ranges marked with issue numbers have no live example.
 - [627-681](../app/frontend/plans.css#L627-L681) #437 Nudge controls and responsive actions
 - [682-687](../app/frontend/plans.css#L682-L687) [publication-kind](#publication-kind)
 - [688-690](../app/frontend/plans.css#L688-L690) [template-actions](#template-actions)
+- [691-710](../app/frontend/plans.css#L691-L710) [draft-items](#draft-items)
+- [711-715](../app/frontend/plans.css#L711-L715) [recovery-fields](#recovery-fields)
 
 ### `program-editor.css`
 
-- [1-20](../app/frontend/program-editor.css#L1-L20) #435 Draft layout and fields
-- [21-55](../app/frontend/program-editor.css#L21-L55) #435 Placement disclosures and numbering
-- [56-60](../app/frontend/program-editor.css#L56-L60) #435 Recovery and sticky actions
-- [61-103](../app/frontend/program-editor.css#L61-L103) #435 Tablet and phone positioning
+- [1-2](../app/frontend/program-editor.css#L1-L2) [program-form](#program-form)
+- [3-10](../app/frontend/program-editor.css#L3-L10) [program-form](#program-form)
+- [11-11](../app/frontend/program-editor.css#L11-L11) [program-basics](#program-basics)
+- [12-13](../app/frontend/program-editor.css#L12-L13) [program-fields](#program-fields)
+- [14-41](../app/frontend/program-editor.css#L14-L41) [placement-template](#placement-template)
+- [42-44](../app/frontend/program-editor.css#L42-L44) [placement-fields](#placement-fields)
+- [45-47](../app/frontend/program-editor.css#L45-L47) [weekly-schedule](#weekly-schedule)
+- [48-60](../app/frontend/program-editor.css#L48-L60) [program-form](#program-form)
+- [61-66](../app/frontend/program-editor.css#L61-L66) [draft-hero](#draft-hero)
+- [67-67](../app/frontend/program-editor.css#L67-L67) [program-form](#program-form)
+- [68-76](../app/frontend/program-editor.css#L68-L76) [placement-template](#placement-template)
+- [77-79](../app/frontend/program-editor.css#L77-L79) [weekly-schedule](#weekly-schedule)
+- [80-81](../app/frontend/program-editor.css#L80-L81) [program-basics](#program-basics)
+- [82-82](../app/frontend/program-editor.css#L82-L82) [program-fields](#program-fields)
+- [83-83](../app/frontend/program-editor.css#L83-L83) [program-form](#program-form)
+- [84-87](../app/frontend/program-editor.css#L84-L87) [program-fields](#program-fields)
 
 ### `progress.css`
 
@@ -4229,17 +4468,16 @@ Legacy ranges marked with issue numbers have no live example.
 
 ### `static/program-draft.js`
 
-- [1-42](../app/frontend/static/program-draft.js#L1-L42) #435 Draft summary
-- [43-81](../app/frontend/static/program-draft.js#L43-L81) #435 Schedule assignments and rotation
-- [82-102](../app/frontend/static/program-draft.js#L82-L102) #435 Placement rows and expansion
-- [103-134](../app/frontend/static/program-draft.js#L103-L134) #435 Move, remove and undo
-- [135-156](../app/frontend/static/program-draft.js#L135-L156) #435 Role and reminder fields
-- [157-190](../app/frontend/static/program-draft.js#L157-L190) #435 Embedded editor frame and return
-- [191-230](../app/frontend/static/program-draft.js#L191-L230) [workout-picker](#workout-picker)
-- [231-236](../app/frontend/static/program-draft.js#L231-L236) #435 Capture Program before template replacement
-- [237-277](../app/frontend/static/program-draft.js#L237-L277) #435 Draft replacement and restoration
-- [278-331](../app/frontend/static/program-draft.js#L278-L331) [program-save](#program-save)
-- [332-333](../app/frontend/static/program-draft.js#L332-L333) #435 Pending save, field feedback and failure
+- [1-22](../app/frontend/static/program-draft.js#L1-L22) [program-draft](#program-draft)
+- [23-51](../app/frontend/static/program-draft.js#L23-L51) [draft-summary](#draft-summary)
+- [52-91](../app/frontend/static/program-draft.js#L52-L91) [draft-rotation](#draft-rotation)
+- [92-121](../app/frontend/static/program-draft.js#L92-L121) [placement-list](#placement-list)
+- [122-153](../app/frontend/static/program-draft.js#L122-L153) [placement-order](#placement-order)
+- [154-175](../app/frontend/static/program-draft.js#L154-L175) [placement-role](#placement-role)
+- [176-218](../app/frontend/static/program-draft.js#L176-L218) [nested-return](#nested-return)
+- [219-259](../app/frontend/static/program-draft.js#L219-L259) [workout-picker](#workout-picker)
+- [260-302](../app/frontend/static/program-draft.js#L260-L302) [program-replacement](#program-replacement)
+- [303-364](../app/frontend/static/program-draft.js#L303-L364) [program-save](#program-save)
 
 ### `static/results.js`
 
@@ -4345,7 +4583,7 @@ Referenced by [exercises/_preview.html:86](../app/frontend/templates/exercises/_
 
 ### `templates/components/anatomy_map.html`
 
-Referenced by [components/anatomy_card.html:6](../app/frontend/templates/components/anatomy_card.html#L6), [components/catalog_card.html:13](../app/frontend/templates/components/catalog_card.html#L13), [components/draft_picker.html:66](../app/frontend/templates/components/draft_picker.html#L66), [components/exercise_editor.html:34](../app/frontend/templates/components/exercise_editor.html#L34), [components/exercise_editor.html:146](../app/frontend/templates/components/exercise_editor.html#L146), [sessions/_exercise.html:9](../app/frontend/templates/sessions/_exercise.html#L9), [workouts/detail.html:319](../app/frontend/templates/workouts/detail.html#L319)
+Referenced by [components/anatomy_card.html:6](../app/frontend/templates/components/anatomy_card.html#L6), [components/catalog_card.html:13](../app/frontend/templates/components/catalog_card.html#L13), [components/draft_picker.html:66](../app/frontend/templates/components/draft_picker.html#L66), [components/exercise_editor.html:34](../app/frontend/templates/components/exercise_editor.html#L34), [components/exercise_editor.html:147](../app/frontend/templates/components/exercise_editor.html#L147), [sessions/_exercise.html:9](../app/frontend/templates/sessions/_exercise.html#L9), [workouts/detail.html:319](../app/frontend/templates/workouts/detail.html#L319)
 
 - [1-23](../app/frontend/templates/components/anatomy_map.html#L1-L23) [anatomy](#anatomy)
 - [24-162](../app/frontend/templates/components/anatomy_map.html#L24-L162) [anatomy](#anatomy)
@@ -4420,27 +4658,27 @@ Referenced by [exercises/discover.html:5](../app/frontend/templates/exercises/di
 
 ### `templates/components/draft_actions.html`
 
-Referenced by [components/exercise_editor.html:180](../app/frontend/templates/components/exercise_editor.html#L180), [components/workout_editor.html:143](../app/frontend/templates/components/workout_editor.html#L143), [components/workout_editor.html:150](../app/frontend/templates/components/workout_editor.html#L150), [programs/new.html:2](../app/frontend/templates/programs/new.html#L2), [programs/new.html:36](../app/frontend/templates/programs/new.html#L36)
+Referenced by [components/exercise_editor.html:181](../app/frontend/templates/components/exercise_editor.html#L181), [components/program_editor.html:33](../app/frontend/templates/components/program_editor.html#L33), [components/program_editor.html:64](../app/frontend/templates/components/program_editor.html#L64), [components/workout_editor.html:143](../app/frontend/templates/components/workout_editor.html#L143), [components/workout_editor.html:150](../app/frontend/templates/components/workout_editor.html#L150)
 
 - [1-8](../app/frontend/templates/components/draft_actions.html#L1-L8) [draft-empty](#draft-empty)
-- [9-61](../app/frontend/templates/components/draft_actions.html#L9-L61) [draft-items](#draft-items)
-- [62-105](../app/frontend/templates/components/draft_actions.html#L62-L105) [draft-actions](#draft-actions)
+- [9-62](../app/frontend/templates/components/draft_actions.html#L9-L62) [draft-items](#draft-items)
+- [63-104](../app/frontend/templates/components/draft_actions.html#L63-L104) [draft-actions](#draft-actions)
 
 ### `templates/components/draft_picker.html`
 
-Referenced by [programs/new.html:92](../app/frontend/templates/programs/new.html#L92), [workouts/new.html:11](../app/frontend/templates/workouts/new.html#L11)
+Referenced by [programs/new.html:8](../app/frontend/templates/programs/new.html#L8), [workouts/new.html:11](../app/frontend/templates/workouts/new.html#L11)
 
 - [1-72](../app/frontend/templates/components/draft_picker.html#L1-L72) [draft-picker](#draft-picker)
 
 ### `templates/components/editor_fields.html`
 
-Referenced by [components/exercise_editor.html:181](../app/frontend/templates/components/exercise_editor.html#L181), [components/workout_editor.html:79](../app/frontend/templates/components/workout_editor.html#L79), [programs/new.html:45](../app/frontend/templates/programs/new.html#L45), [programs/new.html:78](../app/frontend/templates/programs/new.html#L78), [workouts/_role.html:1](../app/frontend/templates/workouts/_role.html#L1)
+Referenced by [components/exercise_editor.html:182](../app/frontend/templates/components/exercise_editor.html#L182), [components/program_editor.html:12](../app/frontend/templates/components/program_editor.html#L12), [components/program_editor.html:88](../app/frontend/templates/components/program_editor.html#L88), [components/workout_editor.html:79](../app/frontend/templates/components/workout_editor.html#L79), [workouts/_role.html:1](../app/frontend/templates/workouts/_role.html#L1)
 
-- [1-55](../app/frontend/templates/components/editor_fields.html#L1-L55) [recovery-fields](#recovery-fields)
-- [56-75](../app/frontend/templates/components/editor_fields.html#L56-L75) [placement-fields](#placement-fields)
-- [76-175](../app/frontend/templates/components/editor_fields.html#L76-L175) [exercise-classification](#exercise-classification)
-- [176-223](../app/frontend/templates/components/editor_fields.html#L176-L223) [exercise-guidance](#exercise-guidance)
-- [224-264](../app/frontend/templates/components/editor_fields.html#L224-L264) [copy-fields](#copy-fields)
+- [1-54](../app/frontend/templates/components/editor_fields.html#L1-L54) [recovery-fields](#recovery-fields)
+- [55-74](../app/frontend/templates/components/editor_fields.html#L55-L74) [placement-fields](#placement-fields)
+- [75-174](../app/frontend/templates/components/editor_fields.html#L75-L174) [exercise-classification](#exercise-classification)
+- [175-222](../app/frontend/templates/components/editor_fields.html#L175-L222) [exercise-guidance](#exercise-guidance)
+- [223-263](../app/frontend/templates/components/editor_fields.html#L223-L263) [copy-fields](#copy-fields)
 
 ### `templates/components/exercise_editor.html`
 
@@ -4450,27 +4688,27 @@ Referenced by [exercises/new.html:4](../app/frontend/templates/exercises/new.htm
 - [18-43](../app/frontend/templates/components/exercise_editor.html#L18-L43) [exercise-identity](#exercise-identity)
 - [44-64](../app/frontend/templates/components/exercise_editor.html#L44-L64) [exercise-name](#exercise-name)
 - [65-86](../app/frontend/templates/components/exercise_editor.html#L65-L86) [exercise-measurements](#exercise-measurements)
-- [87-105](../app/frontend/templates/components/exercise_editor.html#L87-L105) [equipment-disclosure](#equipment-disclosure)
-- [106-119](../app/frontend/templates/components/exercise_editor.html#L106-L119) [exercise-role-guide](#exercise-role-guide)
-- [120-177](../app/frontend/templates/components/exercise_editor.html#L120-L177) [muscle-assignment](#muscle-assignment)
-- [178-220](../app/frontend/templates/components/exercise_editor.html#L178-L220) [exercise-builder](#exercise-builder)
+- [87-106](../app/frontend/templates/components/exercise_editor.html#L87-L106) [equipment-disclosure](#equipment-disclosure)
+- [107-120](../app/frontend/templates/components/exercise_editor.html#L107-L120) [exercise-role-guide](#exercise-role-guide)
+- [121-178](../app/frontend/templates/components/exercise_editor.html#L121-L178) [muscle-assignment](#muscle-assignment)
+- [179-221](../app/frontend/templates/components/exercise_editor.html#L179-L221) [exercise-builder](#exercise-builder)
 
 ### `templates/components/forms.html`
 
-Referenced by [_account.html:81](../app/frontend/templates/_account.html#L81), [_hold_preferences.html:3](../app/frontend/templates/_hold_preferences.html#L3), [_weight_step.html:3](../app/frontend/templates/_weight_step.html#L3), [components/choice_sheet.html:17](../app/frontend/templates/components/choice_sheet.html#L17), [components/collections.html:73](../app/frontend/templates/components/collections.html#L73), [components/draft_actions.html:64](../app/frontend/templates/components/draft_actions.html#L64), [components/editor_fields.html:77](../app/frontend/templates/components/editor_fields.html#L77), [components/exercise_editor.html:45](../app/frontend/templates/components/exercise_editor.html#L45), [components/exercise_editor.html:66](../app/frontend/templates/components/exercise_editor.html#L66), [components/exercise_editor.html:89](../app/frontend/templates/components/exercise_editor.html#L89), [components/exercise_editor.html:121](../app/frontend/templates/components/exercise_editor.html#L121), [components/exercise_editor.html:179](../app/frontend/templates/components/exercise_editor.html#L179), [components/input_dialog.html:3](../app/frontend/templates/components/input_dialog.html#L3), [components/preferences.html:2](../app/frontend/templates/components/preferences.html#L2), [components/preferences.html:36](../app/frontend/templates/components/preferences.html#L36), [components/preview_sheet.html:72](../app/frontend/templates/components/preview_sheet.html#L72), [components/publication.html:14](../app/frontend/templates/components/publication.html#L14), [components/publication.html:24](../app/frontend/templates/components/publication.html#L24), [components/publication.html:158](../app/frontend/templates/components/publication.html#L158), [components/workout_editor.html:141](../app/frontend/templates/components/workout_editor.html#L141), [programs/_comparison.html:2](../app/frontend/templates/programs/_comparison.html#L2), [programs/_publication.html:50](../app/frontend/templates/programs/_publication.html#L50), [programs/new.html:34](../app/frontend/templates/programs/new.html#L34), [settings.html:19](../app/frontend/templates/settings.html#L19)
+Referenced by [_account.html:81](../app/frontend/templates/_account.html#L81), [_hold_preferences.html:3](../app/frontend/templates/_hold_preferences.html#L3), [_weight_step.html:3](../app/frontend/templates/_weight_step.html#L3), [components/choice_sheet.html:17](../app/frontend/templates/components/choice_sheet.html#L17), [components/collections.html:73](../app/frontend/templates/components/collections.html#L73), [components/draft_actions.html:65](../app/frontend/templates/components/draft_actions.html#L65), [components/editor_fields.html:34](../app/frontend/templates/components/editor_fields.html#L34), [components/editor_fields.html:76](../app/frontend/templates/components/editor_fields.html#L76), [components/exercise_editor.html:45](../app/frontend/templates/components/exercise_editor.html#L45), [components/exercise_editor.html:66](../app/frontend/templates/components/exercise_editor.html#L66), [components/exercise_editor.html:89](../app/frontend/templates/components/exercise_editor.html#L89), [components/exercise_editor.html:122](../app/frontend/templates/components/exercise_editor.html#L122), [components/exercise_editor.html:180](../app/frontend/templates/components/exercise_editor.html#L180), [components/input_dialog.html:3](../app/frontend/templates/components/input_dialog.html#L3), [components/preferences.html:2](../app/frontend/templates/components/preferences.html#L2), [components/preferences.html:36](../app/frontend/templates/components/preferences.html#L36), [components/preview_sheet.html:72](../app/frontend/templates/components/preview_sheet.html#L72), [components/program_editor.html:62](../app/frontend/templates/components/program_editor.html#L62), [components/publication.html:14](../app/frontend/templates/components/publication.html#L14), [components/publication.html:24](../app/frontend/templates/components/publication.html#L24), [components/publication.html:158](../app/frontend/templates/components/publication.html#L158), [components/workout_editor.html:141](../app/frontend/templates/components/workout_editor.html#L141), [programs/_comparison.html:2](../app/frontend/templates/programs/_comparison.html#L2), [programs/_publication.html:50](../app/frontend/templates/programs/_publication.html#L50), [settings.html:19](../app/frontend/templates/settings.html#L19)
 
 - [1-25](../app/frontend/templates/components/forms.html#L1-L25) [action](#action)
-- [26-40](../app/frontend/templates/components/forms.html#L26-L40) [feedback](#feedback)
-- [41-77](../app/frontend/templates/components/forms.html#L41-L77) [select-field](#select-field)
-- [78-87](../app/frontend/templates/components/forms.html#L78-L87) [select-form](#select-form)
-- [88-129](../app/frontend/templates/components/forms.html#L88-L129) [entry-field](#entry-field)
-- [130-146](../app/frontend/templates/components/forms.html#L130-L146) [program-basics](#program-basics)
-- [147-164](../app/frontend/templates/components/forms.html#L147-L164) [choice-group](#choice-group)
-- [165-175](../app/frontend/templates/components/forms.html#L165-L175) [workout-basics](#workout-basics)
+- [26-41](../app/frontend/templates/components/forms.html#L26-L41) [feedback](#feedback)
+- [42-78](../app/frontend/templates/components/forms.html#L42-L78) [select-field](#select-field)
+- [79-88](../app/frontend/templates/components/forms.html#L79-L88) [select-form](#select-form)
+- [89-130](../app/frontend/templates/components/forms.html#L89-L130) [entry-field](#entry-field)
+- [131-147](../app/frontend/templates/components/forms.html#L131-L147) [program-basics](#program-basics)
+- [148-165](../app/frontend/templates/components/forms.html#L148-L165) [choice-group](#choice-group)
+- [166-176](../app/frontend/templates/components/forms.html#L166-L176) [workout-basics](#workout-basics)
 
 ### `templates/components/icon.html`
 
-Referenced by [_account.html:2](../app/frontend/templates/_account.html#L2), [_account.html:23](../app/frontend/templates/_account.html#L23), [_account.html:59](../app/frontend/templates/_account.html#L59), [base.html:2](../app/frontend/templates/base.html#L2), [components/bookmark.html:13](../app/frontend/templates/components/bookmark.html#L13), [components/catalog_card.html:6](../app/frontend/templates/components/catalog_card.html#L6), [components/catalog_card.html:94](../app/frontend/templates/components/catalog_card.html#L94), [components/catalog_card.html:149](../app/frontend/templates/components/catalog_card.html#L149), [components/catalog_filters.html:37](../app/frontend/templates/components/catalog_filters.html#L37), [components/choice_sheet.html:2](../app/frontend/templates/components/choice_sheet.html#L2), [components/collections.html:31](../app/frontend/templates/components/collections.html#L31), [components/collections.html:100](../app/frontend/templates/components/collections.html#L100), [components/collections.html:154](../app/frontend/templates/components/collections.html#L154), [components/collections.html:179](../app/frontend/templates/components/collections.html#L179), [components/create.html:1](../app/frontend/templates/components/create.html#L1), [components/discovery.html:3](../app/frontend/templates/components/discovery.html#L3), [components/draft_actions.html:2](../app/frontend/templates/components/draft_actions.html#L2), [components/draft_actions.html:10](../app/frontend/templates/components/draft_actions.html#L10), [components/draft_actions.html:63](../app/frontend/templates/components/draft_actions.html#L63), [components/draft_picker.html:3](../app/frontend/templates/components/draft_picker.html#L3), [components/exercise_editor.html:2](../app/frontend/templates/components/exercise_editor.html#L2), [components/exercise_editor.html:19](../app/frontend/templates/components/exercise_editor.html#L19), [components/exercise_editor.html:88](../app/frontend/templates/components/exercise_editor.html#L88), [components/forms.html:2](../app/frontend/templates/components/forms.html#L2), [components/library_cards.html:91](../app/frontend/templates/components/library_cards.html#L91), [components/picker.html:8](../app/frontend/templates/components/picker.html#L8), [components/picker.html:52](../app/frontend/templates/components/picker.html#L52), [components/picker.html:75](../app/frontend/templates/components/picker.html#L75), [components/picker.html:91](../app/frontend/templates/components/picker.html#L91), [components/preview_banner.html:20](../app/frontend/templates/components/preview_banner.html#L20), [components/preview_sheet.html:2](../app/frontend/templates/components/preview_sheet.html#L2), [components/private_exercises.html:2](../app/frontend/templates/components/private_exercises.html#L2), [components/private_exercises.html:43](../app/frontend/templates/components/private_exercises.html#L43), [components/publication.html:2](../app/frontend/templates/components/publication.html#L2), [components/publication.html:68](../app/frontend/templates/components/publication.html#L68), [components/publication.html:80](../app/frontend/templates/components/publication.html#L80), [components/resume.html:1](../app/frontend/templates/components/resume.html#L1), [components/shell.html:22](../app/frontend/templates/components/shell.html#L22), [components/template_picker.html:2](../app/frontend/templates/components/template_picker.html#L2), [components/ui.html:2](../app/frontend/templates/components/ui.html#L2), [components/ui.html:17](../app/frontend/templates/components/ui.html#L17), [components/workout_editor.html:2](../app/frontend/templates/components/workout_editor.html#L2), [components/workout_editor.html:21](../app/frontend/templates/components/workout_editor.html#L21), [components/workout_editor.html:39](../app/frontend/templates/components/workout_editor.html#L39), [components/workout_editor.html:67](../app/frontend/templates/components/workout_editor.html#L67), [components/workout_editor.html:164](../app/frontend/templates/components/workout_editor.html#L164), [error.html:27](../app/frontend/templates/error.html#L27), [exercises/_pagination.html:2](../app/frontend/templates/exercises/_pagination.html#L2), [exercises/_preview.html:2](../app/frontend/templates/exercises/_preview.html#L2), [exercises/_preview.html:66](../app/frontend/templates/exercises/_preview.html#L66), [exercises/_preview.html:92](../app/frontend/templates/exercises/_preview.html#L92), [exercises/_preview.html:119](../app/frontend/templates/exercises/_preview.html#L119), [exercises/_publication.html:3](../app/frontend/templates/exercises/_publication.html#L3), [exercises/_source.html:1](../app/frontend/templates/exercises/_source.html#L1), [home/_arrange.html:1](../app/frontend/templates/home/_arrange.html#L1), [home/_recent.html:1](../app/frontend/templates/home/_recent.html#L1), [home/_reminders.html:1](../app/frontend/templates/home/_reminders.html#L1), [home/_rest.html:1](../app/frontend/templates/home/_rest.html#L1), [home/_schedule.html:1](../app/frontend/templates/home/_schedule.html#L1), [home/_training.html:1](../app/frontend/templates/home/_training.html#L1), [home/_week.html:1](../app/frontend/templates/home/_week.html#L1), [home/_workout_row.html:1](../app/frontend/templates/home/_workout_row.html#L1), [home/dashboard.html:1](../app/frontend/templates/home/dashboard.html#L1), [programs/_follow_actions.html:1](../app/frontend/templates/programs/_follow_actions.html#L1), [programs/_pause.html:1](../app/frontend/templates/programs/_pause.html#L1), [programs/_preview.html:2](../app/frontend/templates/programs/_preview.html#L2), [programs/_preview.html:59](../app/frontend/templates/programs/_preview.html#L59), [programs/_preview_workouts.html:1](../app/frontend/templates/programs/_preview_workouts.html#L1), [programs/_rest_preview.html:1](../app/frontend/templates/programs/_rest_preview.html#L1), [programs/_run.html:1](../app/frontend/templates/programs/_run.html#L1), [programs/_unavailable.html:2](../app/frontend/templates/programs/_unavailable.html#L2), [programs/detail.html:3](../app/frontend/templates/programs/detail.html#L3), [programs/new.html:3](../app/frontend/templates/programs/new.html#L3), [programs/saved.html:4](../app/frontend/templates/programs/saved.html#L4), [progress/_calendar.html:1](../app/frontend/templates/progress/_calendar.html#L1), [progress/_controls.html:1](../app/frontend/templates/progress/_controls.html#L1), [progress/_controls_script.html:1](../app/frontend/templates/progress/_controls_script.html#L1), [progress/_efforts.html:1](../app/frontend/templates/progress/_efforts.html#L1), [progress/_exercise.html:1](../app/frontend/templates/progress/_exercise.html#L1), [progress/_header.html:2](../app/frontend/templates/progress/_header.html#L2), [progress/_highlights.html:1](../app/frontend/templates/progress/_highlights.html#L1), [progress/_history.html:1](../app/frontend/templates/progress/_history.html#L1), [progress/_metrics.html:1](../app/frontend/templates/progress/_metrics.html#L1), [progress/_overview.html:3](../app/frontend/templates/progress/_overview.html#L3), [progress/_programs.html:1](../app/frontend/templates/progress/_programs.html#L1), [progress/_workouts.html:1](../app/frontend/templates/progress/_workouts.html#L1), [sessions/_cardio.html:1](../app/frontend/templates/sessions/_cardio.html#L1), [sessions/_exercise.html:1](../app/frontend/templates/sessions/_exercise.html#L1), [sessions/_row.html:1](../app/frontend/templates/sessions/_row.html#L1), [sessions/_visit.html:1](../app/frontend/templates/sessions/_visit.html#L1), [sessions/active.html:3](../app/frontend/templates/sessions/active.html#L3), [sessions/detail.html:11](../app/frontend/templates/sessions/detail.html#L11), [sessions/list.html:3](../app/frontend/templates/sessions/list.html#L3), [sessions/start_conflict.html:2](../app/frontend/templates/sessions/start_conflict.html#L2), [workouts/_muscles.html:2](../app/frontend/templates/workouts/_muscles.html#L2), [workouts/_preview.html:2](../app/frontend/templates/workouts/_preview.html#L2), [workouts/_preview.html:35](../app/frontend/templates/workouts/_preview.html#L35), [workouts/_preview.html:64](../app/frontend/templates/workouts/_preview.html#L64), [workouts/_preview_muscles.html:1](../app/frontend/templates/workouts/_preview_muscles.html#L1), [workouts/_preview_position.html:1](../app/frontend/templates/workouts/_preview_position.html#L1), [workouts/_publication.html:43](../app/frontend/templates/workouts/_publication.html#L43), [workouts/detail.html:4](../app/frontend/templates/workouts/detail.html#L4), [workouts/next_targets.html:2](../app/frontend/templates/workouts/next_targets.html#L2)
+Referenced by [_account.html:2](../app/frontend/templates/_account.html#L2), [_account.html:23](../app/frontend/templates/_account.html#L23), [_account.html:59](../app/frontend/templates/_account.html#L59), [base.html:2](../app/frontend/templates/base.html#L2), [components/bookmark.html:13](../app/frontend/templates/components/bookmark.html#L13), [components/catalog_card.html:6](../app/frontend/templates/components/catalog_card.html#L6), [components/catalog_card.html:94](../app/frontend/templates/components/catalog_card.html#L94), [components/catalog_card.html:149](../app/frontend/templates/components/catalog_card.html#L149), [components/catalog_filters.html:37](../app/frontend/templates/components/catalog_filters.html#L37), [components/choice_sheet.html:2](../app/frontend/templates/components/choice_sheet.html#L2), [components/collections.html:31](../app/frontend/templates/components/collections.html#L31), [components/collections.html:100](../app/frontend/templates/components/collections.html#L100), [components/collections.html:154](../app/frontend/templates/components/collections.html#L154), [components/collections.html:179](../app/frontend/templates/components/collections.html#L179), [components/create.html:1](../app/frontend/templates/components/create.html#L1), [components/discovery.html:3](../app/frontend/templates/components/discovery.html#L3), [components/draft_actions.html:2](../app/frontend/templates/components/draft_actions.html#L2), [components/draft_actions.html:10](../app/frontend/templates/components/draft_actions.html#L10), [components/draft_actions.html:64](../app/frontend/templates/components/draft_actions.html#L64), [components/draft_picker.html:3](../app/frontend/templates/components/draft_picker.html#L3), [components/exercise_editor.html:2](../app/frontend/templates/components/exercise_editor.html#L2), [components/exercise_editor.html:19](../app/frontend/templates/components/exercise_editor.html#L19), [components/exercise_editor.html:88](../app/frontend/templates/components/exercise_editor.html#L88), [components/forms.html:2](../app/frontend/templates/components/forms.html#L2), [components/library_cards.html:91](../app/frontend/templates/components/library_cards.html#L91), [components/picker.html:8](../app/frontend/templates/components/picker.html#L8), [components/picker.html:52](../app/frontend/templates/components/picker.html#L52), [components/picker.html:75](../app/frontend/templates/components/picker.html#L75), [components/picker.html:91](../app/frontend/templates/components/picker.html#L91), [components/preview_banner.html:20](../app/frontend/templates/components/preview_banner.html#L20), [components/preview_sheet.html:2](../app/frontend/templates/components/preview_sheet.html#L2), [components/private_exercises.html:2](../app/frontend/templates/components/private_exercises.html#L2), [components/private_exercises.html:43](../app/frontend/templates/components/private_exercises.html#L43), [components/program_editor.html:2](../app/frontend/templates/components/program_editor.html#L2), [components/program_editor.html:74](../app/frontend/templates/components/program_editor.html#L74), [components/publication.html:2](../app/frontend/templates/components/publication.html#L2), [components/publication.html:68](../app/frontend/templates/components/publication.html#L68), [components/publication.html:80](../app/frontend/templates/components/publication.html#L80), [components/resume.html:1](../app/frontend/templates/components/resume.html#L1), [components/shell.html:22](../app/frontend/templates/components/shell.html#L22), [components/template_picker.html:2](../app/frontend/templates/components/template_picker.html#L2), [components/ui.html:2](../app/frontend/templates/components/ui.html#L2), [components/ui.html:17](../app/frontend/templates/components/ui.html#L17), [components/workout_editor.html:2](../app/frontend/templates/components/workout_editor.html#L2), [components/workout_editor.html:21](../app/frontend/templates/components/workout_editor.html#L21), [components/workout_editor.html:39](../app/frontend/templates/components/workout_editor.html#L39), [components/workout_editor.html:67](../app/frontend/templates/components/workout_editor.html#L67), [components/workout_editor.html:164](../app/frontend/templates/components/workout_editor.html#L164), [error.html:27](../app/frontend/templates/error.html#L27), [exercises/_pagination.html:2](../app/frontend/templates/exercises/_pagination.html#L2), [exercises/_preview.html:2](../app/frontend/templates/exercises/_preview.html#L2), [exercises/_preview.html:66](../app/frontend/templates/exercises/_preview.html#L66), [exercises/_preview.html:92](../app/frontend/templates/exercises/_preview.html#L92), [exercises/_preview.html:119](../app/frontend/templates/exercises/_preview.html#L119), [exercises/_publication.html:3](../app/frontend/templates/exercises/_publication.html#L3), [exercises/_source.html:1](../app/frontend/templates/exercises/_source.html#L1), [home/_arrange.html:1](../app/frontend/templates/home/_arrange.html#L1), [home/_recent.html:1](../app/frontend/templates/home/_recent.html#L1), [home/_reminders.html:1](../app/frontend/templates/home/_reminders.html#L1), [home/_rest.html:1](../app/frontend/templates/home/_rest.html#L1), [home/_schedule.html:1](../app/frontend/templates/home/_schedule.html#L1), [home/_training.html:1](../app/frontend/templates/home/_training.html#L1), [home/_week.html:1](../app/frontend/templates/home/_week.html#L1), [home/_workout_row.html:1](../app/frontend/templates/home/_workout_row.html#L1), [home/dashboard.html:1](../app/frontend/templates/home/dashboard.html#L1), [programs/_follow_actions.html:1](../app/frontend/templates/programs/_follow_actions.html#L1), [programs/_pause.html:1](../app/frontend/templates/programs/_pause.html#L1), [programs/_preview.html:2](../app/frontend/templates/programs/_preview.html#L2), [programs/_preview.html:59](../app/frontend/templates/programs/_preview.html#L59), [programs/_preview_workouts.html:1](../app/frontend/templates/programs/_preview_workouts.html#L1), [programs/_rest_preview.html:1](../app/frontend/templates/programs/_rest_preview.html#L1), [programs/_run.html:1](../app/frontend/templates/programs/_run.html#L1), [programs/_unavailable.html:2](../app/frontend/templates/programs/_unavailable.html#L2), [programs/detail.html:3](../app/frontend/templates/programs/detail.html#L3), [programs/saved.html:4](../app/frontend/templates/programs/saved.html#L4), [progress/_calendar.html:1](../app/frontend/templates/progress/_calendar.html#L1), [progress/_controls.html:1](../app/frontend/templates/progress/_controls.html#L1), [progress/_controls_script.html:1](../app/frontend/templates/progress/_controls_script.html#L1), [progress/_efforts.html:1](../app/frontend/templates/progress/_efforts.html#L1), [progress/_exercise.html:1](../app/frontend/templates/progress/_exercise.html#L1), [progress/_header.html:2](../app/frontend/templates/progress/_header.html#L2), [progress/_highlights.html:1](../app/frontend/templates/progress/_highlights.html#L1), [progress/_history.html:1](../app/frontend/templates/progress/_history.html#L1), [progress/_metrics.html:1](../app/frontend/templates/progress/_metrics.html#L1), [progress/_overview.html:3](../app/frontend/templates/progress/_overview.html#L3), [progress/_programs.html:1](../app/frontend/templates/progress/_programs.html#L1), [progress/_workouts.html:1](../app/frontend/templates/progress/_workouts.html#L1), [sessions/_cardio.html:1](../app/frontend/templates/sessions/_cardio.html#L1), [sessions/_exercise.html:1](../app/frontend/templates/sessions/_exercise.html#L1), [sessions/_row.html:1](../app/frontend/templates/sessions/_row.html#L1), [sessions/_visit.html:1](../app/frontend/templates/sessions/_visit.html#L1), [sessions/active.html:3](../app/frontend/templates/sessions/active.html#L3), [sessions/detail.html:11](../app/frontend/templates/sessions/detail.html#L11), [sessions/list.html:3](../app/frontend/templates/sessions/list.html#L3), [sessions/start_conflict.html:2](../app/frontend/templates/sessions/start_conflict.html#L2), [workouts/_muscles.html:2](../app/frontend/templates/workouts/_muscles.html#L2), [workouts/_preview.html:2](../app/frontend/templates/workouts/_preview.html#L2), [workouts/_preview.html:35](../app/frontend/templates/workouts/_preview.html#L35), [workouts/_preview.html:64](../app/frontend/templates/workouts/_preview.html#L64), [workouts/_preview_muscles.html:1](../app/frontend/templates/workouts/_preview_muscles.html#L1), [workouts/_preview_position.html:1](../app/frontend/templates/workouts/_preview_position.html#L1), [workouts/_publication.html:43](../app/frontend/templates/workouts/_publication.html#L43), [workouts/detail.html:4](../app/frontend/templates/workouts/detail.html#L4), [workouts/next_targets.html:2](../app/frontend/templates/workouts/next_targets.html#L2)
 
 - [1-58](../app/frontend/templates/components/icon.html#L1-L58) [icon](#icon)
 - [59-74](../app/frontend/templates/components/icon.html#L59-L74) [icon](#icon)
@@ -4483,7 +4721,7 @@ Referenced by [programs/_preferences.html:83](../app/frontend/templates/programs
 
 ### `templates/components/library_cards.html`
 
-Referenced by [components/discovery.html:127](../app/frontend/templates/components/discovery.html#L127), [components/preview_sheet.html:66](../app/frontend/templates/components/preview_sheet.html#L66), [exercises/collection.html:4](../app/frontend/templates/exercises/collection.html#L4), [exercises/list.html:5](../app/frontend/templates/exercises/list.html#L5), [programs/list.html:5](../app/frontend/templates/programs/list.html#L5), [programs/published.html:6](../app/frontend/templates/programs/published.html#L6), [programs/saved.html:5](../app/frontend/templates/programs/saved.html#L5), [programs/saved.html:21](../app/frontend/templates/programs/saved.html#L21), [workouts/list.html:4](../app/frontend/templates/workouts/list.html#L4), [workouts/new.html:17](../app/frontend/templates/workouts/new.html#L17), [workouts/published.html:6](../app/frontend/templates/workouts/published.html#L6), [workouts/saved.html:4](../app/frontend/templates/workouts/saved.html#L4)
+Referenced by [components/discovery.html:127](../app/frontend/templates/components/discovery.html#L127), [components/preview_sheet.html:66](../app/frontend/templates/components/preview_sheet.html#L66), [exercises/collection.html:4](../app/frontend/templates/exercises/collection.html#L4), [exercises/list.html:5](../app/frontend/templates/exercises/list.html#L5), [programs/list.html:5](../app/frontend/templates/programs/list.html#L5), [programs/new.html:12](../app/frontend/templates/programs/new.html#L12), [programs/published.html:6](../app/frontend/templates/programs/published.html#L6), [programs/saved.html:5](../app/frontend/templates/programs/saved.html#L5), [programs/saved.html:21](../app/frontend/templates/programs/saved.html#L21), [workouts/list.html:4](../app/frontend/templates/workouts/list.html#L4), [workouts/new.html:17](../app/frontend/templates/workouts/new.html#L17), [workouts/published.html:6](../app/frontend/templates/workouts/published.html#L6), [workouts/saved.html:4](../app/frontend/templates/workouts/saved.html#L4)
 
 - [1-20](../app/frontend/templates/components/library_cards.html#L1-L20) [saved-grid](#saved-grid)
 - [21-51](../app/frontend/templates/components/library_cards.html#L21-L51) [personal-grid](#personal-grid)
@@ -4511,7 +4749,7 @@ Referenced by [_account.html:80](../app/frontend/templates/_account.html#L80), [
 
 ### `templates/components/preview.html`
 
-Referenced by [components/library_cards.html:125](../app/frontend/templates/components/library_cards.html#L125), [programs/new.html:96](../app/frontend/templates/programs/new.html#L96), [workouts/detail.html:1187](../app/frontend/templates/workouts/detail.html#L1187)
+Referenced by [components/library_cards.html:125](../app/frontend/templates/components/library_cards.html#L125), [workouts/detail.html:1187](../app/frontend/templates/workouts/detail.html#L1187)
 
 - [1-2](../app/frontend/templates/components/preview.html#L1-L2) [preview-dialog](#preview-dialog)
 
@@ -4542,6 +4780,15 @@ Referenced by [programs/private_exercises.html:6](../app/frontend/templates/prog
 - [1-40](../app/frontend/templates/components/private_exercises.html#L1-L40) [exercise-consent](#exercise-consent)
 - [41-64](../app/frontend/templates/components/private_exercises.html#L41-L64) [exercise-replacements](#exercise-replacements)
 - [65-80](../app/frontend/templates/components/private_exercises.html#L65-L80) [private-decisions](#private-decisions)
+
+### `templates/components/program_editor.html`
+
+Referenced by [programs/new.html:4](../app/frontend/templates/programs/new.html#L4)
+
+- [1-31](../app/frontend/templates/components/program_editor.html#L1-L31) [weekly-schedule](#weekly-schedule)
+- [32-71](../app/frontend/templates/components/program_editor.html#L32-L71) [program-form](#program-form)
+- [72-104](../app/frontend/templates/components/program_editor.html#L72-L104) [placement-template](#placement-template)
+- [105-109](../app/frontend/templates/components/program_editor.html#L105-L109) [nested-workout](#nested-workout)
 
 ### `templates/components/publication.html`
 
@@ -4576,7 +4823,7 @@ Referenced by [base.html:33](../app/frontend/templates/base.html#L33), [componen
 
 ### `templates/components/template_picker.html`
 
-Referenced by [programs/new.html:93](../app/frontend/templates/programs/new.html#L93), [workouts/new.html:12](../app/frontend/templates/workouts/new.html#L12)
+Referenced by [programs/new.html:9](../app/frontend/templates/programs/new.html#L9), [workouts/new.html:12](../app/frontend/templates/workouts/new.html#L12)
 
 - [1-10](../app/frontend/templates/components/template_picker.html#L1-L10) [template-undo](#template-undo)
 - [11-45](../app/frontend/templates/components/template_picker.html#L11-L45) [template-picker](#template-picker)
@@ -4591,7 +4838,7 @@ Referenced by [base.html:1](../app/frontend/templates/base.html#L1), [components
 
 ### `templates/components/workout_editor.html`
 
-Referenced by [programs/new.html:7](../app/frontend/templates/programs/new.html#L7), [workouts/new.html:7](../app/frontend/templates/workouts/new.html#L7)
+Referenced by [components/program_editor.html:35](../app/frontend/templates/components/program_editor.html#L35), [components/program_editor.html:73](../app/frontend/templates/components/program_editor.html#L73), [workouts/new.html:7](../app/frontend/templates/workouts/new.html#L7)
 
 - [1-19](../app/frontend/templates/components/workout_editor.html#L1-L19) [draft-heading](#draft-heading)
 - [20-37](../app/frontend/templates/components/workout_editor.html#L20-L37) [draft-hero](#draft-hero)
@@ -4627,7 +4874,7 @@ Referenced by [exercises/_preview.html:61](../app/frontend/templates/exercises/_
 
 ### `templates/exercises/_navigation.html`
 
-Referenced by [components/exercise_editor.html:182](../app/frontend/templates/components/exercise_editor.html#L182), [exercises/detail.html:4](../app/frontend/templates/exercises/detail.html#L4), [exercises/detail.html:8](../app/frontend/templates/exercises/detail.html#L8), [exercises/discover.html:8](../app/frontend/templates/exercises/discover.html#L8), [exercises/list.html:7](../app/frontend/templates/exercises/list.html#L7), [exercises/new.html:5](../app/frontend/templates/exercises/new.html#L5), [exercises/publish.html:4](../app/frontend/templates/exercises/publish.html#L4)
+Referenced by [components/exercise_editor.html:183](../app/frontend/templates/components/exercise_editor.html#L183), [exercises/detail.html:4](../app/frontend/templates/exercises/detail.html#L4), [exercises/detail.html:8](../app/frontend/templates/exercises/detail.html#L8), [exercises/discover.html:8](../app/frontend/templates/exercises/discover.html#L8), [exercises/list.html:7](../app/frontend/templates/exercises/list.html#L7), [exercises/new.html:5](../app/frontend/templates/exercises/new.html#L5), [exercises/publish.html:4](../app/frontend/templates/exercises/publish.html#L4)
 
 - [1-19](../app/frontend/templates/exercises/_navigation.html#L1-L19) [exercise-trail](#exercise-trail)
 
@@ -5034,26 +5281,12 @@ Referenced by [routes/program.py:104](../app/routes/program.py#L104), [routes/pr
 
 Referenced by [routes/program.py:171](../app/routes/program.py#L171), [routes/program.py:912](../app/routes/program.py#L912), [routes/program.py:934](../app/routes/program.py#L934)
 
-- [1-6](../app/frontend/templates/programs/new.html#L1-L6) #435 Editor breadcrumb and template trigger
-- [7-8](../app/frontend/templates/programs/new.html#L7-L8) [draft-heading](#draft-heading)
-- [9-32](../app/frontend/templates/programs/new.html#L9-L32) #435 Draft identity, errors and cover
-- [33-33](../app/frontend/templates/programs/new.html#L33-L33) [draft-hero](#draft-hero)
-- [34-35](../app/frontend/templates/programs/new.html#L34-L35) [program-basics](#program-basics)
-- [36-37](../app/frontend/templates/programs/new.html#L36-L37) [draft-items](#draft-items)
-- [38-44](../app/frontend/templates/programs/new.html#L38-L44) #435 Rest days and progression
-- [45-46](../app/frontend/templates/programs/new.html#L45-L46) [recovery-fields](#recovery-fields)
-- [47-61](../app/frontend/templates/programs/new.html#L47-L61) #435 Schedule assignments
-- [62-62](../app/frontend/templates/programs/new.html#L62-L62) [draft-actions](#draft-actions)
-- [63-64](../app/frontend/templates/programs/new.html#L63-L64) #435 Program form and editor closing tags
-- [65-77](../app/frontend/templates/programs/new.html#L65-L77) #435 Placement template and edit
-- [78-79](../app/frontend/templates/programs/new.html#L78-L79) [placement-fields](#placement-fields)
-- [80-85](../app/frontend/templates/programs/new.html#L80-L85) #435 Placement template and edit
-- [86-86](../app/frontend/templates/programs/new.html#L86-L86) [draft-order](#draft-order)
-- [87-88](../app/frontend/templates/programs/new.html#L87-L88) #435 Reorder and remove
-- [89-91](../app/frontend/templates/programs/new.html#L89-L91) #435 Nested Workout editor frame
-- [92-94](../app/frontend/templates/programs/new.html#L92-L94) [template-picker](#template-picker)
-- [95-95](../app/frontend/templates/programs/new.html#L95-L95) [draft-picker](#draft-picker)
-- [96-98](../app/frontend/templates/programs/new.html#L96-L98) #435 Program preview host and editor script
+- [1-5](../app/frontend/templates/programs/new.html#L1-L5) [program-form](#program-form)
+- [6-6](../app/frontend/templates/programs/new.html#L6-L6) [placement-template](#placement-template)
+- [7-7](../app/frontend/templates/programs/new.html#L7-L7) [nested-workout](#nested-workout)
+- [8-10](../app/frontend/templates/programs/new.html#L8-L10) [template-picker](#template-picker)
+- [11-11](../app/frontend/templates/programs/new.html#L11-L11) [draft-picker](#draft-picker)
+- [12-14](../app/frontend/templates/programs/new.html#L12-L14) [preview-host](#preview-host)
 
 ### `templates/programs/preview.html`
 

@@ -302,7 +302,7 @@ footer with Undo, validation feedback, a save label and a Cancel destination
 or embedded dismissal. Exercise creation shares the footer without Undo.
 See [draft pickers](#choose-draft-items) for selection and the
 [Workout editor](#edit-a-workout) for targets and ordering.
-Program placement details and scheduling continue in #435.
+See [Edit a Program](#edit-a-program) for placement details and scheduling.
 
 Run `test_shared_empty_draft_change` in `e2e/test_ui_regressions.py` to
 rebuild with a larger title, check both editors and a Library no-match
@@ -432,7 +432,7 @@ at 390 and 1280 px in both themes with synthetic data and no gallery callers.
 Escape returns focus to the opener. Correcting the errors appends the new
 choice without losing earlier order, notes or load. Workout detail retains its
 duration and notes. Run the separate [spacing check](#change-field-spacing)
-for base density changes. Program disclosure styles continue in #435.
+for base density changes. The [draft disclosure](ui.md#draft-disclosure) aligns the summary and open arrow in both equipment and recovery.
 
 ## Edit a Workout
 
@@ -456,8 +456,48 @@ labels in a disposable build. It checks all four theme and width combinations
 before, during and after the edit, including saved and freshly added positions.
 Submit labels and styling stay unchanged. These are production paths with
 synthetic data. To rehearse a copy, import an unchanged copy of
-`components/workout_editor.html` in `programs/new.html` only. The Program hero
+`components/workout_editor.html` in `components/program_editor.html` only. The Program hero
 must fail its marker check even with shared CSS.
+
+## Edit a Program
+
+[Program form](ui.md#program-form) submits ordered copies with the draft
+identity or edit revision. [Placement template](ui.md#placement-template)
+composes role and reminder fields with the same order controls as the Workout
+editor. A placement needs a role, Regular sequence number or Supplementary
+marker and schedule. A Workout position instead groups Exercise options.
+Only unsaved child prescriptions reopen inside the [nested Workout](ui.md#nested-workout)
+frame. A Library selection carries the source revision until the server
+creates an independent placement. [Draft rotation](ui.md#draft-rotation)
+tracks days by placement even when names repeat. [Program replacement](ui.md#program-replacement)
+restores those rows alongside the captured fields.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_draft_feedback.py`.
+Three direct [draft actions](ui.md#draft-actions) calls cover twelve production
+paths with synthetic records and no gallery examples.
+
+| Editor | Paths checked |
+| --- | --- |
+| Program | Create and edit |
+| Workout | Library create and edit, saved Program create and edit, nested add and update |
+| Exercise | Standalone, saved Workout, unsaved Workout and nested Workout |
+
+In an isolated loader the first edit adds ◆ beside the changeable submit label,
+so the marker also survives the child switching to Update workout. The second
+edit underlines [feedback](ui.md#feedback) alone. The retry variant starts
+hidden because an interrupted embedded Exercise request has no server-rendered
+response. Ordinary validation alerts remain available for server messages.
+Each route shows the marker and then the underline in its respective run
+at 390 and 1280 px in light and dark. Name inputs keep their original label and
+appearance. Restoring the loader removes both edits. To rehearse a copy,
+import an unchanged footer in the Program form. Its first changed label
+must fail even when the stylesheet is shared.
+
+The #435 comparison against 4b2efdf used the same saved long-name Program
+with Regular and Supplementary rows, a Monday assignment and two days of
+rest. Compare the header, placements and main content after opening recovery.
+All twelve comparisons met the existing screenshot tolerance. This comparison
+used disposable captures and left the checked-in baselines unchanged.
 
 ## Ask for one value
 
@@ -491,7 +531,7 @@ git diff -- docs/ui.toml docs/ui.md
 The tests regenerate twice and compare the checked-in output, reconcile
 every source line, and compare issue counts with the registry. To check a
 single area independently, count matching records, for example
-`grep -c '= "#435 ' docs/ui.toml` for Program editor ranges. Direct consumer links show
+`grep -c '= "#436 ' docs/ui.toml` for Program detail ranges. Direct consumer links show
 the first matching line per template or script. Template references also
 trace literal route names, imports, inheritance and includes. Follow those
 links through the shared templates to find indirect consumers.

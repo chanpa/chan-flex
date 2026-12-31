@@ -31,10 +31,9 @@
                 min="0"
                 max="999999"
             />
-            <span role="alert" class="text-[var(--red)]" id="rest_days-error"
-                >{{ errors.rest_days if errors else '' }}</span
-            ></label
-        >
+            {% from "components/forms.html" import feedback %}
+            {{ feedback("rest_days-error", errors.rest_days if errors else "") }}
+        </label>
     </div>
     <p class="text-muted" id="recovery-preview" aria-live="polite"></p>
     <label

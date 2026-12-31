@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Program editor (#435)
+
+`test_draft_feedback` opens the child by keyboard, checks initial name
+focus, rejects an invalid name and returns focus to the saved placement.
+Cancel after a rejected update returns to Edit workout with the earlier
+name and parent recovery intact. `test_nested_program_builder` checks
+discarded prescription changes and retained Program description.
+
 ### Workout editor (#434)
 
 `test_mixed_draft` exercises both editor contexts. It applies and undoes a
@@ -57,7 +65,7 @@ focus and selection from Regular to Supplementary with ArrowRight.
 Cancel returns to the Program. The same journey creates a standalone
 Workout and verifies its archive confirmation still works after dismissal.
 `test_plans_can_be_archived_and_restored_from_planning` confirms archive
-and restore for a Workout and Program. Dynamic targets remain under #434.
+and restore for a Workout and Program.
 
 `test_ordered_exercise_picker` selects an Exercise, interrupts the second page and retries. All 40 results are distinct and the first selection remains marked.
 

@@ -2,6 +2,17 @@
 
 ## Current browser evidence
 
+### Program editor (#435)
+
+`test_draft_feedback` applies two independent template edits in Chromium at
+390 and 1280 px in both themes. A visible diamond reaches the submit control
+in all twelve editor paths. A separate underline reaches rendered errors,
+including the rest-day rejection and interrupted embedded Exercise save
+that previously bypassed feedback. The original, edited and restored
+comparisons check name field labels, color, radius and decoration, saving
+announcements, POSTs and cancellation. The [editor guide](../ui-guide.md#edit-a-program)
+lists the paths and the separate screenshot comparison.
+
 ### Workout editor (#434)
 
 `test_workout_editor_propagates_shared_designs` checks the [production
@@ -439,14 +450,22 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ## Other evidence and remaining checks
 
+### Program editor (#435)
+
+`test_find_program_placement_and_schedule` traces the Program form, child
+frame, placement template, generated summary, order, roles and restoration.
+No #435 ranges remain. `test_program_form_cannot_claim_hero_styles` rejects
+a form claiming the tablet cover rule. The Program case of
+`test_editor_loads_only_its_registered_renderer_inside_its_macro` rejects
+an extra, substituted, inline or misplaced script.
+
 ### Workout editor (#434)
 
 The index lists the shared header, cover and ordering controls and links
 the generated positions, recovery and save handlers to browser checks.
 `test_workout_targets_inherit_only_their_retired_styles` rejects a repeated
 rule or local override. `test_workout_renderer_cannot_be_duplicated` rejects
-a second registered definition. Program scheduling and placement details
-remain in #435.
+a second registered definition.
 
 ### Private Exercise editor (#433)
 

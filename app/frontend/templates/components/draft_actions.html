@@ -11,7 +11,8 @@
     {% set program = kind == "program" %}
     <section class="panel">
         <div
-            class="draft-items {{ 'program-workouts' if program else 'exercise-order-heading' }}"
+            data-list="{{ kind }}"
+            class="draft-items {% if not program %}exercise-order-heading{% endif %}"
         >
             <h2 class="display">
                 {{ "Workouts" if program else "Exercises" }}
@@ -84,9 +85,7 @@
                 Cancel
             </button>
             {% if kind == "exercise" %}
-                <p role="alert" hidden data-save-error>
-                    Unable to save. Please retry.
-                </p>
+                {{ feedback("exercise-save-error", "Unable to save. Please retry.", "retry") }}
             {% endif %}
         {% endif %}
         {% if kind == "exercise" %}

@@ -1,27 +1,19 @@
 /* Program draft */
 body > main:has(#program-draft) { padding-bottom: 20px; }
-.program-heading { min-height: 32px; }
-.program-heading #templates { margin-block: -5px; font-size: 14px; }
-#program-draft .draft-hero { background-position: center, center, right 30%; }
-#program-draft .draft-hero h1 { padding-bottom: 2px; }
-#program-draft .panel { padding: 25px; }
-.program-basics, .program-fields { display: grid; gap: 18px; }
-.program-fields { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); }
-#program-draft .panel label { display: block; min-width: 0; line-height: 1.2; }
-#program-draft :is(input,textarea,select,button,summary) { scroll-margin-block: 110px; }
-.program-workouts, .program-workouts > div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+#program-draft > section {
+    padding:25px;
 }
-#program-draft .program-workouts h2 { line-height: 1.15; font-size: 23px; }
-#program-draft .program-workouts h2 span { font-size: 15px; margin-left: 4px; }
-#program-draft .program-workouts :is(#new,#add) { min-height: 42px; padding: 0 16px; }
+#program-draft > section label { display:block; min-width:0; line-height:1.2; }
+#program-draft input, #program-draft textarea, #program-draft select, #program-draft button, #program-draft summary { scroll-margin-block:110px; }
+#program-draft button:disabled { opacity:.45; }
+#program-draft > section[data-recovery] { padding-block:14px; }
+
+.program-basics { display:grid; gap:18px; }
+.program-fields { display:grid; gap:18px; grid-template-columns:minmax(0, 2.4fr) minmax(0, 1fr); }
 
 /* The order buttons remain available when the placement is closed. */
-#placements .draft-row { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 18px; padding-top: 18px; }
-#placements .draft-row > * { grid-area: 1/1; }
+#placements > div { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 18px; padding-top: 18px; }
+#placements > div > * { grid-area: 1/1; }
 #placements summary {
     display: flex;
     align-items: center;
@@ -42,62 +34,54 @@ body > main:has(#program-draft) { padding-bottom: 20px; }
     line-height: 1.4;
 }
 #placements details[open] summary { color: var(--accent); }
-#placements .placement-cover {
+#placements summary > [aria-hidden] {
     font: bold 17px monospace;
     background-image: linear-gradient(#0009, #000a), var(--art);
 }
-#placements [data-number]:empty, #placements [data-number]:not(:empty) + svg { display: none; }
-#placements .draft-tools { place-self: start end; gap: 4px; margin-top: 9px; }
-#placements .draft-order { width: 36px; min-height: 36px; border-radius: 9px; }
-#placements .draft-order:disabled { color: var(--muted); cursor: default; }
+#placements [data-number]:empty, #placements summary:has([data-number]:not(:empty)) > [aria-hidden] svg { display: none; }
 .placement-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 14px 0 6px; }
 .placement-fields label { flex: 1 1 240px; }
 
-#program-draft .draft-recovery { padding-block: 14px; }
-#program-draft .draft-recovery summary { min-height: 40px; }
-#recovery-preview, #week-help { margin: 14px 0; font-size: 15px; }
 #draft-week { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
 #draft-week select { margin-top: 7px; }
+
+@media (width <= 780px) {
+    #program-draft > section { padding:16px; }
+}
+@media (width <= 600px) {
+    #program-draft {
+        --phone-cover:center 30%;
+        --cover-gap:12px;
+    }
+}
+
+@media (width <= 375px) {
+    #program-draft > section { padding:12px; }
+}
 @media (600px < width <= 780px) {
     #program-draft .draft-hero { padding: 24px; background-size: auto, auto, auto 100%; }
     #program-draft .draft-hero h1 { font-size: 38px; margin-block: 14px 10px; }
     #program-draft .draft-hero h1.long { font-size: 30px; }
     #program-draft .draft-hero .draft-covers label { max-width: 42px; height: 38px; }
     #program-draft .draft-hero p:not(.tag) { font-size: 16px; }
-    #program-draft .panel { margin-top: 16px; }
-    #placements .placement-cover { width: 74px; height: 54px; }
+    #program-draft > section { margin-top:16px; }
+    #placements summary > [aria-hidden] { width:74px; height:54px; }
 }
 @media (width <= 780px) {
-    .program-heading { min-height: 0; }
-    .program-heading #templates { margin-block: -12px; }
-    #program-draft .panel { padding-inline: 16px; }
-    #program-draft section.panel { padding-block: 16px; }
-    .program-workouts { flex-wrap: wrap; gap: 14px; }
-    .program-workouts > div { gap: 7px; }
-    #program-draft .program-workouts h2 { font-size: 21px; }
-    #program-draft .program-workouts :is(#new,#add) { padding-inline: 12px; font-size: 14px; }
-    #placements summary { font-size: 16px; }
-    #placements .draft-order { min-height: 38px; }
+    #placements summary { font-size:16px; }
 }
 @media (width <= 600px) {
+    #placements summary > [aria-hidden] { display:none; }
+    #placements summary { min-height:42px; }
+}
+@media (width <= 600px) {
+    #draft-week { grid-template-columns:minmax(0,1fr); }
+}
+@media (width <= 600px) {
+    .program-basics { gap:12px; }
+    .program-fields { gap:12px; grid-template-columns:minmax(0, 1.9fr) minmax(0, 1fr); }
     body > main:has(#program-draft) { padding-block: 10px max(12px, env(safe-area-inset-bottom)); }
-    #program-draft .draft-hero {
-        background-image: linear-gradient(90deg, #090b0bf5, #090b0b7a 65%, #090b0b22), linear-gradient(0deg,#000b,transparent 85%), var(--art);
-        background-position: center, center, center 30%;
-    }
-    #program-draft .draft-hero .draft-covers { margin-top: 12px; }
-    .program-workouts > div { width: 100%; }
-    #program-draft .program-workouts :is(#new,#add) { flex: 1; padding-inline: 8px; white-space: nowrap; }
-    .program-fields, .program-basics { gap: 12px; }
-    .program-fields { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
-    #placements .placement-cover { display: none; }
-    #placements summary { min-height: 42px; }
-    #placements .draft-tools { margin-top: 2px; }
-    #draft-week { grid-template-columns: minmax(0, 1fr); }
 }
 @media (width <= 375px) {
-    #program-draft .panel { padding-inline: 12px; }
-    #program-draft section.panel { padding-block: 12px; }
-    #program-draft .program-workouts :is(#new,#add) { padding-inline: 4px; font-size: 13px; }
-    .program-fields { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+    .program-fields { grid-template-columns:minmax(0, 1.7fr) minmax(0, 1fr); }
 }

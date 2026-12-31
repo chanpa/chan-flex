@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Program editor (#435)
+
+`test_program_rotation_and_schedule` moves duplicate names by keyboard,
+checks Regular numbering and Supplementary labels and restores only
+unclaimed weekdays after removal. Reopening confirms the saved roles.
+`test_program_template_and_library_copy` checks ordered covers and independent
+Library and Discover placements. `test_draft_feedback` checks nested focus
+on open, save and cancel in both themes.
+
 ### Workout editor (#434)
 
 `test_mixed_draft` returns a Supplementary placement to a Program,

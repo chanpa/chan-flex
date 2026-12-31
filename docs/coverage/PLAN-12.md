@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Program editor (#435)
+
+`test_program_template_and_library_copy` assigns a Library placement to
+Monday, removes it and undoes removal. Replacing the populated draft and
+undoing restores the four ordered choices, Monday assignment, duration,
+setup, recovery and progression. The saved Program still shows Monday.
+`test_program_rotation_and_schedule` checks that changing a placement to
+Supplementary removes it from the Regular weekday choices.
+
 `test_dashboard_visit` checks that the reminder count and Pair workouts action fit on one row at 320 px on Dashboard and Current. The compact Current card uses a 50 px cover.
 
 `test_supplementary_workout_settings` opens My schedule and verifies that manual starts keep placement but hide interval, date and count controls. It selects a Program for counting finishes, saves a separate weekday recommendation using the keyboard and pointer, and switches to fixed weekdays with an invalid interval hidden and disabled. At 390 and 1280 px it checks the reset warning, cancels and verifies focus and the saved date. Confirming the reset keeps the saved weekday and clears the first due date and preferred placement.

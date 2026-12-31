@@ -115,6 +115,10 @@ def template(path, key, entry, text, source, components):
             )
     # Only the owning macro can load its versioned external renderer.
     asset = {
+        ("templates/components/program_editor.html", "placement-template"): (
+            "program-draft.js",
+            "program-draft",
+        ),
         ("templates/components/workout_editor.html", "draft-symbols"): (
             "workout-draft.js",
             "workout-draft",
@@ -153,7 +157,11 @@ def template(path, key, entry, text, source, components):
             == "static/" + filename
         ):
             src = "/static/" + filename + "?v={{ asset_versions['" + filename + "'] }}"
-            mode = 'type="module"' if key == "draft-symbols" else "defer"
+            mode = (
+                'type="module"'
+                if key in {"draft-symbols", "placement-template"}
+                else "defer"
+            )
             text = re.sub(
                 r"<script\s+" + mode + r'\s+src="' + re.escape(src) + r'"\s*></script>',
                 "",
@@ -166,6 +174,10 @@ def template(path, key, entry, text, source, components):
             r"^(?:{% set (?:query_suffix|collection_query|collection_suffix) = [^<>{}]+ %}\n){3}",
             "",
             text,
+        )
+    if (path, key) == ("templates/programs/new.html", "program-form"):
+        text = text.replace(
+            '{{ "Edit Program" if editing else "New Program" }}', "Program", 1
         )
     if (path, key) == ("templates/workouts/new.html", "workout-layout"):
         text = text.replace(
@@ -414,6 +426,10 @@ COLLECTION_STYLES = {
 
 
 EDITOR_STYLES = {
+    "#435 Draft layout and fields": "program-form",
+    "#435 Tablet and phone positioning": "draft-hero program-form",
+    "#435 Child editor frame": "nested-workout",
+    "#435 Cover hover, recovery and placement disclosure icons": "draft-order",
     "#434 Shared editor layout, breadcrumbs, hero, covers and labels": "workout-layout draft-heading draft-hero draft-covers",
     "#434 Mobile editor layout, breadcrumbs, hero and covers": "workout-layout draft-heading draft-hero draft-covers",
     "#434 Mobile editor panel headings": "workout-layout",
@@ -430,7 +446,9 @@ EDITOR_STYLES = {
 
 def component_selectors(regions, path, first, lines, key):
     transfers = (
-        EDITOR_STYLES if path in ("editors.css", "plans.css") else COLLECTION_STYLES
+        EDITOR_STYLES
+        if path in ("editors.css", "plans.css", "program-editor.css")
+        else COLLECTION_STYLES
     )
     # Only the original slice at this position may transfer. In particular,
     # splitting a mixed range cannot grant all its selectors to each owner.
@@ -440,7 +458,20 @@ def component_selectors(regions, path, first, lines, key):
         if key in transfers.get(owner, "").split():
             offset = first - start
             if lines == block[offset : offset + len(lines)]:
-                yield from css_selectors("\n".join(lines))
+                for selector in css_selectors("\n".join(lines)):
+                    if path == "program-editor.css":
+                        # Only the viewport clearance belongs to the form.
+                        # The tablet artwork and title stay with the hero.
+                        if (
+                            key == "program-form"
+                            and selector != "body > main:has(#program-draft)"
+                        ):
+                            continue
+                        if key == "draft-hero" and not selector.startswith(
+                            "#program-draft .draft-hero"
+                        ):
+                            continue
+                    yield selector
 
 
 def legacy_selectors(regions):
@@ -548,7 +579,13 @@ def validate_regions(registry, files, regions, original_regions):
                 "icon",
             }:
                 existing.extend(migrated_selectors(original_regions, first, len(lines)))
-            if path in ("base.css", "catalog.css", "editors.css", "plans.css"):
+            if path in (
+                "base.css",
+                "catalog.css",
+                "editors.css",
+                "plans.css",
+                "program-editor.css",
+            ):
                 existing.extend(
                     component_selectors(original_regions, path, first, lines, key)
                 )

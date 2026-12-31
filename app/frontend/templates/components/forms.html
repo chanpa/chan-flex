@@ -26,6 +26,7 @@
 {% macro feedback(id, message="", kind="error") %}
     <span
         id="{{ id }}"
+        {% if kind == "retry" %}hidden data-save-error{% endif %}
         class="form-feedback {% if kind == 'warning' %}
             block rounded-xl p-4 bg-[var(--gold-soft)] text-[var(--gold)]
         {% elif kind == 'plain-error' %}

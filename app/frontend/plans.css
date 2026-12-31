@@ -452,7 +452,7 @@ body > main:has(> .plan-cover) {
 .draft-tools button { scroll-margin-block:100px; }
 
 /* Recovery and equipment disclosures */
-.draft-recovery > summary, #required-equipment summary {
+.draft-disclosure > summary {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -460,10 +460,10 @@ body > main:has(> .plan-cover) {
     padding: 0;
     line-height: 1.35;
 }
-.draft-recovery > summary svg:first-child { color: var(--accent); }
-.draft-recovery > summary svg:last-child, #required-equipment summary svg:last-child,
-#placements summary > svg:last-child, #positions summary > svg:last-child { margin-left: auto; }
-:is(.draft-recovery,#required-equipment,.draft-row, .draft-row details)[open] > summary > svg:last-child,
+.draft-disclosure > summary svg:last-child { margin-left:auto; }
+.draft-disclosure[open] > summary svg:last-child { transform:rotate(180deg); }
+.draft-row details[open] > summary > svg:last-child { transform:rotate(180deg); }
+.draft-row summary > svg:last-child { margin-left:auto; }
 .draft-order[data-up] svg { transform: rotate(180deg); }
 #toggle-targets, .draft-tools .draft-order {
     display: grid;
@@ -493,13 +493,13 @@ body > main:has(> .plan-cover) {
     .draft-hero .draft-covers { left: 24px; }
 }
 @media (max-width:600px) {
-    .draft-hero { min-height: 162px; padding: 17px 19px; }
+    .draft-hero { min-height: 162px; padding: 17px 19px; background-image:linear-gradient(90deg,#090b0bf5,#090b0b7a 65%,#090b0b22),linear-gradient(0deg,#000b,transparent 85%),var(--art); background-position:center,center,var(--phone-cover,right 30%); }
     .workout-builder .draft-hero h1.display { font-size: 32px; margin-block: 10px 5px; }
     .workout-builder .draft-hero h1.long { font-size: 26px; }
     .draft-hero .draft-covers label { height: 38px; }
     .workout-builder .draft-hero .tag { font-size: 11px; }
 
-    .draft-recovery > summary { font-size: 16px; }
+    /* Compact draft controls */
     .draft-row .draft-tools { gap: 4px; }
     .draft-row .draft-tools .draft-order { width: 36px; }
     .draft-row summary { font-size: 16px; }
@@ -688,3 +688,28 @@ body > main:has(> .plan-cover) {
 .template-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding-top:14px; border-top:1px solid var(--line); }
 .template-actions button { padding-inline:6px; }
 .template-actions button:last-child { @apply inline-flex items-center justify-center gap-2; }
+.draft-items[data-list=program], .draft-items[data-list=program] > div {
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.draft-items[data-list=program] h2 { line-height:1.15; font-size:23px; }
+.draft-items[data-list=program] h2 span { font-size:15px; margin-left:4px; }
+.draft-items[data-list=program] button { min-height:42px; padding:0 16px; }
+@media (width <= 780px) {
+    .draft-items[data-list=program] { flex-wrap:wrap; gap:14px; }
+    .draft-items[data-list=program] > div { gap:7px; }
+    .draft-items[data-list=program] h2 { font-size:21px; }
+    .draft-items[data-list=program] button { padding-inline:12px; font-size:14px; }
+}
+@media (width <= 600px) {
+    .draft-items[data-list=program] > div { width:100%; }
+    .draft-items[data-list=program] button { flex:1; padding-inline:8px; white-space:nowrap; }
+}
+@media (width <= 375px) {
+    .draft-items[data-list=program] button { padding-inline:4px; font-size:13px; }
+}
+
+#draft-recovery > summary { font-size:18px; min-height:40px; }
+@media (width <= 600px) { #draft-recovery > summary { font-size:16px; } }
+#draft-recovery > summary svg:first-child { color:var(--accent); }
+#draft-recovery[open] > summary { margin-bottom:12px; }
+#draft-recovery p[id] { margin:14px 0; font-size:15px; }

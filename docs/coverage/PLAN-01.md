@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Program editor (#435)
+
+In both themes at 390 and 1280 px, `test_draft_feedback` checks a long Program
+title, live duration and count, opening focus, child return and canceled edits.
+`test_empty_program_recovery` verifies that invalid duration and rest describe
+their fields, retain the cover, setup and progression, and yield one saved
+Program after Back and Forward. `test_edit_program` verifies cancel, archive
+notice and saved progression on an existing Program.
+
 ### Editor field spacing (#454)
 
 `test_shared_field_spacing` measures the same 12 px increase and restoration
@@ -38,7 +47,6 @@ opens the four-week Program. `test_busy_submit_once` observes one POST
 during a repeated submission, an announced saving state, retry guidance
 after interruption and a successful retry. Both cases in
 `test_empty_program_recovery` retain the cover, setup and progression.
-Nested draft migration remains under #435.
 
 `test_published_card_opens_listing_or_management` opens live Programs, Workouts and Exercises from grid and list by keyboard and pointer. At 390 and 1280 px, closing the preview restores the selected card, search and view. Withdrawn cards take the user to management. Back restores the exact link even when two links share that address.
 
@@ -69,6 +77,11 @@ For #372, `test_nested_program_builder` cancels a preview and a nested edit, cor
 `test_past_programs` opens Program runs after restoring a catalog copy. Run 2 appears first and the earlier Run shows its stop status, start date and zero qualifying sessions for an empty attempt. Opening that row selects the earlier Run in Progress. `test_pause_resume_current_programs` checks both paused and resumed states in Current.
 
 ## Other evidence and remaining checks
+
+`test_edit_program_preserves_placement_and_rejects_stale_draft` retains
+the existing placement ID and rejects an older edit revision with HTTP 409.
+`test_edit_program_blocks_active_and_foreign_drafts` checks ownership
+and the Active Session guard.
 
 `test_workout_publication_is_independent_and_private` searches personal Workouts by note with a different case and finds the matching note inside the card.
 

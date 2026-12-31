@@ -89,6 +89,7 @@
     {% from "components/forms.html" import feedback %}
     {% from "exercises/_requirements.html" import equipment_requirements with context %}
     <details
+        class="draft-disclosure"
         id="required-equipment"
         {% if errors and errors.requirements %}open{% endif %}
     >

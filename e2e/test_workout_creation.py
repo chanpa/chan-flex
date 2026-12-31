@@ -508,6 +508,26 @@ async def test_program_template_and_library_copy(browser, browser_app):
     await expect(monday).to_have_value("")
     await page.get_by_role("button", name="Undo removal").click()
     await expect(monday.locator("option:checked")).to_have_text("Independent source")
+    names = await rows.locator("strong").all_text_contents()
+    await page.get_by_label("Weeks").fill("6")
+    await page.get_by_label("Equipment setup").select_option(label="Barbell setup")
+    await page.get_by_label("Rest days").fill("2")
+    await page.get_by_label("Progression", exact=True).fill("Add one rep")
+    await page.get_by_role("button", name="Use template").click()
+    await template.click()
+    await page.get_by_role("button", name="Replace draft").click()
+    await expect(rows).to_have_count(2)
+    await page.get_by_role("button", name="Undo replacement").click()
+    await expect(rows.locator("strong")).to_have_text(names)
+    await expect(monday.locator("option:checked")).to_have_text("Independent source")
+    await expect(page.get_by_label("Weeks")).to_have_value("6")
+    await expect(
+        page.get_by_label("Equipment setup").locator("option:checked")
+    ).to_have_text("Barbell setup")
+    await expect(page.get_by_label("Rest days")).to_have_value("2")
+    await expect(page.get_by_label("Progression", exact=True)).to_have_value(
+        "Add one rep"
+    )
     await page.get_by_role("button", name="Create Program").click()
     await expect(
         page.get_by_role("button", name=re.compile("Monday Independent source"))
@@ -518,7 +538,12 @@ async def test_program_template_and_library_copy(browser, browser_app):
     placement = page.get_by_role("link", name=re.compile(r"\d+ Independent source"))
     await placement.click()
     assert page.url != source
-    await page.goto(source)
+    await page.get_by_role("link", name="Edit workout").click()
+    await page.get_by_label("Workout name").fill("Placement only")
+    await page.get_by_role("button", name="Save changes").click()
+    await expect(page.locator("h1")).to_have_text("Placement only")
+    await page.get_by_role("link", name="Library source").click()
+    await expect(page).to_have_url(source)
     await expect(page.get_by_role("heading", name="Independent source")).to_be_visible()
 
 
@@ -738,7 +763,17 @@ async def test_empty_program_recovery(browser, browser_app, invalid):
     await duration.fill("4.0" if invalid == "duration" else "4")
     create = page.get_by_role("button", name="Create Program")
     await create.click()
-    await expect(page.get_by_role("alert").filter(has_text="whole")).to_be_visible()
+    error = page.get_by_role("alert").filter(has_text="whole")
+    await expect(error).to_be_visible()
+    await expect(error).to_have_css(
+        "color",
+        await page.locator("#placements-error").evaluate(
+            "el => getComputedStyle(el).color"
+        ),
+    )
+    field = duration if invalid == "duration" else rest
+    await expect(field).to_have_attribute("aria-invalid", "true")
+    await expect(field).to_have_accessible_description(re.compile("whole"))
     await expect(page.get_by_label("Cover 6")).to_be_checked()
     await expect(progression).to_have_value("Add one rep each week")
     await expect(setup.locator("option:checked")).to_have_text("Barbell setup")

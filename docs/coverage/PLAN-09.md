@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Program editor (#435)
+
+`test_program_template_and_library_copy` previews a catalog Program,
+checks its cover and appends Discover and Library Workouts. After saving
+the Program it renames a placement and follows Library source to the
+original address and unchanged Workout name.
+
 ### Publication review (#431)
 
 At 390 and 1280 px in both themes, `test_publication_propagation` compares

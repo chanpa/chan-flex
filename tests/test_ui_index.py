@@ -245,7 +245,7 @@ def test_find_form_components_and_consumers():
         ("checkbox", "checkbox", "components/catalog_filters.html"),
         ("feedback", "retry", "components/forms.html"),
         ("select-form", "select", "settings.html"),
-        ("program-basics", "Program", "programs/new.html"),
+        ("program-basics", "Program", "components/program_editor.html"),
     ):
         entry = index.split("### " + key + "\n")[1].split("\n###")[0]
         assert purpose in entry and caller in entry
@@ -264,7 +264,8 @@ def test_find_shared_draft_components():
     for component in ("draft-items", "draft-actions"):
         entry = index.split(f"### {component}\n")[1].split("\n###")[0]
         assert (
-            "programs/new.html" in entry and "components/workout_editor.html" in entry
+            "components/program_editor.html" in entry
+            and "components/workout_editor.html" in entry
         )
         assert "e2e/" in entry
 
@@ -435,7 +436,8 @@ def test_find_workout_editor_and_recovery():
     for component in ("draft-heading", "draft-hero", "draft-order"):
         entry = index.split(f"### {component}\n")[1].split("\n###")[0]
         assert (
-            "programs/new.html" in entry and "components/workout_editor.html" in entry
+            "components/program_editor.html" in entry
+            and "components/workout_editor.html" in entry
         )
     for component in (
         "workout-position",
@@ -447,3 +449,25 @@ def test_find_workout_editor_and_recovery():
         assert "static/workout-draft.js" in entry
         assert "e2e/" in entry
     assert "#434 " not in index
+
+
+def test_find_program_placement_and_schedule():
+    index = generate()
+    for owner in ("program-form", "placement-template", "nested-workout"):
+        entry = index.split(f"### {owner}\n")[1].split("\n###")[0]
+        assert (
+            "programs/new.html" in entry and "components/program_editor.html" in entry
+        )
+    for owner in (
+        "program-draft",
+        "draft-summary",
+        "draft-rotation",
+        "placement-list",
+        "placement-order",
+        "placement-role",
+        "nested-return",
+        "program-replacement",
+    ):
+        entry = index.split(f"### {owner}\n")[1].split("\n###")[0]
+        assert "static/program-draft.js" in entry and "e2e/" in entry
+    assert "#435 " not in index
