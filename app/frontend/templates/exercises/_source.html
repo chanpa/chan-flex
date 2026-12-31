@@ -1,4 +1,3 @@
-{% from "components/icon.html" import icon %}
 {% macro exercise_label(name, author) -%}
     {{ name ~ " · By " ~ author if author else name }}
 {%- endmacro %}
@@ -10,6 +9,7 @@
 {% endmacro %}
 
 {% macro reviewed_details(exercise) %}
+    {% from "components/icon.html" import icon %}
     {% if exercise %}
         {% if exercise.description %}
             <p>{{ exercise.description }}</p>
@@ -22,7 +22,7 @@
                 href="{{ exercise.video_url }}"
                 target="_blank"
                 rel="noopener"
-                class="btn-ghost inline-flex items-center gap-2 my-3"
+                class="btn-ghost"
                 >{{ icon("play",17) }} Watch Demo</a
             >
         {% endif %}
@@ -30,12 +30,13 @@
 {% endmacro %}
 
 {% macro exercise_link(exercise, name, size, launch=false) %}
+    {% from "components/icon.html" import icon %}
     {% if exercise.is_shared and exercise.is_archived %}
         <strong>{{ name }} · Unavailable</strong>
     {% else %}
         <a
             href="{{ '/discover' if exercise.is_shared else '' }}/exercises/{{ exercise.id }}"
-            class="display font-bold {{ size }} uppercase hover:[color:var(--accent)] transition-colors"
+            class="font-bold {{ 'live-name' if size == 'live-name' else 'routine-name' }} uppercase hover:[color:var(--accent)] transition-colors"
             >{{ name }}</a
         >
         {% if launch %}{{ icon("up",15) }}{% endif %}

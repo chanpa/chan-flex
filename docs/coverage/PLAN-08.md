@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Workout details and next targets (#437)
+
+`test_workout_propagation` changes the muscle disclosure in an Official
+Workout template, an independent Workout and a Supplementary placement. It
+checks the shared strength target text on the direct Discover page and both
+versions of a source comparison.
+
 ### Program details and Runs (#436)
 
 `test_program_propagation` checks the equipment inventory in Discover

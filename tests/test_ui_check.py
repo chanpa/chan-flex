@@ -1099,6 +1099,15 @@ def test_field_accepts_named_density_but_rejects_registered_masks():
             'type="module"',
         ),
         (
+            "routine-layout",
+            "workouts/_positions.html",
+            "routine_layout",
+            "workout-dialogs",
+            "workout-details.js",
+            "setupWorkoutActions",
+            "defer",
+        ),
+        (
             "draft-symbols",
             "components/workout_editor.html",
             "draft_symbols",
@@ -1167,24 +1176,26 @@ def test_workout_targets_inherit_only_their_retired_styles():
         assert "override" in check().stderr
 
 
-def test_workout_renderer_cannot_be_duplicated():
+@pytest.mark.parametrize(
+    "owner,filename,function",
+    [
+        ("workout-position", "workout-draft.js", "position"),
+        ("exercise-match", "workout-details.js", "renderExerciseMatch"),
+    ],
+)
+def test_workout_renderer_cannot_be_duplicated(owner, filename, function):
     Path("app/frontend/static").mkdir()
-    register(
-        "workout-position",
-        "static/workout-draft.js:1",
-        "static/workout-draft.js:2",
-        "position(",
-    )
-    renderer = "function position() {}\nposition();"
-    add_source("static/workout-draft.js", renderer + "\n" + renderer)
+    register(owner, f"static/{filename}:1", f"static/{filename}:2", function + "(")
+    renderer = f"function {function}() {{}}\n{function}();"
+    add_source("static/" + filename, renderer + "\n" + renderer)
     replace(
         REGISTRY,
         '"1-1" = "@badge"',
-        '"1-2" = "@workout-position"\n"3-4" = "@workout-position"',
+        f'"1-2" = "@{owner}"\n"3-4" = "@{owner}"',
     )
     generate()
     result = check()
-    assert "duplicate" in result.stderr and "workout-draft.js:3" in result.stderr
+    assert "duplicate" in result.stderr and f"{filename}:3" in result.stderr
 
 
 def test_program_form_cannot_claim_hero_styles():

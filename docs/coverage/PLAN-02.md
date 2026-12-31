@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Workout details and next targets (#437)
+
+`test_workout_propagation` compares the Library and Supplementary covers and
+start controls with a long title. It checks assignment dismissal by keyboard
+and the scheduled copy on the Library page.
+`test_reuse_workout_and_review_library_changes` follows Save to Library and
+verifies that adoption preserves the copy’s Supplementary role.
+
 ### Program details and Runs (#436)
 
 `test_program_preferences` saves multiline progression, reopens it,
@@ -89,6 +97,12 @@ without a Workout number.
 For #373, `test_placement_return_and_week` opens Monday from the local week at 320 and 1280 px, checks focus, saves a Workout, reloads and verifies Monday and flexible Tuesday without horizontal overflow. `test_dashboard_trains_across_two_programs` covers the saved setup, rest advice and rotation. Compared Program detail and placement with the pinned prototype at 390 and 1280 px in both themes. The selected weekday now receives focus in the schedule sheet.
 
 ## Other evidence and remaining checks
+
+### Workout details and next targets (#437)
+
+`test_save_and_copy_workout_preserves_order_targets_and_private_edits`
+verifies the original cover, notes, order, cardio targets, Regular and
+Supplementary copies and isolated edits.
 
 `tests/test_dashboard_suggestions.py::test_personal_rest_days` reads back
 the saved two days after invalid requests and verifies explicit zero

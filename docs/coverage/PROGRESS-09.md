@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Workout details and next targets (#437)
+
+`test_workout_propagation` checks both Workout IDs and exact Progress return
+paths before and after cancelling next targets. It follows the private
+Exercise from Progress search and checks the selected heading and chooser keep
+the same name and privacy label.
+
 `test_cardio_milestone_across_exercise_overview_and_finished_session` follows a 100 m record to the Duration chart and returns to the originating Session.
 
 `test_progress_steps_through_filtered_attempts` checks that a point and its session link retain a custom range and original session on Exercises and Workouts. `test_progress_back_restores_selection_and_keeps_account_controls` checks Back after a measure change at 390 px.

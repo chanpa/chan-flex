@@ -1,0 +1,297 @@
+{% macro routine_cover() %}
+    {% from "components/icon.html" import icon %}
+    {% set workload, estimate = workout_facts(workout) %}
+    {% set status = program_status(program, current_user.timezone) if program else none %}
+    <header
+        class="plan-cover routine-cover"
+        style="--art:var(--cover-{{ [5,[0,workout.cover|int]|max]|min }})"
+    >
+        <p class="tag">
+            {{ icon("lift") }}
+            {{ "Supplementary Workout" if workout.role == "supplementary" else program.name if program else "Library workout" }}
+        </p>
+        <div class="plan-counts">
+            {% if workout.role == "regular" and workout.day_number %}
+                <span class="sr-only">Day {{ workout.day_number }}</span>
+            {% endif %}
+            <span
+                >{{ icon("sets") }} {{ workout.position_count }}
+                {{ "exercise" if workout.position_count == 1 else "exercises" }}</span
+            >
+            {% if prescription_rows %}
+                <span>{{ icon("target") }} {{ workload }}</span>
+            {% endif %}
+            {% if estimate %}
+                <span>{{ icon("clock") }} ~{{ estimate }} min</span>
+            {% endif %}
+        </div>
+        <h1 class="headline">{{ workout.name }}</h1>
+        {{ routine_start(status, estimate) }}
+        {{ routine_links() }}
+    </header>
+    {% if due %}{% include "home/_arrange.html" %}{% endif %}
+    {% if suggested_return %}{% with item={"suggested_return":suggested_return} %}{% include "home/_rest.html" %}{% endwith %}{% endif %}
+    {% if workout.notes %}
+        <p class="plan-story">{{ workout.notes }}</p>
+    {% endif %}
+{% endmacro %}
+
+{% macro routine_start(status, estimate) %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/icon.html" import icon %}
+    {% if workout.is_archived %}
+        <span class="tag text-muted">Archived Workout</span>
+        <form method="post" action="{{ collection }}/{{ workout.id }}/restore">
+            <button class="btn-primary" data-save-once>
+                {{ icon("repeat") }} Restore Workout
+            </button>
+            {{ feedback(none,kind="saving") }}
+        </form>
+    {% elif program and program.is_archived %}
+        <span class="tag text-muted">Program archived</span>
+    {% elif program and status.paused %}
+        {% with paused_only=true %}{% include "programs/_run.html" %}{% endwith %}
+    {% elif program and program.is_created and not status.followed %}
+        {% from "programs/_details.html" import follow_personal with context %}
+        {{ follow_personal() }}
+    {% elif (program and status.can_start(workout)) or (not program and prescription_rows) %}
+        <form method="post" action="{{ collection }}/{{ workout.id }}/start">
+            <button class="btn-primary" data-start>
+                {{ icon("play") }}
+                {{ "Start independently" if placements else "Start workout" }}
+            </button>
+        </form>
+    {% endif %}
+    {% if due %}
+        <button
+            type="button"
+            class="btn-ghost"
+            hidden
+            aria-haspopup="dialog"
+            data-pair="{{ workout.name }}"
+            data-minutes="{{ estimate or 0 }}"
+            data-visit="{{ path }}/visit"
+        >
+            {{ icon("chain") }} Pair workouts
+        </button>
+    {% endif %}
+{% endmacro %}
+
+{% macro routine_links() %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/icon.html" import icon %}
+    <a
+        class="btn-ghost"
+        aria-label="View Workout Progress"
+        href="/progress/workouts?workout_id={{ workout.id }}&amp;return_to={% if program %}%2Fprograms%2F{{ program.id }}{% endif %}%2Fworkouts%2F{{ workout.id }}"
+    >
+        {{ icon("Progress") }} Progress
+    </a>
+    {% if available and program %}
+        <form method="post" action="{{ path }}/save">
+            <button class="btn-ghost" data-save-once>
+                {{ icon("plus") }} Save to Library
+            </button>
+            {{ feedback(none,kind="saving") }}
+        </form>
+        {% if workout.source_workout_id %}
+            <a
+                class="btn-ghost"
+                href="/workouts/{{ workout.source_workout_id }}"
+                >{{ icon("Library") }} Library source</a
+            >
+            <a class="btn-ghost" href="{{ path }}/review"
+                >{{ icon("swap") }} Review source changes</a
+            >
+        {% endif %}
+    {% elif available %}
+        <button
+            type="button"
+            class="btn-ghost"
+            data-workout-dialog="assign-workout"
+        >
+            {{ icon("plus") }} Add to program
+        </button>
+    {% endif %}
+{% endmacro %}
+
+{% macro assign_workout() %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/icon.html" import icon %}
+    {% if available and not program %}
+        <dialog class="panel" id="assign-workout" aria-label="Add to program">
+            <form
+                method="dialog"
+                class="flex items-center justify-between gap-4 mb-4"
+            >
+                <h2 class="display" data-size="releases">Add to program</h2>
+                <button class="plan-close" aria-label="Cancel">
+                    {{ icon("close",18) }}
+                </button>
+            </form>
+            {% if program_choices %}
+                <form method="post" class="grid gap-4" data-destination>
+                    <input
+                        type="hidden"
+                        name="source_id"
+                        value="{{ workout.id }}"
+                    />
+                    <label
+                        >Destination Program<select
+                            name="destination"
+                            class="select-field"
+                            required
+                        >
+                            <option value="">Choose a Program</option>
+                            {% for id, name in program_choices %}
+                                <option
+                                    value="/programs/{{ id }}/workouts/copy"
+                                >
+                                    {{ name }}
+                                </option>
+                            {% endfor %}
+                        </select></label
+                    >
+                    <label
+                        >Role in destination<select
+                            name="destination_role"
+                            class="select-field"
+                        >
+                            <option value="regular">Regular</option>
+                            <option value="supplementary">Supplementary</option>
+                        </select></label
+                    >
+                    <button class="btn-primary" data-save-once>
+                        {{ icon("plus",17) }} Add editable copy
+                    </button>
+                    {{ feedback(none,kind="saving") }}
+                </form>
+            {% else %}
+                <a href="/programs/new" class="btn-primary"
+                    >{{ icon("plus",17) }} Create a Program</a
+                >
+            {% endif %}
+        </dialog>
+    {% endif %}
+{% endmacro %}
+
+{% macro routine_latest() %}
+    {% from "components/icon.html" import icon %}
+    {% if latest %}
+        <section class="routine-latest">
+            <div class="panel">
+                <div class="flex justify-between gap-2 items-center">
+                    <h2 class="display" data-size="releases">Last session</h2>
+                    <a href="/sessions/{{ latest.id }}" class="plan-link"
+                        >View details {{ icon("arrow",16) }}</a
+                    >
+                </div>
+                <a
+                    class="flex gap-3 items-center mt-4"
+                    href="/sessions/{{ latest.id }}"
+                >
+                    <span
+                        class="routine-thumb"
+                        style="--art:var(--cover-{{ [5,[0,workout.cover|int]|max]|min }})"
+                    ></span>
+                    <div class="min-w-0 wrap-anywhere">
+                        <strong>{{ latest.name or workout.name }}</strong>
+                        <p class="text-muted text-sm">
+                            {{ latest.date.strftime("%d %b %Y") }} ·
+                            {{ latest.duration_display }}
+                            {% if latest.completed_set_count %}
+                                · {{ latest.completed_set_count }}
+                                {{ "set" if latest.completed_set_count == 1 else "sets" }}
+                            {% endif %}
+                            {% if latest.total_reps %}
+                                · {{ latest.total_reps }} reps
+                            {% endif %}
+                            {% if latest.volume_display %}
+                                · {{ latest.volume_display }} kg
+                            {% endif %}
+                            {% if latest.hold_seconds %}
+                                · {{ latest.hold_seconds | format_duration }}
+                                hold
+                            {% endif %}
+                            {% if latest.cardio_duration_display %}
+                                · {{ latest.cardio_duration_display }} cardio
+                            {% endif %}
+                            {% for value in [latest.cardio_distance_display,latest.cardio_calories_display] if value %}
+                                · {{ value }}
+                            {% endfor %}
+                        </p>
+                    </div>
+                    {{ icon("next",16) }}
+                </a>
+            </div>
+        </section>
+    {% endif %}
+{% endmacro %}
+
+{% macro scheduled_copies() %}
+    {% from "components/icon.html" import icon %}
+    {% if available and placements %}
+        <section class="mb-6">
+            <h2 class="font-bold mb-3">Train a Supplementary copy</h2>
+            <div class="flex flex-wrap gap-3">
+                {% for plan,copy in placements %}
+                    <form
+                        method="post"
+                        action="/programs/{{ plan.id }}/workouts/{{ copy.id }}/start"
+                    >
+                        <button class="btn-ghost" data-wrap>
+                            {{ icon("play",17) }} Start {{ plan.name }} ·
+                            {{ copy.name }} · Day {{ copy.day_number }}
+                        </button>
+                    </form>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+{% endmacro %}
+
+{% macro publish_workout_link() %}
+    {% from "components/icon.html" import icon %}
+    {% if available and not program %}
+        <div class="mb-5">
+            <a class="btn-ghost" href="{{ path }}/publish"
+                >{{ icon("up",17) }} Publish Workout</a
+            >
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{% macro workout_management() %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/choice_sheet.html" import confirm_action %}
+    {% if not workout.is_archived %}
+        <div class="plan-management mt-5">
+            {% if program and available %}
+                <button
+                    class="btn-ghost"
+                    type="button"
+                    aria-haspopup="dialog"
+                    data-guard-workout="{{ workout.id }}"
+                    data-workout-dialog="remove-workout"
+                >
+                    {{ icon("minus",16) }} Remove from Program
+                </button>
+            {% endif %}
+            <button
+                class="btn-ghost"
+                type="button"
+                aria-haspopup="dialog"
+                data-guard-workout="{{ workout.id }}"
+                data-workout-dialog="archive-workout"
+            >
+                {{ icon("Library",16) }} Archive Workout
+            </button>
+        </div>
+        {% if program and available %}
+            {{ confirm_action("remove-workout","Remove from program?",collection ~ "/" ~ workout.id ~ "/remove","Remove from program",workout.name ~ " will move to Library as a standalone workout. Its weekly schedule and reminders will clear. Past sessions stay in " ~ program.name ~ ".") }}
+        {% endif %}
+        {% set notice = " If published, its public listing stays available." if workout.publication_key else "" %}
+        {{ confirm_action("archive-workout","Archive workout?",collection ~ "/" ~ workout.id ~ "/archive","Archive", "You won’t be able to start " ~ workout.name ~ " until you restore it in Library. Your edits and past sessions stay available." ~ notice) }}
+    {% endif %}
+    {% include "components/preview.html" %}
+{% endmacro %}

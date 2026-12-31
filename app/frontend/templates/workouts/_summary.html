@@ -41,7 +41,8 @@
                 </p>
             {% endif %}
         </div>
-        {% include "workouts/_muscles.html" %}
+        {% from "workouts/_muscles.html" import workout_anatomy with context %}
+        {{ workout_anatomy() }}
     </div>
 {% endmacro %}
 

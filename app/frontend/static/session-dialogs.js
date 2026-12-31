@@ -1,119 +1,120 @@
-(() => {
-  function updatePrescription(entry) {
-    const summary = entry.querySelector("[data-prescription]");
-    const { sets, side } = summary.dataset;
-    const parts = [];
-    if (sets) {
-      const load = entry.querySelector('[name$=".load_kg"]').value;
-      const seconds = entry.querySelector('[name$=".seconds"]');
-      const effort = seconds
-        ? seconds.value + "s"
-        : entry.querySelector('[name$=".reps"]').value + " reps";
-      parts.push(sets + " × " + effort);
-      if (load) parts.push(load + " kg");
-      if (side === "separate") parts.push("Each side");
-      if (side === "left") parts.push("Left only");
-      if (side === "right") parts.push("Right only");
-    } else {
-      for (const field of entry.querySelectorAll("input")) {
-        if (!field.value) continue;
-        const unit = field.dataset.unit;
-        if (field.type === "text") {
-          const minutes = field.value.match(/^(?:(\d+):)?(\d+):00$/);
-          if (minutes) {
-            parts.push(
-              Number(minutes[1] || 0) * 60 + Number(minutes[2]) + " min",
-            );
-          } else {
-            parts.push(
-              /^\d+$/.test(field.value) ? field.value + "s" : field.value,
-            );
-          }
-        } else if (unit) {
-          parts.push(field.value + (unit === "%" ? "" : " ") + unit);
+function updatePrescription(entry) {
+  const summary = entry.querySelector("[data-prescription]");
+  const { sets, side } = summary.dataset;
+  const parts = [];
+  if (sets) {
+    const load = entry.querySelector('[name$=".load_kg"]').value;
+    const seconds = entry.querySelector('[name$=".seconds"]');
+    const effort = seconds
+      ? seconds.value + "s"
+      : entry.querySelector('[name$=".reps"]').value + " reps";
+    parts.push(sets + " × " + effort);
+    if (load) parts.push(load + " kg");
+    if (side === "separate") parts.push("Each side");
+    if (side === "left") parts.push("Left only");
+    if (side === "right") parts.push("Right only");
+  } else {
+    for (const field of entry.querySelectorAll("input")) {
+      if (!field.value) continue;
+      const unit = field.dataset.unit;
+      if (field.type === "text") {
+        const minutes = field.value.match(/^(?:(\d+):)?(\d+):00$/);
+        if (minutes) {
+          parts.push(
+            Number(minutes[1] || 0) * 60 + Number(minutes[2]) + " min",
+          );
         } else {
           parts.push(
-            field.labels[0].textContent.trim() +
-              " " +
-              field.value +
-              " (unit unknown)",
+            /^\d+$/.test(field.value) ? field.value + "s" : field.value,
           );
         }
+      } else if (unit) {
+        parts.push(field.value + (unit === "%" ? "" : " ") + unit);
+      } else {
+        parts.push(
+          field.labels[0].textContent.trim() +
+            " " +
+            field.value +
+            " (unit unknown)",
+        );
       }
     }
-    summary.textContent = parts.join(" · ") || "Enter duration or distance";
   }
+  summary.textContent = parts.join(" · ") || "Enter duration or distance";
+}
 
-  function setupTargets(form) {
-    const reviewButton = form.querySelector("[data-review]");
-    if (!reviewButton) return;
-    function updateReview() {
-      const changed = new Set();
-      for (const field of form.querySelectorAll("details input")) {
-        const current = field.dataset.current;
-        const sameNumber =
-          field.type === "number" &&
-          current !== "" &&
-          field.valueAsNumber === Number(current);
-        if (field.value !== current && !sameNumber)
-          changed.add(field.closest("details"));
-      }
-      reviewButton.disabled = !changed.size;
-      reviewButton.textContent = changed.size
-        ? "Review " +
-          changed.size +
-          (changed.size === 1 ? " change" : " changes")
-        : "Review changes";
+function setupTargets(form) {
+  const reviewButton = form.querySelector("[data-review]");
+  if (!reviewButton) return;
+  function updateReview() {
+    const changed = new Set();
+    for (const field of form.querySelectorAll("details input")) {
+      const current = field.dataset.current;
+      const sameNumber =
+        field.type === "number" &&
+        current !== "" &&
+        field.valueAsNumber === Number(current);
+      if (field.value !== current && !sameNumber)
+        changed.add(field.closest("details"));
     }
-    form.addEventListener("input", (event) => {
-      const entry = event.target.closest(".targets-entry");
-      entry.querySelector('[role="alert"]')?.remove();
-      if (!form.querySelector('.targets-entry [role="alert"]'))
-        form.querySelector(':scope > [role="alert"]')?.remove();
-      updatePrescription(entry);
-      updateReview();
-    });
-    form.addEventListener(
-      "invalid",
-      (event) => {
-        event.target.closest(".targets-entry").open = true;
-      },
-      true,
-    );
+    reviewButton.disabled = !changed.size;
+    reviewButton.textContent = changed.size
+      ? "Review " +
+        changed.size +
+        (changed.size === 1 ? " change" : " changes")
+      : "Review changes";
+  }
+  form.addEventListener("input", (event) => {
+    const entry = event.target.closest(".targets-entry");
+    entry.querySelector('[role="alert"]')?.remove();
+    if (!form.querySelector('.targets-entry [role="alert"]'))
+      form.querySelector(':scope > [role="alert"]')?.remove();
+    updatePrescription(entry);
     updateReview();
-    form.querySelectorAll("[data-nudge]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const input = button
-          .closest("details")
-          .querySelector('input[name$=".load_kg"]');
-        if (!input.validity.badInput) {
-          input.value = Math.max(
-            0,
-            Number(
-              (
-                Number(input.value) +
-                Number(button.dataset.nudge) / 1000
-              ).toFixed(10),
-            ),
-          );
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-      });
+  });
+  form.addEventListener(
+    "invalid",
+    (event) => {
+      event.target.closest(".targets-entry").open = true;
+    },
+    true,
+  );
+  updateReview();
+  form.querySelectorAll("[data-nudge]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = button
+        .closest("details")
+        .querySelector('input[name$=".load_kg"]');
+      if (!input.validity.badInput) {
+        input.value = Math.max(
+          0,
+          Number(
+            (
+              Number(input.value) +
+              Number(button.dataset.nudge) / 1000
+            ).toFixed(10),
+          ),
+        );
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
     });
-  }
+  });
+}
 
-  function showTargetsSaved() {
-    const toast = document.querySelector(".preference-toast");
-    if (!toast) return;
-    const message = "Next targets updated";
-    toast.textContent = message;
-    setTimeout(() => {
-      if (toast.textContent === message) toast.textContent = "";
-    }, 3500);
-  }
+function showTargetsSaved() {
+  const toast = document.querySelector(".preference-toast");
+  if (!toast) return;
+  const message = "Next targets updated";
+  toast.textContent = message;
+  setTimeout(() => {
+    if (toast.textContent === message) toast.textContent = "";
+  }, 3500);
+}
 
+
+function restoreTargets() {
   document.addEventListener("DOMContentLoaded", () => {
-    const standalone = document.querySelector("form.next-targets");
+    const standalone = document.querySelector(".next-targets form");
     if (standalone) setupTargets(standalone);
     if (history.state?.targetsSaved) {
       const { targetsSaved, ...state } = history.state;
@@ -121,6 +122,8 @@
       showTargetsSaved();
     }
   });
+}
+restoreTargets();
 
   function openSheet(dismiss = (dialog) => dialog.close()) {
     const dialog = document
@@ -159,6 +162,7 @@
     dialog.querySelector("button").focus();
   }
 
+function setupTargetReview() {
   document.addEventListener("click", (event) => {
     const link = event.target.closest('a[href$="/targets"]');
     if (
@@ -206,7 +210,7 @@
           await response.text(),
           "text/html",
         );
-        const form = page.querySelector("form.next-targets");
+        const form = page.querySelector(".next-targets form");
         if (!form) {
           sheetError(
             dialog,
@@ -227,10 +231,11 @@
           const body = new FormData(form, event.submitter);
           form
             .querySelectorAll("button")
-            .forEach((button) => (button.disabled = true));
+            .forEach((button) => setSaving(button, true));
           review({ method: "POST", body });
         };
-        displaySheet(dialog, form);
+        form.dataset.reviewPanel = "sheet";
+        displaySheet(dialog, form.parentElement);
         const entries = [...form.querySelectorAll(".targets-entry")];
         const selected =
           !options &&
@@ -255,6 +260,8 @@
     }
     review();
   });
+}
+setupTargetReview();
 
   // Check known sessions before opening a confirmation or submitting a pause.
   // The server also checks under lock when availability actually changes.
@@ -345,4 +352,3 @@
       form.removeAttribute("aria-busy");
     }
   });
-})();

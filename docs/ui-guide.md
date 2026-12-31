@@ -547,6 +547,33 @@ unchanged template in the temporary loader. Only that cover should miss
 the Follow marker. The registry rehearsal in `tests/test_ui_check.py`
 also rejects a copied cover selector or an added parent override.
 
+## Workout details and next targets
+
+Start with [routine-cover](ui.md#routine-cover) for a personal Workout.
+The Library source has assignment and publication actions. A Program
+placement can save a new copy, review its source or leave the Program.
+Both compose the same order, option, settings and prescription controls.
+
+| Journey | Owners and boundaries |
+| --- | --- |
+| Review the plan | [Routine option](ui.md#routine-option) pairs an Exercise link with targets, actions, reviewed guidance and previous efforts. Move a whole position, then restore focus only if the person stayed on a move control. [Workout anatomy](ui.md#workout-anatomy) distinguishes preferred choices from a template’s full set. |
+| Add one Exercise | [Exercise search](ui.md#exercise-search) supplies the result template. [Exercise match](ui.md#exercise-match) fills it with text and binds the returned identity. The draft picker stages several choices before acceptance. Here a single choice immediately reveals applicable fields. The private editor covers both entry points. |
+| Review a change | [Source version](ui.md#source-version) compares two complete prescriptions. Exercise labels, private tags, reviewed details and compact strength targets also serve planning, training, history, publication or Progress. Only explicit adoption replaces the placement. |
+| Inspect next targets | [Next targets](ui.md#next-targets) supplies the same form to direct navigation and the fetched dialog. A review needs the previous effort, measurement fields, per-option validation, a comparison and a separate confirmation. A single-value dialog cannot express this interaction. Save with the reviewed revision. |
+| Save once | Use data-save-once on native submit buttons and feedback with kind saving inside the form. It announces the pending state without changing the action name. Fetched review uses setSaving after collecting the submitter. Movement keeps its focused direction button enabled for the return journey. |
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_workout_details.py`.
+At 390 and 1280 px in both themes the test adds visible stars in a temporary
+template loader and dotted outlines in a disposable Tailwind build. Compare
+the Library source, its Supplementary copy, source review, personal settings,
+direct and fetched previews, a template, Active and Finished Sessions and
+Progress. Search buttons appear after typing. Check both the returned form
+and its rendered confirmation. Main navigation must keep its text, font,
+color, outline and width. Repeat with the original loader and CSS.
+These are production routes with synthetic records and no gallery examples.
+To rehearse a copied renderer, have only the placement import an unmodified
+copy of the search template. Its result must fail the match marker comparison.
+
 ## Ask for one value
 
 Use [input-dialog](ui.md#input-dialog) for a single typed value with a

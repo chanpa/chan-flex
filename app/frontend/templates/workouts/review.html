@@ -1,77 +1,86 @@
 {% extends "base.html" %}
-{% from "exercises/_source.html" import exercise_label, private_label, reviewed_details %}
 {% block title %}Review source changes — ChanFlex{% endblock %}
 {% block content %}
-    <h1 class="display font-bold text-3xl sm:text-5xl mb-4">
-        Review source changes
-    </h1>
+    {{ source_comparison() }}
+    {{ source_decision() }}
+{% endblock %}
+
+{% macro source_comparison() %}
+    <h1 class="display" data-size="publication">Review source changes</h1>
     <p>
         {{ 'The Library source has changed.' if updated else 'The source is still at the copied revision.' }}
     </p>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-4">
         {% for label,workout,rows in versions %}
-            <section
-                class="panel wrap-anywhere min-w-0"
-                aria-labelledby="version-{{ loop.index }}"
-            >
-                <h2 class="tag accent-text" id="version-{{ loop.index }}">
-                    {{ label }}
-                </h2>
-                <h3 class="display text-2xl font-bold mt-2">
-                    {{ workout.name }}
-                </h3>
-                {% if loop.first and workout.source_revision %}
-                    <p class="text-muted text-sm">
-                        Copied revision {{ workout.source_revision[:8] }}
-                    </p>
-                {% endif %}
-                <img
-                    class="w-full h-28 object-cover rounded-xl my-4"
-                    src="/static/cover-{{ workout.cover or 0 }}.webp"
-                    alt="Cover {{ (workout.cover or 0)+1 }}"
-                />{% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
-                {% for position,options in rows | groupby("workout_exercise.position") %}
-                    <div class="mt-4 border-t border-theme pt-4">
-                        {% for row in options %}
-                            {% set we=row.workout_exercise %}
-                            <p>
-                                <strong
-                                    >{{ position ~ '.' if loop.first else 'or' }}
-                                    {{ exercise_label(we.prescribed_name, row.exercise.public_author) }}</strong
-                                >
-                                {{ private_label(we.exercise) }}
-                            </p>
-                            {% if row.is_cardio %}
-                                {% for target in row.targets %}
-                                    {{ target.label }}
-                                    {{ target.display }}
-                                {% endfor %}
-                            {% else %}
-                                {{ we.sets }}
-                                sets ×
-                                {% from "_strength.html" import target_label %}{{ target_label(we) }}
-                                {% if we.rest_seconds is not none %}
-                                    · {{ we.rest_seconds }}s rest
-                                {% endif %}
-                            {% endif %}
-                            {% if we.notes %}<p>{{ we.notes }}</p>{% endif %}
-                            {% if row.requirements %}
-                                <p>{{ row.requirements }}</p>
-                            {% endif %}
-                            {% if row.exercise.equipment %}
-                                <p>
-                                    {{ row.exercise.equipment.value | replace("_", " ") }}
-                                </p>
-                            {% endif %}
-                            {{ reviewed_details(we.reviewed_exercise if we.published_equipment else we.exercise) }}
-                        {% endfor %}
-                    </div>
-                {% else %}
-                    <p>No Exercises</p>
-                {% endfor %}
-            </section>
+            {{ source_version(label, workout, rows, loop.index) }}
         {% endfor %}
     </div>
+{% endmacro %}
+
+{% macro source_version(label, workout, rows, number) %}
+    {% from "exercises/_source.html" import exercise_label, reviewed_details, private_label %}
+    <section
+        class="panel"
+        data-source-version
+        aria-labelledby="version-{{ number }}"
+    >
+        <h2 class="tag accent-text" id="version-{{ number }}">{{ label }}</h2>
+        <h3 class="display" data-size="releases">{{ workout.name }}</h3>
+        {% if number == 1 and workout.source_revision %}
+            <p class="text-muted text-sm">
+                Copied revision {{ workout.source_revision[:8] }}
+            </p>
+        {% endif %}
+        <img
+            class="w-full h-28 object-cover rounded-xl my-4"
+            src="/static/cover-{{ workout.cover or 0 }}.webp"
+            alt="Cover {{ (workout.cover or 0)+1 }}"
+        />{% if workout.notes %}<p>{{ workout.notes }}</p>{% endif %}
+        {% for position,options in rows | groupby("workout_exercise.position") %}
+            <div class="mt-4 border-t border-theme pt-4">
+                {% for row in options %}
+                    {% set we=row.workout_exercise %}
+                    <p>
+                        <strong
+                            >{{ position ~ '.' if loop.first else 'or' }}
+                            {{ exercise_label(we.prescribed_name, row.exercise.public_author) }}</strong
+                        >
+                        {{ private_label(we.exercise) }}
+                    </p>
+                    {% if row.is_cardio %}
+                        {% for target in row.targets %}
+                            {{ target.label }}
+                            {{ target.display }}
+                        {% endfor %}
+                    {% else %}
+                        {{ we.sets }}
+                        sets ×
+                        {% from "_strength.html" import target_label %}{{ target_label(we) }}
+                        {% if we.rest_seconds is not none %}
+                            · {{ we.rest_seconds }}s rest
+                        {% endif %}
+                    {% endif %}
+                    {% if we.notes %}<p>{{ we.notes }}</p>{% endif %}
+                    {% if row.requirements %}
+                        <p>{{ row.requirements }}</p>
+                    {% endif %}
+                    {% if row.exercise.equipment %}
+                        <p>
+                            {{ row.exercise.equipment.value | replace("_", " ") }}
+                        </p>
+                    {% endif %}
+                    {{ reviewed_details(we.reviewed_exercise if we.published_equipment else we.exercise) }}
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>No Exercises</p>
+        {% endfor %}
+    </section>
+{% endmacro %}
+
+{% macro source_decision() %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/icon.html" import icon %}
     <p class="mb-4">
         Adopting replaces this Workout’s cover, name, notes and prescription,
         including your edits. Your schedule, session history and other copies
@@ -82,8 +91,9 @@
         <a href="{{ path }}" class="btn-primary"
             >{{ icon("check",17) }} Keep my copy</a
         >
-        <button class="btn-ghost">
+        <button class="btn-ghost" data-save-once>
             {{ icon("swap",17) }} Adopt source changes
         </button>
+        {{ feedback(none,kind="saving") }}
     </form>
-{% endblock %}
+{% endmacro %}

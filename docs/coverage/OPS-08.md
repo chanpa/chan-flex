@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Workout details and next targets (#437)
+
+`test_workout_propagation` compares a baseline, temporary Jinja and Tailwind
+changes and the restored sources at 390 and 1280 px in both themes. It checks
+the fetched response, rendered confirmation and dynamic search results against
+unchanged Main navigation. `test_exercise_search_keyboard` checks that Save to
+Library announces saving and blocks duplicate submission. See [the consumer
+list](../ui-guide.md#workout-details-and-next-targets).
+
 ### Program details and Runs (#436)
 
 `test_program_propagation` compares baseline, changed and restored

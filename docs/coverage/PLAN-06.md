@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Workout details and next targets (#437)
+
+`test_archive_conflict_and_independent_restore_preserve_history` checks that
+an archived Workout has no start action, stays archived after Program restore
+and leaves history available. `test_workout_propagation` checks the last
+Session summary on a current Workout.
+
 ### Program details and Runs (#436)
 
 `test_past_programs` checks the previous Run date, count and Progress
@@ -18,6 +25,13 @@ Library collections (#363) — `test_all_library_views_keep_search_and_fit` chec
 For #373, `test_past_programs` restores the edited copy, opens the earlier Run in Progress and restarts a completed Program after explicit adoption. `test_restore_one_recommendation` checks the retained and reset reminders independently.
 
 ## Other evidence and remaining checks
+
+### Workout details and next targets (#437)
+
+`test_library_workout_is_private_and_restores_with_edits` checks the archived
+return path, restored name and notes, lack of a start action on an empty
+Workout and cross-account denial. The Chromium comparison does not restore an
+archived Workout with history.
 
 `test_program_restore_keeps_independent_workout_archive` checks restoration leaves a separately retired Workout archived.
 

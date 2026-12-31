@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Workout details and next targets (#437)
+
+`test_edit_independent_draft` checks an Active Session prevents a draft save.
+`test_archive_conflict_and_independent_restore_preserve_history` resumes a
+blocking Session and reopens a 62 kg result after archive and restoration.
+`test_workout_propagation` checks the archive control beside placement removal
+and on the Library source.
+
 ### Program details and Runs (#436)
 
 `test_past_programs` cancels archive, stop and completion with focus
