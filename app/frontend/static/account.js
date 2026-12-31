@@ -178,10 +178,16 @@ function setSaving(button, pending) {
 
 function guardNativeSave() {
   document.addEventListener("submit", (event) => {
-    const button = event.target.querySelector("button[data-save-once]");
-    if (!button || event.defaultPrevented || (event.submitter && event.submitter !== button)) return;
-    if (button.disabled) return event.preventDefault();
-    setSaving(button, true);
+    const buttons = event.target.querySelectorAll("button[data-save-once]");
+    if (event.defaultPrevented || !buttons.length) return;
+    if (event.submitter && !event.submitter.matches("button[data-save-once]")) return;
+    if (event.target.querySelector("button[data-save-once]:disabled"))
+      return event.preventDefault();
+    // Named choices must reach the native payload before being disabled.
+    const lock = () => buttons.forEach((button) => setSaving(button, true));
+    if (event.submitter?.name)
+      event.target.addEventListener("formdata", lock, { once: true });
+    else lock();
   });
   window.addEventListener("pageshow", () => {
     for (const button of document.querySelectorAll(

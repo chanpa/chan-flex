@@ -1202,3 +1202,25 @@ def test_program_form_cannot_claim_hero_styles():
     generate()
     result = check()
     assert "override" in result.stderr and "program-editor.css" in result.stderr
+
+
+def test_program_cover_cannot_copy_or_extend_an_inherited_selector():
+    register("program-cover", "plans.css:1", "page.html:1", "plan-cover")
+    replace(PAGE, "<p>Old</p>", '<header class="plan-cover">Program</header>')
+    rule = ".plan-cover .headline { width:85%; }"
+    add_source("plans.css", rule)
+    label = "#436 Run status, facts, counts and cover actions"
+    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
+    git("add", ".")
+    git("commit", "-qm", "existing cover")
+    replace(REGISTRY, label, "@program-cover")
+    generate()
+    result = check()
+    assert result.returncode == 0, result.stderr
+    git("add", ".")
+    git("commit", "-qm", "register cover")
+    for extra in (rule, ".page .plan-cover {color:red}"):
+        Path("app/frontend/plans.css").write_text(rule + extra)
+        failure = check()
+        assert failure.returncode and "plans.css:1 (program-cover)" in failure.stderr
+        assert "override" in failure.stderr or "private selector" in failure.stderr

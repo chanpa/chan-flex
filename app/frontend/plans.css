@@ -24,8 +24,8 @@
     .workout-overview:has(.workout-anatomy) { grid-template-columns: minmax(0,1.42fr) minmax(300px,1fr); }
 }
 
-/* Personal Program preferences and preview actions */
-#setup-coverage progress { accent-color: var(--accent); }
+.preference-sheet { width:min(94vw,460px); }
+.preference-sheet[id=equipment] { width:min(94vw,520px); }
 
 .workout-anatomy:has(summary strong) { display:flex; flex-direction:column; }
 .workout-anatomy:has(summary strong) details { order:-1; }
@@ -232,7 +232,7 @@ body > main:has(> .plan-cover) {
     align-items: center;
     gap: 7px;
 }
-.preference-sheet.home-schedule label { grid-template-columns: minmax(0,1fr); gap: 8px; }
+.preference-sheet label { display:grid; margin:6px 0; grid-template-columns: minmax(0,1fr); gap: 8px; }
 #rest-preview { margin: 20px 0; color: var(--muted); }
 #rest-preview div { display: flex; gap: 5px; margin-bottom: 12px; text-align: center; }
 #rest-preview span { flex: 1; padding: 10px 0; border-radius: 9px; font-size: 14px; background: var(--surface); }

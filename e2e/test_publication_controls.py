@@ -1,10 +1,14 @@
 """Follow publication controls through author, reader and template routes."""
 
-import asyncio
 import re
 
 import pytest
-from browser_helpers import confirm_program_action, sign_in_locally, signed_in_page
+from browser_helpers import (
+    confirm_program_action,
+    sign_in_locally,
+    signed_in_page,
+    submit_once,
+)
 from jinja2 import ChoiceLoader, DictLoader
 from playwright.async_api import expect
 from ui_probe import build_probes
@@ -16,57 +20,6 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 async def press(page, name):
     await page.get_by_role("button", name=name, exact=True).press("Enter")
-
-
-async def submit_once(page, name):
-    button = page.get_by_role("button", name=name, exact=True)
-    url = await button.evaluate("button => button.form.action")
-    requests = []
-    pending = asyncio.get_running_loop().create_future()
-
-    def record(request):
-        if request.url == url:
-            requests.append(request.method)
-
-    # Keep the form observable while Chromium waits for the native response.
-    await button.evaluate("""button => {
-        const target = document.createElement("iframe");
-        target.hidden = true;
-        target.name = button.form.target = "publication-result";
-        document.body.append(target);
-    }""")
-    page.on("request", record)
-    await page.route(url, lambda route: pending.set_result(route), times=1)
-    await button.press("Enter")
-    route = await asyncio.wait_for(pending, timeout=5)
-    try:
-        await expect(button).to_be_disabled()
-        await expect(button).to_have_accessible_name(name)
-        await expect(button).to_have_attribute("aria-busy", "true")
-        await expect(
-            page.get_by_role("status").filter(has_text="Saving…")
-        ).to_have_count(1)
-        assert await button.evaluate("""button => {
-            let prevented = false;
-            window.addEventListener("submit", event => {
-                prevented = event.defaultPrevented;
-            }, {once: true});
-            button.form.requestSubmit();
-            return prevented;
-        }""")
-    finally:
-        await route.fulfill(status=204)
-        page.remove_listener("request", record)
-    assert requests == ["POST"]
-
-    # Reset the intercepted attempt, then commit through the normal page.
-    await page.evaluate("""() => {
-        document.querySelector("iframe[name=publication-result]").remove();
-        window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}));
-    }""")
-    await expect(button).to_be_enabled()
-    await button.evaluate("button => button.form.removeAttribute('target')")
-    await button.press("Enter")
 
 
 async def prepare(author, base):

@@ -115,6 +115,10 @@ def template(path, key, entry, text, source, components):
             )
     # Only the owning macro can load its versioned external renderer.
     asset = {
+        ("templates/programs/_details.html", "program-settings"): (
+            "program-detail.js",
+            "program-preferences",
+        ),
         ("templates/components/program_editor.html", "placement-template"): (
             "program-draft.js",
             "program-draft",
@@ -185,6 +189,9 @@ def template(path, key, entry, text, source, components):
             "Workout",
             1,
         )
+    if (path, key) == ("templates/programs/detail.html", "collection-heading"):
+        text = text.replace("{% set guard_availability = true %}", "", 1)
+        text = text.replace("{{ program.name }} — ChanFlex", "Program", 1)
     # Inheriting pages supply title data and direct component calls only.
     text = re.sub(
         r'^\s*{% extends "base\.html" %}\s*{% block title %}'
@@ -444,6 +451,28 @@ EDITOR_STYLES = {
 }
 
 
+PROGRAM_STYLES = {
+    "#436 Setup meter": "preference-sheet",
+    "#436 Program cover shared with Workout details #437": "plan-add plan-link program-cover",
+    "#436 Run status, facts, counts and cover actions": "program-cover program-totals",
+    "#436 Run actions, story and management": "program-cover program-guidance program-management program-settings run-decisions run-history",
+    "#436 Preferences and close action": "plan-close preference-list",
+    "#436 Preference sheet labels": "preference-sheet",
+    "#436 Placement list and cover": "plan-flag program-placement",
+    "#436 Placement start and reminder action #439": "program-placement",
+    "#436 Expand archive": "program-rotation",
+    "#436 Responsive Program cover": "program-cover",
+    "#436 Compact cover and story": "program-cover program-guidance program-totals",
+    "#436 Compact preferences and placements": "preference-list program-placement program-settings",
+    "#436 Narrow Program cover, Run actions and placements": "plan-add program-cover program-placement program-settings program-totals run-decisions",
+    "#436 Narrow counts and Run dialog": "program-totals run-decisions run-history",
+    "#436 Plan link and placement motion including reminders #439": "plan-link program-placement",
+    "#436 Run status": "run-status",
+    "#436 Ready and paused Run badges": "run-status",
+    "#436 Equipment meter and inventory": "equipment-alternatives equipment-form setup-contents setup-coverage",
+}
+
+
 def component_selectors(regions, path, first, lines, key):
     transfers = (
         EDITOR_STYLES
@@ -455,7 +484,7 @@ def component_selectors(regions, path, first, lines, key):
     for old_path, start, owner, block in regions:
         if path != old_path or not start <= first < start + len(block):
             continue
-        if key in transfers.get(owner, "").split():
+        if key in PROGRAM_STYLES.get(owner, transfers.get(owner, "")).split():
             offset = first - start
             if lines == block[offset : offset + len(lines)]:
                 for selector in css_selectors("\n".join(lines)):
@@ -584,6 +613,7 @@ def validate_regions(registry, files, regions, original_regions):
                 "catalog.css",
                 "editors.css",
                 "plans.css",
+                "schedule.css",
                 "program-editor.css",
             ):
                 existing.extend(

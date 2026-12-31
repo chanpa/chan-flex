@@ -457,9 +457,6 @@
   .flex-wrap {
     flex-wrap: wrap;
   }
-  .items-baseline {
-    align-items: baseline;
-  }
   .items-center {
     align-items: center;
   }
@@ -549,9 +546,6 @@
   }
   .gap-x-5 {
     column-gap: calc(var(--spacing) * 5);
-  }
-  .gap-x-6 {
-    column-gap: calc(var(--spacing) * 6);
   }
   .gap-y-2 {
     row-gap: calc(var(--spacing) * 2);
@@ -8951,8 +8945,11 @@ body > main:has(#program-draft) {
     grid-template-columns: minmax(0,1.42fr) minmax(300px,1fr);
   }
 }
-#setup-coverage progress {
-  accent-color: var(--accent);
+.preference-sheet {
+  width: min(94vw,460px);
+}
+.preference-sheet[id=equipment] {
+  width: min(94vw,520px);
 }
 .workout-anatomy:has(summary strong) {
   display: flex;
@@ -9274,7 +9271,9 @@ body > main:has(> .plan-cover) {
   align-items: center;
   gap: 7px;
 }
-.preference-sheet.home-schedule label {
+.preference-sheet label {
+  display: grid;
+  margin: 6px 0;
   grid-template-columns: minmax(0,1fr);
   gap: 8px;
 }
@@ -12371,8 +12370,8 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
     padding-inline: 10px;
   }
 }
-#equipment.home-schedule {
-  width: min(94vw, 520px);
+#setup-coverage progress {
+  accent-color: var(--accent);
 }
 #setup-coverage {
   min-width: 0;

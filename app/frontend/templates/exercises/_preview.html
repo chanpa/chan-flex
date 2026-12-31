@@ -24,11 +24,13 @@
         </p>
     {% endif %}
     {% if exercise.is_shared and not uninstalled %}
-        <a
-            class="plan-link mb-3"
-            href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fdiscover%2Fexercises%2F{{ exercise.id }}"
-            >{{ icon("Progress",17) }} Track personal progress</a
-        >
+        <div class="mb-3">
+            <a
+                class="plan-link"
+                href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fdiscover%2Fexercises%2F{{ exercise.id }}"
+                >{{ icon("Progress",17) }} Track personal progress</a
+            >
+        </div>
     {% endif %}
     <p class="mb-3 text-muted">
         <strong>Required equipment</strong> · {{ requirements_label }}

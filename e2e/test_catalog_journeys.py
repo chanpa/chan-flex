@@ -359,6 +359,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         await confirm_program_action(viewer_page, "Stop following")
         await viewer_page.goto(preview)
         await viewer_page.get_by_role("button", name="Start fresh").click()
+        fresh_copy = viewer_page.url
         assert viewer_page.url != f"{base_url}/programs/{copy_id}"
         await confirm_program_action(viewer_page, "Stop following")
         await viewer_page.goto(preview)
@@ -521,6 +522,7 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         await expect(viewer_page).to_have_url(f"{base_url}/programs/{copy_id}")
         await expect(monday).to_have_value(selection[0])
         await expect(private_heading).to_be_visible()
+        await expect(viewer_page.get_by_text("Personal tempo")).to_be_visible()
         await confirm_program_action(viewer_page, "Stop following")
         await viewer_page.goto(f"{base_url}/programs/{copy_id}")
         await choose("Restore Program")
@@ -531,6 +533,15 @@ async def test_community_revision_withdraw_and_republish_on_phone_and_desktop(
         await expect(monday).to_have_value("")
         await expect(viewer_page).to_have_url(f"{base_url}/programs/{copy_id}")
         await expect(viewer_page.get_by_role("heading", name=name)).to_be_visible()
+        await expect(viewer_page.get_by_text("Version three notes")).to_be_visible()
+        await expect(viewer_page.get_by_text("Personal tempo")).to_have_count(0)
+        await viewer_page.goto(fresh_copy)
+        await expect(
+            viewer_page.get_by_text("Archived Program", exact=True)
+        ).to_be_visible()
+        await expect(viewer_page.get_by_role("heading", name=name)).to_be_visible()
+        await expect(viewer_page.get_by_text("Version one notes")).to_be_visible()
+        await expect(viewer_page.get_by_text("Personal tempo")).to_have_count(0)
         await viewer_page.goto(f"{base_url}/discover/programs/{listing_id}")
         await expect(
             viewer_page.get_by_text("Update available", exact=False)

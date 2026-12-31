@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Program details and Runs (#436)
+
+`test_tendon_health` chooses initial reminders and opens the saved
+interval and date from the placement. `test_restore_one_recommendation`
+restores one recommendation and verifies both Workouts’ separate cadence,
+interval and first date after adoption.
+
 ### Program editor (#435)
 
 `test_program_template_and_library_copy` assigns a Library placement to

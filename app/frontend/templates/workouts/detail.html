@@ -61,14 +61,8 @@
         {% elif program and status.paused %}
             {% with paused_only=true %}{% include "programs/_run.html" %}{% endwith %}
         {% elif program and program.is_created and not status.followed %}
-            <form
-                method="post"
-                action="/programs/{{ program.id }}/following/start"
-            >
-                <button class="btn-primary">
-                    {{ icon("plus") }} Follow Program
-                </button>
-            </form>
+            {% from "programs/_details.html" import follow_personal with context %}
+            {{ follow_personal() }}
         {% elif (program and status.can_start(workout)) or (not program and prescription_rows) %}
             <form
                 method="post"

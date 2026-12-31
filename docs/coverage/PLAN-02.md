@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Program details and Runs (#436)
+
+`test_program_preferences` saves multiline progression, reopens it,
+discards an edit by Escape and checks focus and the saved value.
+`test_recovery_input_dialog` checks invalid days, live return date, one
+save, reload and dismissal. `test_placement_return_and_week` returns through
+the filtered Library and reopens the Monday assignment.
+
 ### Program editor (#435)
 
 `test_program_rotation_and_schedule` moves duplicate names by keyboard,

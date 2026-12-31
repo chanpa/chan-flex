@@ -1,22 +1,57 @@
-{% macro sheet(key,title) %}
+{% macro preference_save(label) %}
+    {% from "components/forms.html" import action %}
+    <div class="grid">
+        {{ action(label,"submit",symbol="check") }}
+        <span class="sr-only" data-saving role="status"></span>
+    </div>
+{% endmacro %}
+
+{% macro preference_sheet(key,title) %}
+    {% from "components/choice_sheet.html" import sheet_heading %}
     <dialog
-        class="panel home-schedule preference-sheet"
+        class="choice-sheet preference-sheet"
         closedby="any"
         id="{{ key }}"
-        aria-label="{{ title }}"
+        aria-labelledby="{{ key }}-title"
     >
-        <form
-            method="dialog"
-            class="flex items-center justify-between gap-2 mb-4"
-        >
-            <h2 class="display text-2xl">{{ title }}</h2>
-            <button aria-label="Close" class="plan-close">
-                {{ icon("close",20) }}
-            </button>
-        </form>
-        {{ caller() }}
+        <div>
+            {{ sheet_heading(key ~ "-title",title) }}
+            {% if key == "progression" %}
+                {{ progression_notes() }}
+            {% else %}
+                {% include "programs/_equipment.html" %}
+            {% endif %}
+        </div>
     </dialog>
 {% endmacro %}
+
+{% macro progression_notes() %}
+    <form method="post" action="/programs/{{ program.id }}/progression">
+        <label
+            >How will this Program change?<textarea
+                name="progression"
+                rows="6"
+                class="input-field"
+                placeholder="When will you adjust reps, resistance or duration?"
+            >
+{{ program.progression or '' }}</textarea
+            >
+        </label>
+        <p class="text-muted my-4">
+            Available during your sessions. Logging a record never changes your
+            targets automatically.
+        </p>
+        {{ preference_save("Save progression") }}
+    </form>
+{% endmacro %}
+
+{% macro preference_link(key,symbol,title,value) %}
+    <button disabled data-preference="{{ key }}">
+        {{ icon(symbol,20) }}<span><small>{{ title }}</small>{{ value }}</span
+        >{{ icon("next",16) }}
+    </button>
+{% endmacro %}
+
 {% set regular = workouts|selectattr("role","equalto","regular")|list %}
 {% set show_week = not archived_workouts and status.training_open and (regular or program.schedule) %}
 {% set editable = not (archived_workouts or program.is_archived) %}
@@ -57,54 +92,17 @@
     {% endif %}
     <div class="plan-preferences">
         {% if editable %}
-            <button disabled data-preference="rest">
-                {{ icon("moon",20) }}<span
-                    ><small>Recovery</small
-                    >{{ program.rest_days ~ (" rest day" if program.rest_days == 1 else " rest days") if program.rest_days else "No rest delay" }}</span
-                >{{ icon("next",16) }}
-            </button>
+            {{ preference_link("rest","moon","Recovery",program.rest_days ~ (" rest day" if program.rest_days == 1 else " rest days") if program.rest_days else "No rest delay") }}
         {% endif %}
-        <button disabled data-preference="equipment">
-            {{ icon("lift",20) }}<span
-                ><small>Equipment</small
-                >{{ setup_labels[setup].removesuffix(" setup") if setup in setup_labels else "Any setup" }}</span
-            >{{ icon("next",16) }}
-        </button>
+        {{ preference_link("equipment","lift","Equipment",setup_labels[setup].removesuffix(" setup") if setup in setup_labels else "Any setup") }}
         {% if editable %}
-            <button disabled data-preference="progression">
-                {{ icon("Progress",20) }}<span
-                    ><small>Progression</small
-                    >{{ "Notes & targets" if program.progression else "Add notes" }}</span
-                >{{ icon("next",16) }}
-            </button>
+            {{ preference_link("progression","Progress","Progression","Notes & targets" if program.progression else "Add notes") }}
         {% endif %}
     </div>
     {% if editable %}
         {% from "components/input_dialog.html" import input_dialog %}
         {{ input_dialog("rest", "Rest between workouts", "/programs/" ~ program.id ~ "/rest", "rest_days", "Full days off between sessions (optional)", program.rest_days, "Save rest days", kind="number", minimum=0, maximum=999999, description="Count full days after a Regular Workout. You can still start early. Supplementary sessions leave this timing alone.", recovery=dict(start=last_regular or today, last=last_regular)) }}
-        {% call sheet("progression","Progression") %}
-            <form method="post" action="/programs/{{ program.id }}/progression">
-                <label
-                    >How will this Program change?<textarea
-                        name="progression"
-                        rows="6"
-                        class="input-field"
-                        placeholder="When will you adjust reps, resistance or duration?"
-                    >
-{{ program.progression or '' }}</textarea
-                    >
-                </label>
-                <p class="text-muted my-4">
-                    Available during your sessions. Logging a record never
-                    changes your targets automatically.
-                </p>
-                <button class="btn-primary w-full">
-                    {{ icon("check",17) }} Save progression
-                </button>
-            </form>
-        {% endcall %}
+        {{ preference_sheet("progression","Progression") }}
     {% endif %}
-    {% call sheet("equipment","Equipment setup") %}
-        {% include "programs/_equipment.html" %}
-    {% endcall %}
+    {{ preference_sheet("equipment","Equipment setup") }}
 </section>
