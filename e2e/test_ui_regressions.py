@@ -1031,7 +1031,7 @@ async def measure_fields(page, program_id, width, changed=False):
         "el => [getComputedStyle(el).padding, getComputedStyle(el).borderRadius]"
     )
     await page.goto("/programs/new")
-    await page.locator(".draft-recovery summary").click()
+    await page.get_by_text("Schedule & recovery", exact=True).click()
     form = page.locator("#program-draft")
     await fields(
         "Program", form, "name duration_weeks description rest_days progression", draft

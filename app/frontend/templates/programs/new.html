@@ -1,98 +1,14 @@
 {% extends "base.html" %}
-{% from "components/draft_actions.html" import draft_actions %}
-{% from "components/icon.html" import icon %}
 {% block title %}{{ "Edit Program" if editing else "New Program" }} — ChanFlex{% endblock %}
 {% block content %}
-    <div class="workout-builder">
-        {% from "components/workout_editor.html" import draft_heading, draft_hero, draft_order %}
-        {{ draft_heading("Edit Program" if editing else "New Program", plan=true, editing=editing) }}
-        <form
-            id="program-draft"
-            method="post"
-            action="/programs{% if editing %}/{{ editing }}/edit{% endif %}"
-        >
-            {% if editing %}
-                <input
-                    type="hidden"
-                    name="edit_revision"
-                    value="{{ edit_revision }}"
-                />
-                <div
-                    id="existing-placements"
-                    data-rows="{{ form.rows|tojson|forceescape }}"
-                    hidden
-                ></div>
-            {% endif %}
-            <input
-                type="hidden"
-                name="draft_id"
-                value="{{ form.draft_id if form and form.draft_id else draft_id }}"
-            />
-            <input type="hidden" name="program_template" />
-            <input type="hidden" name="program_revision" />
-            {{ draft_hero("Edit Program" if editing else "Training plan", "Edit Program" if editing else "New Program", form.get("cover", 0) if form else 0, plan=true) }}
-            {% from "components/forms.html" import program_basics %}
-            {{ program_basics(form, errors) }}
-            {% from "components/draft_actions.html" import draft_items %}
-            {{ draft_items("program") }}
-            <details
-                class="panel draft-recovery"
-                {% if errors %}open{% endif %}
-            >
-                <summary class="font-bold cursor-pointer">
-                    {{ icon("cal") }} Schedule & recovery {{ icon("down") }}
-                </summary>
-                {% from "components/editor_fields.html" import recovery_fields %}
-                {{ recovery_fields(form, errors, setup_labels) }}
-                <p id="week-help" class="text-muted"></p>
-                <div class="schedule-days" id="draft-week" hidden>
-                    {% for day in weekdays %}
-                        <label>
-                            <span aria-hidden="true">{{ day[:3] }}</span>
-                            <select
-                                data-day="{{ day }}"
-                                aria-label="{{ day }} workout"
-                            >
-                                <option value="">Flexible</option>
-                            </select>
-                        </label>
-                    {% endfor %}
-                </div>
-            </details>
-            {{ draft_actions("program", "Save changes" if editing else "Create program", "/programs/" ~ editing if editing else "/programs", errors.placements if errors else "", archive=editing) }}
-        </form>
-    </div>
-    <template id="placement">
-        <div class="draft-row">
-            <details>
-                <summary>
-                    <span class="placement-cover" aria-hidden="true"
-                        ><span data-number></span>{{ icon("pulse") }}</span
-                    >
-                    <span>
-                        <strong></strong> {{ icon("pen",14) }}
-                        <small></small>
-                    </span>
-                </summary>
-                <div class="placement-fields">
-                    {% from "components/editor_fields.html" import placement_fields %}
-                    {{ placement_fields() }}
-                    <button type="button" data-edit class="plan-link">
-                        {{ icon("pen",16) }} Edit workout
-                    </button>
-                </div>
-                <p class="text-muted text-sm" data-role-help></p>
-            </details>
-            {{ draft_order("placement") }}
-        </div>
-    </template>
-    <dialog id="child-editor" aria-label="New Workout">
-        <iframe title="Workout editor"></iframe>
-    </dialog>
+    {% from "components/program_editor.html" import program_form, placement_template, nested_workout with context %}
+    {{ program_form("Edit Program" if editing else "New Program") }}
+    {{ placement_template() }}
+    {{ nested_workout() }}
     {% from "components/draft_picker.html" import draft_picker with context %}
     {% from "components/template_picker.html" import template_picker with context %}
     {% if not editing %}{{ template_picker(true) }}{% endif %}
     {{ draft_picker("Workouts") }}
-    {% include "components/preview.html" %}
-    <script src="/static/program-draft.js?v={{ asset_versions['program-draft.js'] }}"></script>
+    {% from "components/library_cards.html" import preview_host with context %}
+    {{ preview_host() }}
 {% endblock %}

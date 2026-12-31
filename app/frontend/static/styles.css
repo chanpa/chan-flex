@@ -786,9 +786,6 @@
   .text-\[var\(--gold\)\] {
     color: var(--gold);
   }
-  .text-\[var\(--red\)\] {
-    color: var(--red);
-  }
   .text-inherit {
     color: inherit;
   }
@@ -6618,7 +6615,8 @@ body:has(.nested-builder) .site-header {
   border-radius: 20px;
   color: white;
   padding: 32px 36px;
-  background: linear-gradient(90deg,#090b0b 18%,#090b0bbb 45%,transparent 90%), linear-gradient(0deg,#0009,transparent 58%), var(--art,var(--cover-0)) right 36%/68% auto no-repeat #090b0b;
+  background: linear-gradient(90deg,#090b0b 18%,#090b0bbb 45%,transparent 90%), linear-gradient(0deg,#0009,transparent 58%), var(--art,var(--cover-0)) right 30%/68% auto no-repeat #090b0b;
+  background-position: center,center,right 30%;
   min-height: 208px;
   display: grid;
   align-content: center;
@@ -6626,6 +6624,7 @@ body:has(.nested-builder) .site-header {
 .draft-hero h1.display {
   font-size: clamp(42px,4.35vw,64px);
   line-height: 1.14;
+  padding-bottom: 2px;
   letter-spacing: -.02em;
   max-width: 560px;
   overflow-wrap: anywhere;
@@ -6790,11 +6789,15 @@ body:has(.nested-builder) .site-header {
     font-size: 15px;
   }
 }
-.draft-recovery > summary {
-  font-size: 18px;
+.draft-tools[data-order=placement][role=group] {
+  place-self: start end;
+  margin-top: 9px;
+  gap: 4px;
 }
-.draft-recovery[open] > summary {
-  margin-bottom: 12px;
+.draft-tools[data-order=placement] button {
+  width: 36px;
+  min-height: 36px;
+  border-radius: 9px;
 }
 @media (max-width:780px) {
   body > main:has(.workout-builder) {
@@ -6806,7 +6809,6 @@ body:has(.nested-builder) .site-header {
   .draft-hero {
     padding: 15px 16px;
     background-size: auto,auto,cover;
-    background-position: center,center,center 36%;
     min-height: 170px;
   }
   .draft-hero p:not(.tag) {
@@ -6833,7 +6835,7 @@ body:has(.nested-builder) .site-header {
   }
   .draft-hero .draft-covers {
     position: static;
-    margin-top: 14px;
+    margin-top: var(--cover-gap,14px);
     gap: 7px;
   }
   .draft-hero h1.display {
@@ -6900,11 +6902,9 @@ body > main:has(#workout-draft) {
 .workout-editor #templates {
   margin-block: -5px;
 }
-.workout-editor .draft-hero {
-  background-position: center,center,right 30%;
-}
-.workout-editor .draft-hero h1 {
-  padding-bottom: 2px;
+.draft-tools[data-order=placement] button:disabled {
+  color: var(--muted);
+  cursor: default;
 }
 #workout-draft .panel {
   padding: 25px;
@@ -7101,8 +7101,8 @@ body > main:has(#workout-draft) {
     font-size: 14px;
     margin-block: -10px;
   }
-  .workout-editor .draft-hero {
-    background-image: linear-gradient(90deg,#090b0bf5,#090b0b7a 65%,#090b0b22),linear-gradient(0deg,#000b,transparent 85%),var(--art);
+  .draft-tools[data-order=placement][role=group] {
+    margin-top: 2px;
   }
   #workout-draft .panel.grid {
     gap: 12px;
@@ -7156,8 +7156,10 @@ body > main:has(#workout-draft) {
 html:has(#child-editor[open]) {
   overflow: hidden;
 }
-#program-draft button:disabled {
-  opacity: .45;
+@media (width <= 780px) {
+  .draft-tools[data-order=placement] button {
+    min-height: 38px;
+  }
 }
 .template-picker[open] {
   width: min(94vw,600px);
@@ -7233,65 +7235,57 @@ html:has(#child-editor[open]) {
 .assignment-sources section:first-child h2 {
   margin-bottom: calc(var(--spacing) * 4);
 }
-body > main:has(#program-draft) {
-  padding-bottom: 20px;
-}
 .program-heading {
   min-height: 32px;
 }
-.program-heading #templates {
+.program-heading [id=templates] {
   margin-block: -5px;
   font-size: 14px;
 }
-#program-draft .draft-hero {
-  background-position: center, center, right 30%;
+@media (width <= 780px) {
+  .program-heading {
+    min-height: 0;
+  }
+  .program-heading [id=templates] {
+    margin-block: -12px;
+  }
 }
-#program-draft .draft-hero h1 {
-  padding-bottom: 2px;
+body > main:has(#program-draft) {
+  padding-bottom: 20px;
 }
-#program-draft .panel {
+#program-draft > section {
   padding: 25px;
 }
-.program-basics, .program-fields {
-  display: grid;
-  gap: 18px;
-}
-.program-fields {
-  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
-}
-#program-draft .panel label {
+#program-draft > section label {
   display: block;
   min-width: 0;
   line-height: 1.2;
 }
-#program-draft :is(input,textarea,select,button,summary) {
+#program-draft input, #program-draft textarea, #program-draft select, #program-draft button, #program-draft summary {
   scroll-margin-block: 110px;
 }
-.program-workouts, .program-workouts > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+#program-draft button:disabled {
+  opacity: .45;
 }
-#program-draft .program-workouts h2 {
-  line-height: 1.15;
-  font-size: 23px;
+#program-draft > section[data-recovery] {
+  padding-block: 14px;
 }
-#program-draft .program-workouts h2 span {
-  font-size: 15px;
-  margin-left: 4px;
+.program-basics {
+  display: grid;
+  gap: 18px;
 }
-#program-draft .program-workouts :is(#new,#add) {
-  min-height: 42px;
-  padding: 0 16px;
+.program-fields {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
 }
-#placements .draft-row {
+#placements > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   margin-top: 18px;
   padding-top: 18px;
 }
-#placements .draft-row > * {
+#placements > div > * {
   grid-area: 1/1;
 }
 #placements summary {
@@ -7318,26 +7312,12 @@ body > main:has(#program-draft) {
 #placements details[open] summary {
   color: var(--accent);
 }
-#placements .placement-cover {
+#placements summary > [aria-hidden] {
   font: bold 17px monospace;
   background-image: linear-gradient(#0009, #000a), var(--art);
 }
-#placements [data-number]:empty, #placements [data-number]:not(:empty) + svg {
+#placements [data-number]:empty, #placements summary:has([data-number]:not(:empty)) > [aria-hidden] svg {
   display: none;
-}
-#placements .draft-tools {
-  place-self: start end;
-  gap: 4px;
-  margin-top: 9px;
-}
-#placements .draft-order {
-  width: 36px;
-  min-height: 36px;
-  border-radius: 9px;
-}
-#placements .draft-order:disabled {
-  color: var(--muted);
-  cursor: default;
 }
 .placement-fields {
   display: flex;
@@ -7349,16 +7329,6 @@ body > main:has(#program-draft) {
 .placement-fields label {
   flex: 1 1 240px;
 }
-#program-draft .draft-recovery {
-  padding-block: 14px;
-}
-#program-draft .draft-recovery summary {
-  min-height: 40px;
-}
-#recovery-preview, #week-help {
-  margin: 14px 0;
-  font-size: 15px;
-}
 #draft-week {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
@@ -7366,6 +7336,22 @@ body > main:has(#program-draft) {
 }
 #draft-week select {
   margin-top: 7px;
+}
+@media (width <= 780px) {
+  #program-draft > section {
+    padding: 16px;
+  }
+}
+@media (width <= 600px) {
+  #program-draft {
+    --phone-cover: center 30%;
+    --cover-gap: 12px;
+  }
+}
+@media (width <= 375px) {
+  #program-draft > section {
+    padding: 12px;
+  }
 }
 @media (600px < width <= 780px) {
   #program-draft .draft-hero {
@@ -7386,97 +7372,45 @@ body > main:has(#program-draft) {
   #program-draft .draft-hero p:not(.tag) {
     font-size: 16px;
   }
-  #program-draft .panel {
+  #program-draft > section {
     margin-top: 16px;
   }
-  #placements .placement-cover {
+  #placements summary > [aria-hidden] {
     width: 74px;
     height: 54px;
   }
 }
 @media (width <= 780px) {
-  .program-heading {
-    min-height: 0;
-  }
-  .program-heading #templates {
-    margin-block: -12px;
-  }
-  #program-draft .panel {
-    padding-inline: 16px;
-  }
-  #program-draft section.panel {
-    padding-block: 16px;
-  }
-  .program-workouts {
-    flex-wrap: wrap;
-    gap: 14px;
-  }
-  .program-workouts > div {
-    gap: 7px;
-  }
-  #program-draft .program-workouts h2 {
-    font-size: 21px;
-  }
-  #program-draft .program-workouts :is(#new,#add) {
-    padding-inline: 12px;
-    font-size: 14px;
-  }
   #placements summary {
     font-size: 16px;
   }
-  #placements .draft-order {
-    min-height: 38px;
-  }
 }
 @media (width <= 600px) {
-  body > main:has(#program-draft) {
-    padding-block: 10px max(12px, env(safe-area-inset-bottom));
-  }
-  #program-draft .draft-hero {
-    background-image: linear-gradient(90deg, #090b0bf5, #090b0b7a 65%, #090b0b22), linear-gradient(0deg,#000b,transparent 85%), var(--art);
-    background-position: center, center, center 30%;
-  }
-  #program-draft .draft-hero .draft-covers {
-    margin-top: 12px;
-  }
-  .program-workouts > div {
-    width: 100%;
-  }
-  #program-draft .program-workouts :is(#new,#add) {
-    flex: 1;
-    padding-inline: 8px;
-    white-space: nowrap;
-  }
-  .program-fields, .program-basics {
-    gap: 12px;
-  }
-  .program-fields {
-    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
-  }
-  #placements .placement-cover {
+  #placements summary > [aria-hidden] {
     display: none;
   }
   #placements summary {
     min-height: 42px;
   }
-  #placements .draft-tools {
-    margin-top: 2px;
-  }
+}
+@media (width <= 600px) {
   #draft-week {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+@media (width <= 600px) {
+  .program-basics {
+    gap: 12px;
+  }
+  .program-fields {
+    gap: 12px;
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  }
+  body > main:has(#program-draft) {
+    padding-block: 10px max(12px, env(safe-area-inset-bottom));
   }
 }
 @media (width <= 375px) {
-  #program-draft .panel {
-    padding-inline: 12px;
-  }
-  #program-draft section.panel {
-    padding-block: 12px;
-  }
-  #program-draft .program-workouts :is(#new,#add) {
-    padding-inline: 4px;
-    font-size: 13px;
-  }
   .program-fields {
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   }
@@ -9910,7 +9844,7 @@ body > main:has(> .plan-cover) {
 .draft-tools button {
   scroll-margin-block: 100px;
 }
-.draft-recovery > summary, #required-equipment summary {
+.draft-disclosure > summary {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -9918,13 +9852,19 @@ body > main:has(> .plan-cover) {
   padding: 0;
   line-height: 1.35;
 }
-.draft-recovery > summary svg:first-child {
-  color: var(--accent);
-}
-.draft-recovery > summary svg:last-child, #required-equipment summary svg:last-child, #placements summary > svg:last-child, #positions summary > svg:last-child {
+.draft-disclosure > summary svg:last-child {
   margin-left: auto;
 }
-:is(.draft-recovery,#required-equipment,.draft-row, .draft-row details)[open] > summary > svg:last-child, .draft-order[data-up] svg {
+.draft-disclosure[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.draft-row details[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.draft-row summary > svg:last-child {
+  margin-left: auto;
+}
+.draft-order[data-up] svg {
   transform: rotate(180deg);
 }
 #toggle-targets, .draft-tools .draft-order {
@@ -9996,6 +9936,8 @@ body > main:has(> .plan-cover) {
   .draft-hero {
     min-height: 162px;
     padding: 17px 19px;
+    background-image: linear-gradient(90deg,#090b0bf5,#090b0b7a 65%,#090b0b22),linear-gradient(0deg,#000b,transparent 85%),var(--art);
+    background-position: center,center,var(--phone-cover,right 30%);
   }
   .workout-builder .draft-hero h1.display {
     font-size: 32px;
@@ -10009,9 +9951,6 @@ body > main:has(> .plan-cover) {
   }
   .workout-builder .draft-hero .tag {
     font-size: 11px;
-  }
-  .draft-recovery > summary {
-    font-size: 16px;
   }
   .draft-row .draft-tools {
     gap: 4px;
@@ -10414,6 +10353,75 @@ body > main:has(> .plan-cover) {
   align-items: center;
   justify-content: center;
   gap: calc(var(--spacing) * 2);
+}
+.draft-items[data-list=program], .draft-items[data-list=program] > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.draft-items[data-list=program] h2 {
+  line-height: 1.15;
+  font-size: 23px;
+}
+.draft-items[data-list=program] h2 span {
+  font-size: 15px;
+  margin-left: 4px;
+}
+.draft-items[data-list=program] button {
+  min-height: 42px;
+  padding: 0 16px;
+}
+@media (width <= 780px) {
+  .draft-items[data-list=program] {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .draft-items[data-list=program] > div {
+    gap: 7px;
+  }
+  .draft-items[data-list=program] h2 {
+    font-size: 21px;
+  }
+  .draft-items[data-list=program] button {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+}
+@media (width <= 600px) {
+  .draft-items[data-list=program] > div {
+    width: 100%;
+  }
+  .draft-items[data-list=program] button {
+    flex: 1;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+}
+@media (width <= 375px) {
+  .draft-items[data-list=program] button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}
+#draft-recovery > summary {
+  font-size: 18px;
+  min-height: 40px;
+}
+@media (width <= 600px) {
+  #draft-recovery > summary {
+    font-size: 16px;
+  }
+}
+#draft-recovery > summary svg:first-child {
+  color: var(--accent);
+}
+#draft-recovery[open] > summary {
+  margin-bottom: 12px;
+}
+#draft-recovery p[id] {
+  margin: 14px 0;
+  font-size: 15px;
 }
 .exercise-sheet {
   margin: auto;

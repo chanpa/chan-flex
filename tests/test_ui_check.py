@@ -1090,6 +1090,15 @@ def test_field_accepts_named_density_but_rejects_registered_masks():
             "defer",
         ),
         (
+            "placement-template",
+            "components/program_editor.html",
+            "placement_template",
+            "program-draft",
+            "program-draft.js",
+            "programDraft",
+            'type="module"',
+        ),
+        (
             "draft-symbols",
             "components/workout_editor.html",
             "draft_symbols",
@@ -1176,3 +1185,20 @@ def test_workout_renderer_cannot_be_duplicated():
     generate()
     result = check()
     assert "duplicate" in result.stderr and "workout-draft.js:3" in result.stderr
+
+
+def test_program_form_cannot_claim_hero_styles():
+    register("program-form", "program-editor.css:1", "page.html:1", "program-form")
+    replace(PAGE, "<p>Old</p>", '<div class="program-form">My plan</div>')
+    rule = (
+        ".program-form { display:grid; } #program-draft .draft-hero { padding:24px; }"
+    )
+    label = "#435 Tablet and phone positioning"
+    add_source("program-editor.css", rule)
+    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
+    git("add", ".")
+    git("commit", "-qm", "existing draft")
+    replace(REGISTRY, label, "@program-form")
+    generate()
+    result = check()
+    assert "override" in result.stderr and "program-editor.css" in result.stderr
