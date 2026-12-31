@@ -2,6 +2,19 @@
 
 ## Current browser evidence
 
+### Hold and Cardio timers (#445)
+
+`test_effort_timer_propagation` compares [shared timer
+changes](../ui-guide.md#effort-timers) in light and dark at 390 and 1280 px.
+Both sides, Cardio, compact errors, cloned fields and live and restored
+measurements change and revert while Order stays identical.
+`test_saved_result_propagation` applies the same value suffix to editable
+and read-only results, all three finished efforts and their two-minute
+targets. The Workout heading stays unchanged and restoration clears the suffix.
+`test_confirm_resistance_after_three_holds` checks the same temporary spacing
+on resistance and skipped efforts. The unchanged Notes disclosure keeps its
+original spacing.
+
 ### Session Set controls (#444)
 
 `test_set_control_propagation` passed at 390 and 1280 px in light and

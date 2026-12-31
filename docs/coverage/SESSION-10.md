@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Hold and Cardio timers (#445)
+
+`test_effort_timer_propagation` checks each Side Plank side has its own
+30-second target and reachable Start, Pause, Resume and Stop at both widths
+in both themes. `test_confirm_resistance_after_three_holds` opens the
+resistance review by keyboard and independently expands unfinished work in
+Finish.
+
 `test_mobile_hold_and_cardio` checks the compact two-second target and the idle 00:00 readout, opens preparation from the keyboard and verifies that a negative entry keeps focus for correction.
 
 `test_mobile_hold_and_cardio` checks silent overtime with zero preparation, then opts into cues and saves a five-second default while preserving a one-second override. It verifies two tone starts and two vibration requests across a theme change. Reload restores light mode and the paused left hold. Show hold focuses Resume. The session clock counts two more seconds while the result stays at three seconds. A second tab cannot resume a stale timer. With audio and vibration APIs removed, the right side still shows its five-second preparation across reload and reaches overtime.

@@ -352,27 +352,23 @@ html:has(#rest-actions:not([hidden])) { scroll-padding-bottom:calc(160px + env(s
 .delete-link { display:flex; align-items:center; justify-content:center; gap:7px; color:var(--muted); min-height:44px; margin:12px auto 0; font-size:14px; font-weight:700; }
 .delete-link:hover { color:var(--red); }
 /* Cardio and hold clocks */
-.cardio-clock {
+.effort-timer [data-clock-row] {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
 }
-.cardio-clock p { font-size: 0; line-height: 1.15; }
-.cardio-clock span { color: var(--muted); font-size: 1rem; }
-.cardio-clock strong {
+.effort-timer [data-timer-clock] { font-size: 0; line-height: 1.15; }
+.effort-timer [data-timer-clock] span { color: var(--muted); font-size: 1rem; }
+.effort-timer strong {
     display: block;
     font-size: 42px;
     letter-spacing: -.04em;
     color: var(--accent);
 }
-.cardio-clock [data-timer-action]:not([hidden]) { display: inline-flex; gap: 7px; align-items: center; justify-content: center; min-height: 46px; padding: 0 15px; font-size: 16px; }
-.cardio-clock [data-timer-action="start"] {
-    background: var(--accent-wash);
-    color: var(--accent);
-}
-:is(.cardio-entry, [data-hold-timer]) progress {
+.effort-timer [data-timer-action]:not([hidden]) { display: inline-flex; gap: 7px; align-items: center; justify-content: center; min-height: 46px; padding: 0 15px; font-size: 16px; }
+.effort-timer progress {
     display: block;
     width: 100%;
     margin-top: 12px;
@@ -383,52 +379,55 @@ html:has(#rest-actions:not([hidden])) { scroll-padding-bottom:calc(160px + env(s
     overflow: hidden;
     background: var(--soft);
 }
-:is(.cardio-entry, [data-hold-timer]) progress::-webkit-progress-bar { background: transparent; }
-:is(.cardio-entry, [data-hold-timer]) progress::-webkit-progress-value { background: var(--accent); }
-:is(.cardio-entry, [data-hold-timer]) progress::-moz-progress-bar { background: var(--accent); }
+.effort-timer progress::-webkit-progress-bar { background: transparent; }
+.effort-timer progress::-webkit-progress-value { background: var(--accent); }
+.effort-timer progress::-moz-progress-bar { background: var(--accent); }
 
-/* Hold timer */
-[data-hold-timer]:not([hidden]) {
+.effort-timer {
     background: var(--surface);
     border-radius: 12px;
     padding: 16px;
 }
-[data-hold-timer] label { display: none; }
-[data-hold-timer]:has([data-adjust-preparation][aria-expanded=true]) label:not([hidden]) {
+.effort-timer label { display: none; }
+.effort-timer:has([data-adjust-preparation][aria-expanded=true]) label:not([hidden]) {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     margin-top: 12px;
 }
-[data-hold-timer] [data-preparation] { width: 5rem; }
-[data-adjust-preparation] { margin: -5px 0; width: 32px; height: 28px; color: var(--muted); vertical-align: middle; }
-[data-adjust-preparation] svg { margin-inline: auto; }
-[data-hold-timer]:is([data-state="paused"],[data-state="running"]) [data-adjust-preparation] { display: none; }
+.effort-timer [data-adjust-preparation] { margin: -5px 0; width: 32px; height: 28px; color: var(--muted); vertical-align: middle; }
+.effort-timer [data-adjust-preparation] svg { margin-inline: auto; }
+.effort-timer[data-state="paused"] [data-adjust-preparation], .effort-timer[data-state="running"] [data-adjust-preparation] { display: none; }
+.effort-timer [data-adjust-preparation][aria-expanded=true] svg { transform: rotate(180deg); }
+.effort-timer[data-cardio-timer] [data-timer-clock] { line-height: 1.2; }
+.effort-timer[data-cardio-timer] [data-timer-clock] span { line-height: 1.3; }
+.effort-timer[data-cardio-timer] progress { height: 4px; }
+@media (width <= 780px) {
+    .effort-timer { padding: 13px; }
+    .effort-timer strong { font-size: 32px; }
+    .effort-timer [data-timer-action]:not([hidden]) { font-size: 15px; padding-inline: 10px; gap: 5px; }
+    .effort-timer [data-timer-clock] span { font-size: 15px; }
+}
+@media (width <= 365px) {
+    .effort-timer [data-timer-action]:not([hidden]) { font-size: 14px; }
+}
+@media (height <= 780px) {
+    .effort-timer { padding: 10px 12px; }
+}
+
 @media (width <= 480px) {
     [data-resistance]:not([open]) .resistance-label { display:none; }
 }
 [data-resistance] { margin-left: auto; font-size: 14px; }
 [data-resistance][open] { flex-basis: 100%; }
-:is([data-resistance], [data-skipped]) summary { display: flex; align-items: center; gap: 4px; list-style: none; }
-:is([data-resistance], [data-skipped]) summary::-webkit-details-marker { display:none; }
 [data-resistance] summary { font-weight: bold; color: var(--accent); }
 [data-resistance] p, [data-resistance] label, [data-resistance] button { display: block; margin-top: 12px; }
-[data-skipped] { margin-block: 14px; color: var(--muted); }
-[data-skipped] svg { margin-left: auto; flex: none; }
-:is([data-resistance], [data-skipped])[open] summary svg, [data-adjust-preparation][aria-expanded=true] svg { transform: rotate(180deg); }
-@media (width <= 780px) {
-    [data-hold-timer]:not([hidden]) { padding: 13px; }
-    .cardio-clock strong { font-size: 32px; }
-    .cardio-clock [data-timer-action]:not([hidden]) { font-size: 15px; padding-inline: 10px; gap: 5px; }
-    .cardio-clock span { font-size: 15px; }
-}
-@media (width <= 365px) {
-    .cardio-clock [data-timer-action]:not([hidden]) { font-size: 14px; }
-}
-@media (height <= 780px) {
-    [data-hold-timer]:not([hidden]) { padding: 10px 12px; }
-}
+.training-disclosure summary { display: flex; align-items: center; gap: 4px; list-style: none; }
+.training-disclosure summary::-webkit-details-marker { display:none; }
+.training-disclosure[open] summary svg { transform: rotate(180deg); }
+.training-disclosure[data-skipped] { margin-block: 14px; color: var(--muted); }
+.training-disclosure[data-skipped] svg { margin-left: auto; flex: none; }
 
 [data-exercise-card]:has(.set-row):not(:has(.set-row:not([hidden]) details.effort-notes[open])) [data-discomfort],
 .set-row:has([name=weight_kg]:disabled) [data-last-weight] { display: none; }
@@ -544,7 +543,7 @@ html:has(.session-sheet[open]) { overflow:hidden; }
 #result-review:has(#correct-result:not([hidden]) details:not([open])) [data-result-rating] { display:none; }
 #result-review h2:focus { outline:none; }
 #result-review [hidden] { display:none; }
-#result-review .effort-notes { margin-top:16px; }
+#result-review details:not([data-more-measurements]) { margin-top:16px; }
 #discard-workout [type=submit] { color:var(--red); }
 .training-dialog .finish-actions[hidden] { display:none; }
 .training-dialog [data-notes-done][hidden] { display:none; }
@@ -562,3 +561,34 @@ html:has(.session-sheet[open]) { overflow:hidden; }
 #all-logged:focus { outline:none; }
 
 #finish-form [aria-disabled="true"] { opacity:.65; cursor:progress; }
+.live-exercise:has([data-cardio-fields]:not([hidden]) details:not([open])) [data-discomfort] { display:none; }
+@media (width <= 365px) {
+    .live-exercise:has([data-cardio-fields]) { padding:13px; }
+}
+.set-position[data-actuals] h3 {
+    font-weight: bold;
+    font-size: 25px;
+    letter-spacing: -.035em;
+    color: var(--ink);
+}
+.set-position [data-last-cardio] { min-height: 36px; }
+@media (width <= 780px) {
+    .set-position[data-actuals] h3 { font-size:22px; }
+    .set-position [data-last-cardio] { min-height:44px; }
+}
+@media (height <= 780px) {
+    .set-position [data-last-cardio] { min-height:33px; }
+}
+.prior[data-cardio-prior] { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:-10px; }
+.prior[data-cardio-prior] span { margin-right:0; }
+.prior[data-cardio-prior] p { flex-basis:100%; color:var(--muted); }
+@media (width <= 780px) {
+    .prior[data-cardio-prior] { margin-top:-8px; font-size:14px; }
+}
+.effort-notes[data-more-measurements] { padding-top:5px; margin-bottom:-9px; }
+.effort-notes[data-more-measurements][open] { margin-bottom:0; }
+.effort-notes[data-more-measurements] summary { min-height:40px; padding:0; list-style:none; }
+.effort-notes[data-more-measurements] summary::-webkit-details-marker { display:none; }
+@media (width <= 780px) {
+    .effort-notes[data-more-measurements] summary { min-height:44px; }
+}

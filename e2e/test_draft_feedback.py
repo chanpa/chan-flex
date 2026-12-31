@@ -183,8 +183,8 @@ async def test_draft_feedback(browser, browser_app, theme, width, monkeypatch):
             "env",
             changed_template(
                 "components/forms.html",
-                'class="form-feedback ',
-                'class="form-feedback underline ',
+                'class="form-feedback',
+                'class="form-feedback underline',
             ),
         )
         assert await compare("feedback") == baseline

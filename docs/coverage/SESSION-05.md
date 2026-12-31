@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Hold and Cardio timers (#445)
+
+`test_effort_timer_propagation` checks keyboard focus on Keep training,
+interrupts Discard timer and finish and returns to stop the same Cardio
+timer. `test_mobile_hold_and_cardio` identifies the right side in Finish and
+hides Record duration and finish for a hold.
+
 ### Session Set controls (#444)
 
 `test_active_workout_logs_set_and_finishes_session` submits a stale

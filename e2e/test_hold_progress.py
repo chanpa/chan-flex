@@ -3,14 +3,61 @@ from browser_helpers import confirm_finish, discard_workout, jump_to, start_work
 from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
+from ui_probe import build_probe
 
 from app.db.models import Exercise, WorkoutExercise
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
+@pytest.fixture(scope="module")
+def disclosure_style(tmp_path_factory):
+    rule = (
+        ".training-disclosure summary { display: flex; align-items: center; gap: 4px;"
+    )
+    return build_probe(
+        tmp_path_factory, rule, rule.replace("4px", "13px"), "sessions.css"
+    )
+
+
+async def check_disclosures(page, card, disclosure_style):
+    for theme in ("light", "dark"):
+        await page.evaluate("theme => localStorage.setItem('theme', theme)", theme)
+        for gap in ("4px", "13px", "4px"):
+            if gap == "13px":
+                await page.route(
+                    "**/static/styles.css*",
+                    lambda route: route.fulfill(
+                        path=disclosure_style, headers={"cache-control": "no-store"}
+                    ),
+                )
+            await page.reload()
+            await expect(page.locator("html")).to_have_class(
+                "light" if theme == "light" else ""
+            )
+            await jump_to(card)
+            resistance = card.get_by_label("Review resistance", exact=True)
+            await expect(resistance).to_have_css("gap", gap)
+            await resistance.press("Enter")
+            await expect(card.get_by_label("Weight for empty sets")).to_be_visible()
+            await resistance.press("Enter")
+            await expect(card.get_by_text("Notes & discomfort")).to_have_css(
+                "gap", "8px"
+            )
+            await page.locator("#finish-form button").click()
+            skipped = page.get_by_role("dialog").locator("summary")
+            await expect(skipped).to_have_css("gap", gap)
+            await skipped.press("Enter")
+            await expect(page.get_by_role("dialog")).to_contain_text("Press Hold")
+            await page.keyboard.press("Escape")
+            if gap == "13px":
+                await page.unroute("**/static/styles.css*")
+
+
 @pytest.mark.parametrize("browser_app", ["fresh", "upgrade"], indirect=True)
-async def test_confirm_resistance_after_three_holds(browser, browser_app, request):
+async def test_confirm_resistance_after_three_holds(
+    browser, browser_app, request, disclosure_style
+):
     base = browser_app["base_url"]
     workout = browser_app["workout_id"]
     engine = create_engine(browser_app["database_url"])
@@ -77,6 +124,7 @@ async def test_confirm_resistance_after_three_holds(browser, browser_app, reques
         await confirm_finish(page)
         await page.get_by_role("button", name="Show all", exact=True).click()
         await expect(page.get_by_text("Discomfort 0/10")).to_be_visible()
+    await check_disclosures(page, card, disclosure_style)
     active = page.url
     await page.goto(f"{base}/progress/exercises")
     await page.get_by_role("button", name="Choose exercise").click()

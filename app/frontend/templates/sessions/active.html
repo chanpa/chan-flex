@@ -123,69 +123,8 @@
                                                 {% set compare_reps = row.previous and target and target.reps and not timed %}
                                                 {{ set_history(row,target,compare_reps,current_user,local_datetime) }}
                                                 {% if timed and not s.completed %}
-                                                    <section
-                                                        hidden
-                                                        data-hold-timer="hold:{{ s.workout_exercise_id }}:{{ s.id }}"
-                                                        data-target="{{ target.seconds }}"
-                                                        data-label="Set {{ s.set_number }} {{ s.side | title if s.side != 'together' else '' }}"
-                                                        aria-label="Hold timer"
-                                                    >
-                                                        <div
-                                                            class="cardio-clock"
-                                                        >
-                                                            <p data-timer-clock>
-                                                                <span></span
-                                                                ><button
-                                                                    type="button"
-                                                                    aria-controls="preparation-{{ s.id }}"
-                                                                    data-adjust-preparation
-                                                                    aria-expanded="false"
-                                                                    aria-label="Adjust hold preparation"
-                                                                    title="Adjust hold preparation"
-                                                                >
-                                                                    {{ icon("down",16) }}
-                                                                </button>
-                                                                ·
-                                                                <strong></strong>
-                                                            </p>
-                                                            <div
-                                                                class="flex flex-wrap gap-2"
-                                                            >
-                                                                {% for action in ["start","pause","resume","stop"] %}
-                                                                    <button
-                                                                        type="button"
-                                                                        class="btn-ghost"
-                                                                        data-timer-action="{{ action }}"
-                                                                        {% if action != "start" %}hidden{% endif %}
-                                                                    >
-                                                                        {{ icon({"start":"play","resume":"play","pause":"pause","stop":"stop"}[action],17) }}
-                                                                        {{ action | title }}
-                                                                        hold
-                                                                    </button>
-                                                                {% endfor %}
-                                                            </div>
-                                                        </div>
-                                                        <label
-                                                            id="preparation-{{ s.id }}"
-                                                            class="text-sm"
-                                                            >Preparation
-                                                            (seconds)
-                                                            <input
-                                                                data-preparation
-                                                                class="input-field"
-                                                                type="number"
-                                                                value="{{ current_user.hold_preparation }}"
-                                                                min="0"
-                                                                max="3600"
-                                                                required
-                                                            />
-                                                        </label>
-                                                        <progress
-                                                            aria-label="Hold target"
-                                                            max="{{ target.seconds }}"
-                                                            value="0"
-                                                        ></progress>
-                                                    </section>
+                                                    {% from "sessions/_cardio.html" import effort_timer %}
+                                                    {{ effort_timer(target.seconds,s,current_user.hold_preparation) }}
                                                 {% endif %}
                                                 {{ set_fields(row,timed,compare_reps) }}
                                                 {{ effort_notes(s) }}
@@ -217,12 +156,8 @@
                             <span data-results></span>
                         </p>
                         {{ totals() }}
-                        <details data-skipped hidden>
-                            <summary>
-                                <span></span>{{ icon("down",16) }}
-                            </summary>
-                            <p></p>
-                        </details>
+                        {% from "sessions/_sets.html" import skipped_efforts %}
+                        {{ skipped_efforts() }}
                         <p data-unsaved role="alert"></p>
                     </div>
                     <label for="session-notes">Session notes · optional</label>
@@ -263,44 +198,8 @@
         </div>
     </div>
     {% if use_timers %}
-        <dialog
-            id="finish-timer-dialog"
-            aria-labelledby="finish-timer-title"
-            data-cardio-timers="{{ cardio_timers | tojson | forceescape }}"
-            class="m-auto w-[min(90%,28rem)] border border-theme bg-elevated p-4"
-        >
-            <h2 id="finish-timer-title" class="display font-bold text-xl">
-                Finish with a running timer?
-            </h2>
-            <p class="my-3 text-sm">
-                <span data-review-instruction
-                    >Record the elapsed duration for</span
-                >
-                <strong data-timed-exercise></strong>, or discard the timer.
-                Keep logged results and session notes. Other unfinished efforts
-                will be skipped. <span data-unfinished></span>
-            </p>
-            <p class="text-sm" role="status"></p>
-            <div class="mt-4 flex flex-wrap gap-2">
-                <button
-                    type="button"
-                    class="btn-primary"
-                    data-finish-timer="record"
-                >
-                    {{ icon("check",17) }} Record duration and finish
-                </button>
-                <button
-                    type="button"
-                    class="btn-ghost"
-                    data-finish-timer="discard"
-                >
-                    Discard timer and finish
-                </button>
-                <form method="dialog">
-                    <button class="btn-ghost" autofocus>Keep training</button>
-                </form>
-            </div>
-        </dialog>
+        {% from "sessions/_cardio.html" import timer_decision %}
+        {{ timer_decision(cardio_timers) }}
         <script
             type="module"
             src="/static/cardio-timers.js?v={{ asset_versions['cardio-timers.js'] }}"

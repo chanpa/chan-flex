@@ -8,6 +8,7 @@ from playwright.async_api import expect
 from progress_helpers import select_exercise_metric
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
+from ui_probe import MEASUREMENT_SUFFIX
 
 from app.db.models import (
     CardioResult,
@@ -349,9 +350,12 @@ async def test_saved_result_propagation(
         for snapshot, editable in [(swim, True), (row, False)]:
             card = page.locator("#exercise-" + snapshot["workout_exercise_id"])
             await jump_to(card)
-            await expect(card.get_by_text("3:00" + mark, exact=True)).to_be_visible()
+            values = card.get_by_role("definition")
+            await expect(values.nth(0)).to_have_text("3:00" + mark)
             distance = "75 m" if editable else "75"
-            await expect(card.get_by_text(distance + mark, exact=True)).to_be_visible()
+            await expect(values.nth(1)).to_have_text(distance + mark)
+            for value in await values.all():
+                assert (await value.inner_text()).endswith("★") == bool(mark)
             await expect(card).to_contain_text("Recorded result" + mark)
             if not editable:
                 await expect(card.get_by_text("Targets")).to_have_count(0)
@@ -362,7 +366,11 @@ async def test_saved_result_propagation(
         for i, distance in enumerate(("100 m", "200 m", "1000 m")):
             result = results.filter(has_text=f"Lap {i + 3}")
             await expect(result).to_contain_text("Recorded result" + mark)
-            await expect(result).to_contain_text(distance + mark)
+            values = result.get_by_role("definition")
+            await expect(values.first).to_have_text("2:00" + mark)
+            await expect(values.nth(2)).to_have_text(distance + mark)
+            for value in await values.all():
+                assert (await value.inner_text()).endswith("★") == bool(mark)
             await expect(result).to_contain_text("Targets" + mark)
         await expect(page.locator(".report-awards")).to_contain_text(
             "Fastest 100 m" + mark + ":"
@@ -392,7 +400,7 @@ async def test_saved_result_propagation(
     edited = {}
     for owner, changes in {
         "sessions/_cardio.html": {
-            "{{ row.display }}": "{{ row.display }}★",
+            **MEASUREMENT_SUFFIX,
             "Targets</h3>": "Targets★</h3>",
             "Recorded result</h3>": "Recorded result★</h3>",
         },

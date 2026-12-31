@@ -143,7 +143,7 @@ export function resultReview(corrections, updated) {
         }
       } finally {
         busy(false);
-        if (!saved && row.dataset.setNumber && dialog.open) {
+        if (saved === false && dialog.open) {
           save.textContent = "Retry changes";
           save.focus();
         }

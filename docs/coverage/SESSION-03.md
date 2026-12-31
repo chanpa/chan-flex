@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Hold and Cardio timers (#445)
+
+`test_mobile_hold_and_cardio` stops the left side at three seconds, checks
+rest stays hidden until logging, then saves 8 seconds with 12 kg. Reload
+keeps the side partial and rest active.
+
 ### Session Set controls (#444)
 
 `test_active_workout_logs_set_and_finishes_session` holds an accepted

@@ -1247,3 +1247,12 @@ html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-ch
 @media (max-width:365px) {
     .btn-primary[data-log] { gap:6px; }
 }
+.input-field[data-density="cardio"] {
+    min-height:46px; padding-inline:12px; margin-top:7px;
+    font-weight:500; line-height:1.2;
+}
+.input-field[data-duration-part] { padding-inline:0; font-weight:bold; font-size:20px; }
+.input-field[data-preparation] { width:5rem; }
+.btn-primary[data-timer-action] { background:var(--tint); color:var(--accent); }
+.btn-ghost[data-timer-action="start"] { background:var(--accent-wash); color:var(--accent); }
+.btn-ghost[data-cardio-action] { margin-top:12px; }

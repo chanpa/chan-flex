@@ -516,14 +516,22 @@ async def test_stale_timer_controls_and_finish_review_after_reselection(
         await expect(page.get_by_text("Skipped", exact=True).first).to_be_visible()
 
 
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
 async def test_finish_refresh_after_another_tab_times_a_different_option(
-    browser, browser_app
+    browser, browser_app, width, theme
 ):
     async with cardio_session(browser, browser_app, "Changed timer") as (
         page,
         _,
         second,
     ):
+        await page.set_viewport_size({"width": width, "height": 844})
+        await page.evaluate("theme => localStorage.setItem('theme', theme)", theme)
+        await page.reload()
+        await expect(page.locator("html")).to_have_class(
+            "light" if theme == "light" else ""
+        )
         await jump_to(second)
         await second.get_by_label("Minutes", exact=True).fill("05")
         await second.get_by_label("Seconds", exact=True).fill("15")
@@ -547,14 +555,15 @@ async def test_finish_refresh_after_another_tab_times_a_different_option(
         await expect(dialog).to_contain_text("Cycling")
         await discard.click()
         refresh = page.get_by_role("button", name="Refresh session")
-        await expect(refresh).to_be_visible()
+        await expect(refresh).to_be_focused()
+        await refresh.click(trial=True)
         await expect(
             page.get_by_text("Refreshing discards unsaved entries.", exact=False)
         ).to_be_visible()
         await expect(second.get_by_label("Minutes", exact=True)).to_have_value("05")
         await expect(second.get_by_label("Seconds", exact=True)).to_have_value("15")
 
-        await refresh.click()
+        await refresh.press("Enter")
         await expect(page.get_by_role("button", name="Pause timer")).to_be_visible()
         await confirm_finish(page)
         await expect(dialog).to_contain_text("Outdoor Walking")

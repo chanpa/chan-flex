@@ -42,11 +42,18 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [breadcrumbs](#breadcrumbs) · Show a slash-separated path back to a parent
 - [calendar-grid](#calendar-grid) · Locate dates by weekday and month
 - [card-bindings](#card-bindings) · Connect a selected Exercise to its controls
+- [cardio-entry](#cardio-entry) · Compare previous Cardio and record one effort
+- [cardio-field](#cardio-field) · Enter duration, distance or a supported measurement
+- [cardio-fields](#cardio-fields) · Enter or correct Cardio measurements and notes
 - [cardio-fields-form](#cardio-fields-form) · Set applicable cardio measurements
 - [cardio-lines](#cardio-lines) · Inspect the recorded Cardio occurrences
+- [cardio-measurement](#cardio-measurement) · Display one saved measurement or target
 - [cardio-measures](#cardio-measures) · Read measurements with their saved units
 - [cardio-outcome](#cardio-outcome) · Compare a Cardio occurrence with its target
 - [cardio-prescription](#cardio-prescription) · Read captured Cardio targets
+- [cardio-rate](#cardio-rate) · Preview average pace and speed
+- [cardio-save](#cardio-save) · Use last, save or retry a Cardio result
+- [cardio-target](#cardio-target) · Read a compact Cardio target during logging
 - [catalog-actions](#catalog-actions) · Choose a scheduled Workout, destination Program or existing copy
 - [catalog-choice](#catalog-choice) · Pick one filter value or All
 - [catalog-cover](#catalog-cover) · Choose a listing cover or fallback
@@ -112,6 +119,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [draft-symbols](#draft-symbols) · Supply order controls and icons for browser-created choices
 - [draft-targets](#draft-targets) · Prescribe targets and coaching notes for one Workout choice
 - [draft-tools](#draft-tools) · Align the controls for one draft item
+- [duration-entry](#duration-entry) · Fill a stopped or previous duration
 - [duration-label](#duration-label) · Display a compact planned duration
 - [edit-exercise-details](#edit-exercise-details) · Correct personal guidance and demo URL
 - [edit-exercise-equipment](#edit-exercise-equipment) · Correct category and equipment requirements together
@@ -120,6 +128,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [effort-notes](#effort-notes) · Read private notes and discomfort ratings
 - [effort-records](#effort-records) · Match record badges to individual efforts
 - [effort-stepper](#effort-stepper) · Adjust weight, reps or seconds beside a typed value
+- [effort-timer](#effort-timer) · Start, pause, resume or stop a Hold or Cardio timer
 - [elapsed-clock](#elapsed-clock) · Refresh elapsed training time
 - [elapsed-time](#elapsed-time) · Show when training began
 - [embedded-creation](#embedded-creation) · Submit a private Exercise without losing the parent draft
@@ -210,6 +219,8 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [history-results](#history-results) · Reveal more matching attempts
 - [history-star](#history-star) · Highlight record counts and changes to a prescription
 - [history-status](#history-status) · Select one session filter
+- [hold-clock](#hold-clock) · Show preparation and hold overtime
+- [hold-cues](#hold-cues) · Save preparation and sound or vibration preferences
 - [hold-metrics](#hold-metrics) · Show best holds and the winning side
 - [hold-preferences](#hold-preferences) · Save hold countdown and cues
 - [hold-review](#hold-review) · Review resistance after qualifying holds
@@ -228,11 +239,13 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [library-return](#library-return) · Keep search and result anchors on Library return links
 - [library-search](#library-search) · Preserve private collection criteria when searching
 - [listing-card](#listing-card) · Open a catalog result or remove a saved bookmark
+- [live-measurements](#live-measurements) · Refresh saved Cardio measurements
 - [log-label](#log-label) · Label the primary action for the current effort
 - [logging-dock](#logging-dock) · Reach Log, Order and rest while training
 - [main-navigation](#main-navigation) · Move between Dashboard, Library, Progress, Sessions and Discover
 - [manage-exercise](#manage-exercise) · Group private Exercise settings and publication
 - [measure-menu](#measure-menu) · Pick a measure from the chart title
+- [measurement-events](#measurement-events) · Select duration digits and expose invalid fields
 - [menu-panel](#menu-panel) · Offer a compact disclosure panel without script
 - [metric-card](#metric-card) · Read a summary and select a measure
 - [metric-comparison](#metric-comparison) · Compare the applied range with the previous period
@@ -460,6 +473,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [run-history](#run-history) · Inspect previous Runs and open their Progress
 - [run-pause](#run-pause) · Pause or resume the current Program Run
 - [run-status](#run-status) · Show Program week and availability
+- [running-effort](#running-effort) · Find the active effort for Finish
 - [saved-bar](#saved-bar) · Edit or undo the latest eligible result
 - [saved-event](#saved-event) · Announce accepted result revisions
 - [saved-grid](#saved-grid) · Review bookmarked results with removal controls
@@ -506,6 +520,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [sheet-open](#sheet-open) · Show a session sheet
 - [sign-in](#sign-in) · Sign in with Google
 - [site-header](#site-header) · Return home and reach private destinations or sign in
+- [skipped-efforts](#skipped-efforts) · Reveal unfinished exercises before Finish
 - [source-comparison](#source-comparison) · Compare a placement with its Library source
 - [source-decision](#source-decision) · Keep a placement or adopt the reviewed source
 - [source-version](#source-version) · Read a complete side of the source comparison
@@ -541,6 +556,17 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [theme](#theme) · Choose a semantic color or cover and restore the saved theme before paint
 - [theme-behavior](#theme-behavior) · Update theme action labels and remember appearance locally
 - [theme-switch](#theme-switch) · Switch between light and dark appearance
+- [timer-bindings](#timer-bindings) · Connect clocks and Finish to the active session
+- [timer-change](#timer-change) · Request a timer action and show errors
+- [timer-clock](#timer-clock) · Update both live clocks through preparation and overtime
+- [timer-control](#timer-control) · Bind timer actions to the correct effort
+- [timer-cue](#timer-cue) · Signal hold start or target
+- [timer-decision](#timer-decision) · Finish with a running effort or return to training
+- [timer-duration](#timer-duration) · Format effort time
+- [timer-finish](#timer-finish) · Submit a reviewed timer decision safely
+- [timer-refresh](#timer-refresh) · Offer Refresh session after another tab changes exercise
+- [timer-review](#timer-review) · Identify the running effort during Finish
+- [timer-snapshot](#timer-snapshot) · Restore effort controls and keyboard focus
 - [toggle-targets](#toggle-targets) · Expand or collapse all target disclosures
 - [training-action](#training-action) · Start or resume training in a recommendation
 - [training-calendar](#training-calendar) · Browse the last year of local training
@@ -548,6 +574,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [training-choices](#training-choices) · Review available starts within one Program
 - [training-counts](#training-counts) · Open personal Programs, Workouts and Exercises by count
 - [training-day](#training-day) · Inspect completed and scheduled training for one date
+- [training-disclosure](#training-disclosure) · Expand a compact review beside a training summary
 - [training-frame](#training-frame) · Keep the active logger and queue reachable
 - [training-heading](#training-heading) · Name and dismiss an Active Session dialog
 - [training-links](#training-links) · Open Program details and scheduling from training
@@ -568,6 +595,7 @@ Generated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md
 - [unavailable-programs](#unavailable-programs) · Remove withdrawn Programs from Saved
 - [undo-result](#undo-result) · Reopen an eligible result after Undo
 - [upcoming-action](#upcoming-action) · Generate next Exercise and return to timer actions
+- [use-previous-cardio](#use-previous-cardio) · Copy applicable Cardio values
 - [variation-credit](#variation-credit) · Credit the original plan and public author
 - [visit-fallback](#visit-fallback) · Pair a Regular Workout without scripts
 - [visit-handoff](#visit-handoff) · Continue or end a paired visit
@@ -721,7 +749,7 @@ Navigate, submit, cancel or perform a secondary or destructive action
 - **Alternatives** Use primary-action or secondary-action directly for native markup.
 - **Example** [components/choice_sheet.html:72](../app/frontend/templates/components/choice_sheet.html#L72)
 - [Local gallery](http://127.0.0.1:8023/#action) · [Scenario](gallery/action.html) · Button, Link, Submit, Disabled, Busy, Destructive, Cancel
-- **Consumers** [_account.html:105](../app/frontend/templates/_account.html#L105), [_hold_preferences.html:14](../app/frontend/templates/_hold_preferences.html#L14), [_weight_step.html:14](../app/frontend/templates/_weight_step.html#L14), [components/choice_sheet.html:72](../app/frontend/templates/components/choice_sheet.html#L72), [components/collections.html:74](../app/frontend/templates/components/collections.html#L74), [components/draft_actions.html:79](../app/frontend/templates/components/draft_actions.html#L79), [components/forms.html:86](../app/frontend/templates/components/forms.html#L86), [components/input_dialog.html:20](../app/frontend/templates/components/input_dialog.html#L20), [components/preferences.html:45](../app/frontend/templates/components/preferences.html#L45), [components/preview_sheet.html:81](../app/frontend/templates/components/preview_sheet.html#L81), [components/publication.html:16](../app/frontend/templates/components/publication.html#L16), [exercises/_management.html:46](../app/frontend/templates/exercises/_management.html#L46), [programs/_details.html:8](../app/frontend/templates/programs/_details.html#L8), [programs/_follow_actions.html:21](../app/frontend/templates/programs/_follow_actions.html#L21), [programs/_preferences.html:4](../app/frontend/templates/programs/_preferences.html#L4), [programs/restart_options.html:73](../app/frontend/templates/programs/restart_options.html#L73), [progress/_controls_script.html:8](../app/frontend/templates/progress/_controls_script.html#L8), [progress/_filters.html:74](../app/frontend/templates/progress/_filters.html#L74)
+- **Consumers** [_account.html:105](../app/frontend/templates/_account.html#L105), [_hold_preferences.html:14](../app/frontend/templates/_hold_preferences.html#L14), [_weight_step.html:14](../app/frontend/templates/_weight_step.html#L14), [components/choice_sheet.html:72](../app/frontend/templates/components/choice_sheet.html#L72), [components/collections.html:74](../app/frontend/templates/components/collections.html#L74), [components/draft_actions.html:79](../app/frontend/templates/components/draft_actions.html#L79), [components/forms.html:91](../app/frontend/templates/components/forms.html#L91), [components/input_dialog.html:20](../app/frontend/templates/components/input_dialog.html#L20), [components/preferences.html:45](../app/frontend/templates/components/preferences.html#L45), [components/preview_sheet.html:81](../app/frontend/templates/components/preview_sheet.html#L81), [components/publication.html:16](../app/frontend/templates/components/publication.html#L16), [exercises/_management.html:46](../app/frontend/templates/exercises/_management.html#L46), [programs/_details.html:8](../app/frontend/templates/programs/_details.html#L8), [programs/_follow_actions.html:21](../app/frontend/templates/programs/_follow_actions.html#L21), [programs/_preferences.html:4](../app/frontend/templates/programs/_preferences.html#L4), [programs/restart_options.html:73](../app/frontend/templates/programs/restart_options.html#L73), [progress/_controls_script.html:8](../app/frontend/templates/progress/_controls_script.html#L8), [progress/_filters.html:74](../app/frontend/templates/progress/_filters.html#L74)
 - **Verify** `e2e/test_ui_gallery.py::test_gallery_form_actions`
 
 ### action-label
@@ -1249,6 +1277,51 @@ Connect a selected Exercise to its controls
 - **Consumers** [static/active-session.js:433](../app/frontend/static/active-session.js#L433)
 - **Verify** `e2e/test_exercise_alternatives.py::test_exercise_guide_and_picker`
 
+### cardio-entry
+
+Compare previous Cardio and record one effort
+
+- sessions/_cardio.html · current · [sessions/_cardio.html:74](../app/frontend/templates/sessions/_cardio.html#L74)
+- **Inputs** Cardio card, session and occurrence
+- **Variants** With or without Use last
+- **States** Blank, saving, rejected or saved
+- **Constraints** Keep prior notes separate from the new effort.
+- **Alternatives** Cardio outcome is read-only.
+- **Example** [sessions/active.html:97](../app/frontend/templates/sessions/active.html#L97)
+- No live example
+- **Consumers** [sessions/active.html:97](../app/frontend/templates/sessions/active.html#L97)
+- **Verify** `e2e/test_cardio_session.py::test_use_last_preserves_cardio_timer_and_validates_metres`
+
+### cardio-field
+
+Enter duration, distance or a supported measurement
+
+- sessions/_cardio.html · current · [sessions/_cardio.html:16](../app/frontend/templates/sessions/_cardio.html#L16)
+- **Inputs** Field and occurrence ID
+- **Variants** Hours, minutes and seconds or unit-labelled quantity
+- **States** Blank, zero, edited or invalid
+- **Constraints** Cap minutes and seconds at 59.
+- **Alternatives** Step controls change a single strength value.
+- **Example** [sessions/_cardio.html:304](../app/frontend/templates/sessions/_cardio.html#L304)
+- No live example
+- **Consumers** [sessions/_cardio.html:304](../app/frontend/templates/sessions/_cardio.html#L304)
+- **Verify** `e2e/test_effort_timers.py::test_effort_timer_propagation`
+
+### cardio-fields
+
+Enter or correct Cardio measurements and notes
+
+- sessions/_cardio.html · current · [sessions/_cardio.html:295](../app/frontend/templates/sessions/_cardio.html#L295)
+- **Inputs** Cardio card and occurrence ID
+- **Variants** Expanded prescription or optional More details
+- **States** Editable, pending, hidden or invalid
+- **Constraints** Keep pace units and previous rates separate.
+- **Alternatives** Set fields pair strength values.
+- **Example** [sessions/_cardio.html:124](../app/frontend/templates/sessions/_cardio.html#L124)
+- No live example
+- **Consumers** [sessions/_cardio.html:124](../app/frontend/templates/sessions/_cardio.html#L124)
+- **Verify** `e2e/test_effort_timers.py::test_effort_timer_propagation`
+
 ### cardio-fields-form
 
 Set applicable cardio measurements
@@ -1279,26 +1352,41 @@ Inspect the recorded Cardio occurrences
 - **Consumers** [progress/_exercise.html:259](../app/frontend/templates/progress/_exercise.html#L259)
 - **Verify** `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown`
 
+### cardio-measurement
+
+Display one saved measurement or target
+
+- sessions/_cardio.html · current · [sessions/_cardio.html:1](../app/frontend/templates/sessions/_cardio.html#L1)
+- **Inputs** Label and formatted value
+- **Variants** Static row or live template
+- **States** Recorded, corrected or restored
+- **Constraints** Use the same template for client updates.
+- **Alternatives** Cardio field collects actuals.
+- **Example** [sessions/_cardio.html:146](../app/frontend/templates/sessions/_cardio.html#L146)
+- No live example
+- **Consumers** [sessions/_cardio.html:11](../app/frontend/templates/sessions/_cardio.html#L11)
+- **Verify** `e2e/test_effort_timers.py::test_effort_timer_propagation`
+
 ### cardio-measures
 
 Read measurements with their saved units
 
-- sessions/_cardio.html · current · [sessions/_cardio.html:2](../app/frontend/templates/sessions/_cardio.html#L2)
+- sessions/_cardio.html · current · [sessions/_cardio.html:8](../app/frontend/templates/sessions/_cardio.html#L8)
 - **Inputs** Formatted rows
 - **Variants** Target or result
 - **States** Recorded or absent
 - **Constraints** Retain measured zeros.
 - **Alternatives** Actual fields collect input.
-- **Example** [sessions/_cardio.html:60](../app/frontend/templates/sessions/_cardio.html#L60)
+- **Example** [sessions/_cardio.html:67](../app/frontend/templates/sessions/_cardio.html#L67)
 - No live example
-- **Consumers** [sessions/_cardio.html:60](../app/frontend/templates/sessions/_cardio.html#L60), [workouts/_positions.html:337](../app/frontend/templates/workouts/_positions.html#L337), [workouts/next_targets.html:40](../app/frontend/templates/workouts/next_targets.html#L40)
+- **Consumers** [sessions/_cardio.html:67](../app/frontend/templates/sessions/_cardio.html#L67), [workouts/_positions.html:337](../app/frontend/templates/workouts/_positions.html#L337), [workouts/next_targets.html:40](../app/frontend/templates/workouts/next_targets.html#L40)
 - **Verify** `e2e/test_cardio_exercise_progress.py::test_saved_result_propagation`
 
 ### cardio-outcome
 
 Compare a Cardio occurrence with its target
 
-- sessions/_cardio.html · current · [sessions/_cardio.html:242](../app/frontend/templates/sessions/_cardio.html#L242)
+- sessions/_cardio.html · current · [sessions/_cardio.html:159](../app/frontend/templates/sessions/_cardio.html#L159)
 - **Inputs** Cardio card
 - **Variants** Active review or finished result
 - **States** Skipped or recorded
@@ -1313,16 +1401,61 @@ Compare a Cardio occurrence with its target
 
 Read captured Cardio targets
 
-- sessions/_cardio.html · current · [sessions/_cardio.html:57](../app/frontend/templates/sessions/_cardio.html#L57)
+- sessions/_cardio.html · current · [sessions/_cardio.html:64](../app/frontend/templates/sessions/_cardio.html#L64)
 - **Inputs** Target measurements and notes
 - **Variants** Measurements or notes
 - **States** Known or omitted
 - **Constraints** Only use captured facts.
 - **Alternatives** Report dose describes strength.
-- **Example** [sessions/_cardio.html:245](../app/frontend/templates/sessions/_cardio.html#L245)
+- **Example** [sessions/_cardio.html:162](../app/frontend/templates/sessions/_cardio.html#L162)
 - No live example
-- **Consumers** [sessions/_cardio.html:245](../app/frontend/templates/sessions/_cardio.html#L245), [static/workout-draft.js:454](../app/frontend/static/workout-draft.js#L454)
+- **Consumers** [sessions/_cardio.html:162](../app/frontend/templates/sessions/_cardio.html#L162), [static/workout-draft.js:454](../app/frontend/static/workout-draft.js#L454)
 - **Verify** `e2e/test_cardio_exercise_progress.py::test_saved_result_propagation`
+
+### cardio-rate
+
+Preview average pace and speed
+
+- static/active-session.js · current · [static/active-session.js:257](../app/frontend/static/active-session.js#L257)
+- **Inputs** Distance, duration and activity units
+- **Variants** Metres or kilometres
+- **States** Incomplete, invalid or calculated
+- **Constraints** Match saved rounding.
+- **Alternatives** Reports use accepted values.
+- **Example** [static/active-session.js:239](../app/frontend/static/active-session.js#L239)
+- No live example
+- **Consumers** [static/active-session.js:239](../app/frontend/static/active-session.js#L239)
+- **Verify** `e2e/test_cardio_session.py::test_use_last_preserves_cardio_timer_and_validates_metres`
+
+### cardio-save
+
+Use last, save or retry a Cardio result
+
+- static/active-session.js · current · [static/active-session.js:290](../app/frontend/static/active-session.js#L290)
+- **Inputs** Occurrence form and current selection
+- **Variants** Initial save or correction
+- **States** Pending, rejected, retry, saved or finished
+- **Constraints** Preserve drafts after unrelated timer updates.
+- **Alternatives** Set save handles strength.
+- **Example** [static/active-session.js:471](../app/frontend/static/active-session.js#L471)
+- No live example
+- **Consumers** [static/active-session.js:471](../app/frontend/static/active-session.js#L471)
+- **Verify** `e2e/test_cardio_session.py::test_mobile_mixed_session_records_repeated_cardio_and_strength`
+
+### cardio-target
+
+Read a compact Cardio target during logging
+
+- sessions/_cardio.html · current · [sessions/_cardio.html:282](../app/frontend/templates/sessions/_cardio.html#L282)
+- **Inputs** Captured summary and notes
+- **Variants** Duration, distance or both
+- **States** Prescribed or open
+- **Constraints** Keep prescribed notes above actuals.
+- **Alternatives** Cardio prescription lists each measure in reports.
+- **Example** [sessions/_cardio.html:78](../app/frontend/templates/sessions/_cardio.html#L78)
+- No live example
+- **Consumers** [sessions/_cardio.html:78](../app/frontend/templates/sessions/_cardio.html#L78)
+- **Verify** `e2e/test_cardio_session.py::test_mobile_mixed_session_records_repeated_cardio_and_strength`
 
 ### catalog-actions
 
@@ -1448,15 +1581,15 @@ Toggle a checkbox independently
 
 Choose one radio option by keyboard
 
-- Shared controls · current · [components/forms.html:151](../app/frontend/templates/components/forms.html#L151)
+- Shared controls · current · [components/forms.html:156](../app/frontend/templates/components/forms.html#L156)
 - **Inputs** Name, legend, value-label-hint triples and selected value
 - **Variants** Single native fieldset for Program role or Exercise type
 - **States** Selected, unselected, arrow key focus
 - **Constraints** Use one name for the group.
 - **Alternatives** checkbox for independent choices
-- **Example** [components/forms.html:175](../app/frontend/templates/components/forms.html#L175)
+- **Example** [components/forms.html:180](../app/frontend/templates/components/forms.html#L180)
 - [Local gallery](http://127.0.0.1:8023/#choice-group) · [Scenario](gallery/choice-group.html) · Regular, Supplementary
-- **Consumers** [components/exercise_editor.html:206](../app/frontend/templates/components/exercise_editor.html#L206), [components/forms.html:175](../app/frontend/templates/components/forms.html#L175)
+- **Consumers** [components/exercise_editor.html:206](../app/frontend/templates/components/exercise_editor.html#L206), [components/forms.html:180](../app/frontend/templates/components/forms.html#L180)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_form_controls`
 
 ### choice-label
@@ -1797,7 +1930,7 @@ Coordinate saved result review and keyboard retry
 - **Inputs** Correction handlers and refresh callback
 - **Variants** List, result or rating
 - **States** Dirty, pending, failed, retried or finished
-- **Constraints** Preserve unsaved corrections and retry a failed rating independently.
+- **Constraints** Focus Retry changes after a failed set or Cardio request. Keep validation editable and retry a failed rating independently.
 - **Alternatives** Log updates the focused row directly.
 - **Example** [static/active-session.js:750](../app/frontend/static/active-session.js#L750)
 - No live example
@@ -2009,9 +2142,9 @@ Rate an Exercise privately from zero to ten
 - **States** Unset, draft, pending, saved or rejected
 - **Constraints** Keep zero distinct from clearing the rating.
 - **Alternatives** Set notes are specific to one effort.
-- **Example** [sessions/active.html:199](../app/frontend/templates/sessions/active.html#L199)
+- **Example** [sessions/active.html:138](../app/frontend/templates/sessions/active.html#L138)
 - No live example
-- **Consumers** [sessions/active.html:199](../app/frontend/templates/sessions/active.html#L199)
+- **Consumers** [sessions/active.html:138](../app/frontend/templates/sessions/active.html#L138)
 - **Verify** `e2e/test_set_controls.py::test_set_control_propagation`
 
 ### discover-navigation
@@ -2299,6 +2432,21 @@ Align the controls for one draft item
 - **Consumers** [components/workout_editor.html:45](../app/frontend/templates/components/workout_editor.html#L45), [static/workout-draft.js:441](../app/frontend/static/workout-draft.js#L441)
 - **Verify** `e2e/test_workout_creation.py::test_empty_draft_transitions`
 
+### duration-entry
+
+Fill a stopped or previous duration
+
+- static/active-session.js · current · [static/active-session.js:234](../app/frontend/static/active-session.js#L234)
+- **Inputs** Form and elapsed seconds
+- **Variants** Manual or timer input
+- **States** Editable or restored
+- **Constraints** Fill all three parts and refresh rates.
+- **Alternatives** Timer duration formats the live clock.
+- **Example** [static/active-session.js:246](../app/frontend/static/active-session.js#L246)
+- No live example
+- **Consumers** [static/active-session.js:246](../app/frontend/static/active-session.js#L246)
+- **Verify** `e2e/test_cardio_session.py::test_mobile_mixed_session_records_repeated_cardio_and_strength`
+
 ### duration-label
 
 Display a compact planned duration
@@ -2419,6 +2567,21 @@ Adjust weight, reps or seconds beside a typed value
 - **Consumers** [sessions/_sets.html:157](../app/frontend/templates/sessions/_sets.html#L157)
 - **Verify** `e2e/test_set_controls.py::test_set_control_propagation`
 
+### effort-timer
+
+Start, pause, resume or stop a Hold or Cardio timer
+
+- sessions/_cardio.html · current · [sessions/_cardio.html:168](../app/frontend/templates/sessions/_cardio.html#L168)
+- **Inputs** Target seconds and optional set, side and preparation
+- **Variants** Hold countdown or Cardio stopwatch
+- **States** Ready, preparing, running, paused, overtime, stopped or failed
+- **Constraints** Use the set status for Hold and a local status for Cardio.
+- **Alternatives** Rest actions count time between sets.
+- **Example** [sessions/active.html:127](../app/frontend/templates/sessions/active.html#L127)
+- No live example
+- **Consumers** [sessions/_cardio.html:112](../app/frontend/templates/sessions/_cardio.html#L112), [sessions/active.html:127](../app/frontend/templates/sessions/active.html#L127)
+- **Verify** `e2e/test_effort_timers.py::test_effort_timer_propagation`
+
 ### elapsed-clock
 
 Refresh elapsed training time
@@ -2483,15 +2646,15 @@ Explain an unavailable Exercise measurement
 
 Enter a labeled text, number or multiline value
 
-- Shared controls · current · [components/forms.html:92](../app/frontend/templates/components/forms.html#L92)
+- Shared controls · current · [components/forms.html:97](../app/frontend/templates/components/forms.html#L97)
 - **Inputs** Name, label, value, placeholder, kind, required, limit, minimum, maximum, validate, error, autofocus, draft
 - **Variants** Text, bounded number or two-row multiline. Use draft=true for responsive stacked fields.
 - **States** Blank, retained value, required, optional and invalid
 - **Constraints** Provide bounds for numbers. Use validate for inline text and number errors.
 - **Alternatives** select-field for fixed values
-- **Example** [components/forms.html:139](../app/frontend/templates/components/forms.html#L139)
+- **Example** [components/forms.html:144](../app/frontend/templates/components/forms.html#L144)
 - [Local gallery](http://127.0.0.1:8023/#entry-field) · [Scenario](gallery/entry-field.html) · Text, Number, Multiline, Invalid
-- **Consumers** [components/forms.html:139](../app/frontend/templates/components/forms.html#L139), [components/input_dialog.html:16](../app/frontend/templates/components/input_dialog.html#L16)
+- **Consumers** [components/forms.html:144](../app/frontend/templates/components/forms.html#L144), [components/input_dialog.html:16](../app/frontend/templates/components/input_dialog.html#L16)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_form_controls`
 
 ### equipment-alternatives
@@ -3324,14 +3487,14 @@ Compose the Exercises results fragment
 Announce validation errors, retry, saving or success feedback
 
 - Shared controls · current · [components/forms.html:27](../app/frontend/templates/components/forms.html#L27)
-- **Inputs** Unique id (none for the per-form saving status), message, kind
-- **Variants** Error alert, retry for a hidden embedded save failure, plain-error for inherited field text, warning for a highlighted conflict, status for polite updates, saving for a screen reader announcement during submission or receipt for a separate acknowledgement
+- **Inputs** Unique id (none for saving or compact-status), message, kind
+- **Variants** Use compact-status for a neutral, locally scoped timer or effort message. Error alert, retry for a hidden embedded save failure, plain-error for inherited field text, warning for a highlighted conflict, status for polite updates, saving for a screen reader announcement during submission or receipt for a separate acknowledgement
 - **States** Error, retry, saving and success
 - **Constraints** Keep the live region mounted for asynchronous messages.
 - **Alternatives** Native constraints for immediate invalid input
-- **Example** [components/forms.html:79](../app/frontend/templates/components/forms.html#L79)
+- **Example** [components/forms.html:84](../app/frontend/templates/components/forms.html#L84)
 - [Local gallery](http://127.0.0.1:8023/#feedback) · [Scenario](gallery/feedback.html) · Error, Retry, Saving, Success
-- **Consumers** [_account.html:104](../app/frontend/templates/_account.html#L104), [_hold_preferences.html:12](../app/frontend/templates/_hold_preferences.html#L12), [_weight_step.html:12](../app/frontend/templates/_weight_step.html#L12), [components/choice_sheet.html:75](../app/frontend/templates/components/choice_sheet.html#L75), [components/draft_actions.html:68](../app/frontend/templates/components/draft_actions.html#L68), [components/editor_fields.html:35](../app/frontend/templates/components/editor_fields.html#L35), [components/exercise_editor.html:61](../app/frontend/templates/components/exercise_editor.html#L61), [components/forms.html:79](../app/frontend/templates/components/forms.html#L79), [components/publication.html:25](../app/frontend/templates/components/publication.html#L25), [components/schedule.html:7](../app/frontend/templates/components/schedule.html#L7), [exercises/_management.html:18](../app/frontend/templates/exercises/_management.html#L18), [home/_reminders.html:30](../app/frontend/templates/home/_reminders.html#L30), [home/_schedule.html:69](../app/frontend/templates/home/_schedule.html#L69), [home/_workout_row.html:81](../app/frontend/templates/home/_workout_row.html#L81), [programs/_comparison.html:8](../app/frontend/templates/programs/_comparison.html#L8), [programs/_publication.html:64](../app/frontend/templates/programs/_publication.html#L64), [progress/_controls_script.html:2](../app/frontend/templates/progress/_controls_script.html#L2), [progress/_filters.html:80](../app/frontend/templates/progress/_filters.html#L80), [sessions/_visit.html:28](../app/frontend/templates/sessions/_visit.html#L28), [sessions/active.html:193](../app/frontend/templates/sessions/active.html#L193), [workouts/_details.html:48](../app/frontend/templates/workouts/_details.html#L48), [workouts/_positions.html:228](../app/frontend/templates/workouts/_positions.html#L228), [workouts/_prescribe.html:21](../app/frontend/templates/workouts/_prescribe.html#L21), [workouts/_reminder.html:178](../app/frontend/templates/workouts/_reminder.html#L178), [workouts/_settings.html:86](../app/frontend/templates/workouts/_settings.html#L86), [workouts/next_targets.html:133](../app/frontend/templates/workouts/next_targets.html#L133), [workouts/review.html:97](../app/frontend/templates/workouts/review.html#L97)
+- **Consumers** [_account.html:104](../app/frontend/templates/_account.html#L104), [_hold_preferences.html:12](../app/frontend/templates/_hold_preferences.html#L12), [_weight_step.html:12](../app/frontend/templates/_weight_step.html#L12), [components/choice_sheet.html:75](../app/frontend/templates/components/choice_sheet.html#L75), [components/draft_actions.html:68](../app/frontend/templates/components/draft_actions.html#L68), [components/editor_fields.html:35](../app/frontend/templates/components/editor_fields.html#L35), [components/exercise_editor.html:61](../app/frontend/templates/components/exercise_editor.html#L61), [components/forms.html:84](../app/frontend/templates/components/forms.html#L84), [components/publication.html:25](../app/frontend/templates/components/publication.html#L25), [components/schedule.html:7](../app/frontend/templates/components/schedule.html#L7), [exercises/_management.html:18](../app/frontend/templates/exercises/_management.html#L18), [home/_reminders.html:30](../app/frontend/templates/home/_reminders.html#L30), [home/_schedule.html:69](../app/frontend/templates/home/_schedule.html#L69), [home/_workout_row.html:81](../app/frontend/templates/home/_workout_row.html#L81), [programs/_comparison.html:8](../app/frontend/templates/programs/_comparison.html#L8), [programs/_publication.html:64](../app/frontend/templates/programs/_publication.html#L64), [progress/_controls_script.html:2](../app/frontend/templates/progress/_controls_script.html#L2), [progress/_filters.html:80](../app/frontend/templates/progress/_filters.html#L80), [sessions/_cardio.html:132](../app/frontend/templates/sessions/_cardio.html#L132), [sessions/_visit.html:28](../app/frontend/templates/sessions/_visit.html#L28), [sessions/active.html:132](../app/frontend/templates/sessions/active.html#L132), [workouts/_details.html:48](../app/frontend/templates/workouts/_details.html#L48), [workouts/_positions.html:228](../app/frontend/templates/workouts/_positions.html#L228), [workouts/_prescribe.html:21](../app/frontend/templates/workouts/_prescribe.html#L21), [workouts/_reminder.html:178](../app/frontend/templates/workouts/_reminder.html#L178), [workouts/_settings.html:86](../app/frontend/templates/workouts/_settings.html#L86), [workouts/next_targets.html:133](../app/frontend/templates/workouts/next_targets.html#L133), [workouts/review.html:97](../app/frontend/templates/workouts/review.html#L97)
 - **Verify** `e2e/test_ui_gallery.py::test_gallery_form_actions`
 
 ### field-label
@@ -3769,6 +3932,36 @@ Select one session filter
 - **Consumers** [sessions/_history.html:19](../app/frontend/templates/sessions/_history.html#L19)
 - **Verify** `e2e/test_application_journeys.py::test_filter_session_history_and_return`
 
+### hold-clock
+
+Show preparation and hold overtime
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:31](../app/frontend/static/cardio-timers.js#L31)
+- **Inputs** Elapsed time, state and target
+- **Variants** Countdown or positive overtime
+- **States** Ready, preparing, paused, holding or stopped
+- **Constraints** Exclude preparation from stopped time.
+- **Alternatives** Cardio counts up.
+- **Example** [static/cardio-timers.js:59](../app/frontend/static/cardio-timers.js#L59)
+- No live example
+- **Consumers** [static/cardio-timers.js:59](../app/frontend/static/cardio-timers.js#L59)
+- **Verify** `e2e/test_hold_timer.py::test_mobile_hold_and_cardio`
+
+### hold-cues
+
+Save preparation and sound or vibration preferences
+
+- static/active-session.js · current · [static/active-session.js:1317](../app/frontend/static/active-session.js#L1317)
+- **Inputs** Hold preferences, target and rest events
+- **Variants** Audio, haptic or visual only
+- **States** Unsaved, enabled, unavailable or rejected
+- **Constraints** Keep local preparation overrides.
+- **Alternatives** Timer cue signals the boundary.
+- **Example** [static/active-session.js:744](../app/frontend/static/active-session.js#L744)
+- No live example
+- **Consumers** [static/active-session.js:744](../app/frontend/static/active-session.js#L744)
+- **Verify** `e2e/test_hold_timer.py::test_mobile_hold_and_cardio`
+
 ### hold-metrics
 
 Show best holds and the winning side
@@ -3826,7 +4019,7 @@ Add a decorative action or navigation icon
 - **Alternatives** Use anatomy for data-driven muscle diagrams.
 - **Example** [_account.html:14](../app/frontend/templates/_account.html#L14)
 - No live example
-- **Consumers** [_account.html:14](../app/frontend/templates/_account.html#L14), [components/bookmark.html:21](../app/frontend/templates/components/bookmark.html#L21), [components/catalog_card.html:13](../app/frontend/templates/components/catalog_card.html#L13), [components/catalog_filters.html:42](../app/frontend/templates/components/catalog_filters.html#L42), [components/choice_sheet.html:13](../app/frontend/templates/components/choice_sheet.html#L13), [components/collections.html:55](../app/frontend/templates/components/collections.html#L55), [components/create.html:6](../app/frontend/templates/components/create.html#L6), [components/discovery.html:27](../app/frontend/templates/components/discovery.html#L27), [components/draft_actions.html:4](../app/frontend/templates/components/draft_actions.html#L4), [components/draft_picker.html:22](../app/frontend/templates/components/draft_picker.html#L22), [components/exercise_editor.html:6](../app/frontend/templates/components/exercise_editor.html#L6), [components/forms.html:21](../app/frontend/templates/components/forms.html#L21), [components/library_cards.html:108](../app/frontend/templates/components/library_cards.html#L108), [components/picker.html:47](../app/frontend/templates/components/picker.html#L47), [components/preview_banner.html:24](../app/frontend/templates/components/preview_banner.html#L24), [components/preview_sheet.html:27](../app/frontend/templates/components/preview_sheet.html#L27), [components/private_exercises.html:36](../app/frontend/templates/components/private_exercises.html#L36), [components/program_editor.html:10](../app/frontend/templates/components/program_editor.html#L10), [components/publication.html:5](../app/frontend/templates/components/publication.html#L5), [components/resume.html:28](../app/frontend/templates/components/resume.html#L28), [components/schedule.html:5](../app/frontend/templates/components/schedule.html#L5), [components/shell.html:25](../app/frontend/templates/components/shell.html#L25), [components/template_picker.html:6](../app/frontend/templates/components/template_picker.html#L6), [components/ui.html:19](../app/frontend/templates/components/ui.html#L19), [components/workout_editor.html:19](../app/frontend/templates/components/workout_editor.html#L19), [error.html:37](../app/frontend/templates/error.html#L37), [exercises/_management.html:16](../app/frontend/templates/exercises/_management.html#L16), [exercises/_pagination.html:13](../app/frontend/templates/exercises/_pagination.html#L13), [exercises/_preview.html:32](../app/frontend/templates/exercises/_preview.html#L32), [exercises/_publication.html:19](../app/frontend/templates/exercises/_publication.html#L19), [exercises/_source.html:26](../app/frontend/templates/exercises/_source.html#L26), [home/_program.html:6](../app/frontend/templates/home/_program.html#L6), [home/_rest.html:3](../app/frontend/templates/home/_rest.html#L3), [programs/_details.html:18](../app/frontend/templates/programs/_details.html#L18), [programs/_equipment.html:27](../app/frontend/templates/programs/_equipment.html#L27), [programs/_follow_actions.html:7](../app/frontend/templates/programs/_follow_actions.html#L7), [programs/_preferences.html:51](../app/frontend/templates/programs/_preferences.html#L51), [programs/_preview.html:81](../app/frontend/templates/programs/_preview.html#L81), [programs/_preview_workouts.html:21](../app/frontend/templates/programs/_preview_workouts.html#L21), [programs/_rest_preview.html:3](../app/frontend/templates/programs/_rest_preview.html#L3), [programs/_runs.html:57](../app/frontend/templates/programs/_runs.html#L57), [programs/_unavailable.html:23](../app/frontend/templates/programs/_unavailable.html#L23), [progress/_attempt.html:19](../app/frontend/templates/progress/_attempt.html#L19), [progress/_calendar.html:25](../app/frontend/templates/progress/_calendar.html#L25), [progress/_controls.html:24](../app/frontend/templates/progress/_controls.html#L24), [progress/_efforts.html:21](../app/frontend/templates/progress/_efforts.html#L21), [progress/_exercise.html:113](../app/frontend/templates/progress/_exercise.html#L113), [progress/_focused.html:13](../app/frontend/templates/progress/_focused.html#L13), [progress/_header.html:15](../app/frontend/templates/progress/_header.html#L15), [progress/_highlights.html:7](../app/frontend/templates/progress/_highlights.html#L7), [progress/_history.html:35](../app/frontend/templates/progress/_history.html#L35), [progress/_metrics.html:8](../app/frontend/templates/progress/_metrics.html#L8), [progress/_overview.html:88](../app/frontend/templates/progress/_overview.html#L88), [progress/_plan_chart.html:3](../app/frontend/templates/progress/_plan_chart.html#L3), [progress/_plan_totals.html:16](../app/frontend/templates/progress/_plan_totals.html#L16), [sessions/_cardio.html:71](../app/frontend/templates/sessions/_cardio.html#L71), [sessions/_exercise.html:7](../app/frontend/templates/sessions/_exercise.html#L7), [sessions/_history.html:9](../app/frontend/templates/sessions/_history.html#L9), [sessions/_navigation.html:9](../app/frontend/templates/sessions/_navigation.html#L9), [sessions/_options.html:4](../app/frontend/templates/sessions/_options.html#L4), [sessions/_report.html:5](../app/frontend/templates/sessions/_report.html#L5), [sessions/_results.html:4](../app/frontend/templates/sessions/_results.html#L4), [sessions/_row.html:38](../app/frontend/templates/sessions/_row.html#L38), [sessions/_set_comparison.html:28](../app/frontend/templates/sessions/_set_comparison.html#L28), [sessions/_sets.html:6](../app/frontend/templates/sessions/_sets.html#L6), [sessions/_sheet.html:6](../app/frontend/templates/sessions/_sheet.html#L6), [sessions/_training.html:18](../app/frontend/templates/sessions/_training.html#L18), [sessions/_visit.html:25](../app/frontend/templates/sessions/_visit.html#L25), [sessions/active.html:42](../app/frontend/templates/sessions/active.html#L42), [sessions/start_conflict.html:26](../app/frontend/templates/sessions/start_conflict.html#L26), [workouts/_catalog_actions.html:18](../app/frontend/templates/workouts/_catalog_actions.html#L18), [workouts/_details.html:10](../app/frontend/templates/workouts/_details.html#L10), [workouts/_muscles.html:21](../app/frontend/templates/workouts/_muscles.html#L21), [workouts/_positions.html:5](../app/frontend/templates/workouts/_positions.html#L5), [workouts/_prescribe.html:90](../app/frontend/templates/workouts/_prescribe.html#L90), [workouts/_preview.html:39](../app/frontend/templates/workouts/_preview.html#L39), [workouts/_preview_muscles.html:8](../app/frontend/templates/workouts/_preview_muscles.html#L8), [workouts/_preview_position.html:25](../app/frontend/templates/workouts/_preview_position.html#L25), [workouts/_publication.html:48](../app/frontend/templates/workouts/_publication.html#L48), [workouts/_reminder.html:34](../app/frontend/templates/workouts/_reminder.html#L34), [workouts/_settings.html:21](../app/frontend/templates/workouts/_settings.html#L21), [workouts/next_targets.html:38](../app/frontend/templates/workouts/next_targets.html#L38), [workouts/review.html:92](../app/frontend/templates/workouts/review.html#L92)
+- **Consumers** [_account.html:14](../app/frontend/templates/_account.html#L14), [components/bookmark.html:21](../app/frontend/templates/components/bookmark.html#L21), [components/catalog_card.html:13](../app/frontend/templates/components/catalog_card.html#L13), [components/catalog_filters.html:42](../app/frontend/templates/components/catalog_filters.html#L42), [components/choice_sheet.html:13](../app/frontend/templates/components/choice_sheet.html#L13), [components/collections.html:55](../app/frontend/templates/components/collections.html#L55), [components/create.html:6](../app/frontend/templates/components/create.html#L6), [components/discovery.html:27](../app/frontend/templates/components/discovery.html#L27), [components/draft_actions.html:4](../app/frontend/templates/components/draft_actions.html#L4), [components/draft_picker.html:22](../app/frontend/templates/components/draft_picker.html#L22), [components/exercise_editor.html:6](../app/frontend/templates/components/exercise_editor.html#L6), [components/forms.html:21](../app/frontend/templates/components/forms.html#L21), [components/library_cards.html:108](../app/frontend/templates/components/library_cards.html#L108), [components/picker.html:47](../app/frontend/templates/components/picker.html#L47), [components/preview_banner.html:24](../app/frontend/templates/components/preview_banner.html#L24), [components/preview_sheet.html:27](../app/frontend/templates/components/preview_sheet.html#L27), [components/private_exercises.html:36](../app/frontend/templates/components/private_exercises.html#L36), [components/program_editor.html:10](../app/frontend/templates/components/program_editor.html#L10), [components/publication.html:5](../app/frontend/templates/components/publication.html#L5), [components/resume.html:28](../app/frontend/templates/components/resume.html#L28), [components/schedule.html:5](../app/frontend/templates/components/schedule.html#L5), [components/shell.html:25](../app/frontend/templates/components/shell.html#L25), [components/template_picker.html:6](../app/frontend/templates/components/template_picker.html#L6), [components/ui.html:19](../app/frontend/templates/components/ui.html#L19), [components/workout_editor.html:19](../app/frontend/templates/components/workout_editor.html#L19), [error.html:37](../app/frontend/templates/error.html#L37), [exercises/_management.html:16](../app/frontend/templates/exercises/_management.html#L16), [exercises/_pagination.html:13](../app/frontend/templates/exercises/_pagination.html#L13), [exercises/_preview.html:32](../app/frontend/templates/exercises/_preview.html#L32), [exercises/_publication.html:19](../app/frontend/templates/exercises/_publication.html#L19), [exercises/_source.html:26](../app/frontend/templates/exercises/_source.html#L26), [home/_program.html:6](../app/frontend/templates/home/_program.html#L6), [home/_rest.html:3](../app/frontend/templates/home/_rest.html#L3), [programs/_details.html:18](../app/frontend/templates/programs/_details.html#L18), [programs/_equipment.html:27](../app/frontend/templates/programs/_equipment.html#L27), [programs/_follow_actions.html:7](../app/frontend/templates/programs/_follow_actions.html#L7), [programs/_preferences.html:51](../app/frontend/templates/programs/_preferences.html#L51), [programs/_preview.html:81](../app/frontend/templates/programs/_preview.html#L81), [programs/_preview_workouts.html:21](../app/frontend/templates/programs/_preview_workouts.html#L21), [programs/_rest_preview.html:3](../app/frontend/templates/programs/_rest_preview.html#L3), [programs/_runs.html:57](../app/frontend/templates/programs/_runs.html#L57), [programs/_unavailable.html:23](../app/frontend/templates/programs/_unavailable.html#L23), [progress/_attempt.html:19](../app/frontend/templates/progress/_attempt.html#L19), [progress/_calendar.html:25](../app/frontend/templates/progress/_calendar.html#L25), [progress/_controls.html:24](../app/frontend/templates/progress/_controls.html#L24), [progress/_efforts.html:21](../app/frontend/templates/progress/_efforts.html#L21), [progress/_exercise.html:113](../app/frontend/templates/progress/_exercise.html#L113), [progress/_focused.html:13](../app/frontend/templates/progress/_focused.html#L13), [progress/_header.html:15](../app/frontend/templates/progress/_header.html#L15), [progress/_highlights.html:7](../app/frontend/templates/progress/_highlights.html#L7), [progress/_history.html:35](../app/frontend/templates/progress/_history.html#L35), [progress/_metrics.html:8](../app/frontend/templates/progress/_metrics.html#L8), [progress/_overview.html:88](../app/frontend/templates/progress/_overview.html#L88), [progress/_plan_chart.html:3](../app/frontend/templates/progress/_plan_chart.html#L3), [progress/_plan_totals.html:16](../app/frontend/templates/progress/_plan_totals.html#L16), [sessions/_cardio.html:87](../app/frontend/templates/sessions/_cardio.html#L87), [sessions/_exercise.html:7](../app/frontend/templates/sessions/_exercise.html#L7), [sessions/_history.html:9](../app/frontend/templates/sessions/_history.html#L9), [sessions/_navigation.html:9](../app/frontend/templates/sessions/_navigation.html#L9), [sessions/_options.html:4](../app/frontend/templates/sessions/_options.html#L4), [sessions/_report.html:5](../app/frontend/templates/sessions/_report.html#L5), [sessions/_results.html:4](../app/frontend/templates/sessions/_results.html#L4), [sessions/_row.html:38](../app/frontend/templates/sessions/_row.html#L38), [sessions/_set_comparison.html:28](../app/frontend/templates/sessions/_set_comparison.html#L28), [sessions/_sets.html:6](../app/frontend/templates/sessions/_sets.html#L6), [sessions/_sheet.html:6](../app/frontend/templates/sessions/_sheet.html#L6), [sessions/_training.html:18](../app/frontend/templates/sessions/_training.html#L18), [sessions/_visit.html:25](../app/frontend/templates/sessions/_visit.html#L25), [sessions/active.html:42](../app/frontend/templates/sessions/active.html#L42), [sessions/start_conflict.html:26](../app/frontend/templates/sessions/start_conflict.html#L26), [workouts/_catalog_actions.html:18](../app/frontend/templates/workouts/_catalog_actions.html#L18), [workouts/_details.html:10](../app/frontend/templates/workouts/_details.html#L10), [workouts/_muscles.html:21](../app/frontend/templates/workouts/_muscles.html#L21), [workouts/_positions.html:5](../app/frontend/templates/workouts/_positions.html#L5), [workouts/_prescribe.html:90](../app/frontend/templates/workouts/_prescribe.html#L90), [workouts/_preview.html:39](../app/frontend/templates/workouts/_preview.html#L39), [workouts/_preview_muscles.html:8](../app/frontend/templates/workouts/_preview_muscles.html#L8), [workouts/_preview_position.html:25](../app/frontend/templates/workouts/_preview_position.html#L25), [workouts/_publication.html:48](../app/frontend/templates/workouts/_publication.html#L48), [workouts/_reminder.html:34](../app/frontend/templates/workouts/_reminder.html#L34), [workouts/_settings.html:21](../app/frontend/templates/workouts/_settings.html#L21), [workouts/next_targets.html:38](../app/frontend/templates/workouts/next_targets.html#L38), [workouts/review.html:92](../app/frontend/templates/workouts/review.html#L92)
 - **Verify** `e2e/test_ui_regressions.py::test_navigation_foundations`
 
 ### inline-selection
@@ -3880,13 +4073,13 @@ Style a native text, numeric, date, multiline or select field
 
 - Shared controls · current · [base.css:124](../app/frontend/base.css#L124)
 - **Inputs** Use .input-field on a native control. Use data-aligned for wrapping rows of mixed native controls under bold labels that need regular text and a common 44px minimum height. Use data-centered for compact counts and review density for proposed targets. Use data-stacked under a label for a responsive gap and scroll clearance.
-- **Variants** Use data-density=effort with data-centered between adjustment buttons, data-effort-note for a compact note and data-resistance-load for a short confirmation. Use data-scope for constrained history choices and data-progress-search for an inset search icon. data-schedule-field gives sheet controls 46px clearance, with date for deferral and data-assignment to highlight assigned days. Default or data-choice=stacked for a separate row and data-choice=inline for closely spaced selects. data-density=draft adds room on desktop, target keeps a dense grid with emphasized numbers and fitted aligns narrow selects at a fixed height. Legacy .select-field shares the default. data-compact serves the account sheet. Use data-publication for regular-weight text under a bold label and data-reason for vertically resizable reports.
+- **Variants** Use data-preparation for a short hold override. Cardio density (data-density=cardio) pairs measurement inputs with centered data-duration-part segments. Use data-density=effort with data-centered between adjustment buttons, data-effort-note for a compact note and data-resistance-load for a short confirmation. Use data-scope for constrained history choices and data-progress-search for an inset search icon. data-schedule-field gives sheet controls 46px clearance, with date for deferral and data-assignment to highlight assigned days. Default or data-choice=stacked for a separate row and data-choice=inline for closely spaced selects. data-density=draft adds room on desktop, target keeps a dense grid with emphasized numbers and fitted aligns narrow selects at a fixed height. Legacy .select-field shares the default. data-compact serves the account sheet. Use data-publication for regular-weight text under a bold label and data-reason for vertically resizable reports.
 - **States** Placeholder, focus, invalid
 - **Constraints** Provide a label and native constraints.
 - **Alternatives** Use entry-field for linked validation or select-field for a described choice.
-- **Example** [components/forms.html:54](../app/frontend/templates/components/forms.html#L54)
+- **Example** [components/forms.html:59](../app/frontend/templates/components/forms.html#L59)
 - [Local gallery](http://127.0.0.1:8023/#input-field) · [Scenario](gallery/input-field.html) · Date, Text, Draft, Target, Fitted, Choice
-- **Consumers** [components/editor_fields.html:5](../app/frontend/templates/components/editor_fields.html#L5), [components/exercise_editor.html:56](../app/frontend/templates/components/exercise_editor.html#L56), [components/forms.html:54](../app/frontend/templates/components/forms.html#L54), [components/publication.html:44](../app/frontend/templates/components/publication.html#L44), [exercises/_management.html:29](../app/frontend/templates/exercises/_management.html#L29), [home/_arrange.html:13](../app/frontend/templates/home/_arrange.html#L13), [home/_reminders.html:72](../app/frontend/templates/home/_reminders.html#L72), [home/_schedule.html:27](../app/frontend/templates/home/_schedule.html#L27), [home/_workout_row.html:98](../app/frontend/templates/home/_workout_row.html#L98), [programs/_preferences.html:35](../app/frontend/templates/programs/_preferences.html#L35), [programs/_publication.html:94](../app/frontend/templates/programs/_publication.html#L94), [programs/_routine_selection.html:35](../app/frontend/templates/programs/_routine_selection.html#L35), [progress/_controls.html:94](../app/frontend/templates/progress/_controls.html#L94), [progress/_filters.html:110](../app/frontend/templates/progress/_filters.html#L110), [sessions/_cardio.html:32](../app/frontend/templates/sessions/_cardio.html#L32), [sessions/_sets.html:17](../app/frontend/templates/sessions/_sets.html#L17), [sessions/active.html:175](../app/frontend/templates/sessions/active.html#L175), [workouts/_prescribe.html:7](../app/frontend/templates/workouts/_prescribe.html#L7), [workouts/_publication.html:20](../app/frontend/templates/workouts/_publication.html#L20), [workouts/_reminder.html:59](../app/frontend/templates/workouts/_reminder.html#L59), [workouts/_settings.html:38](../app/frontend/templates/workouts/_settings.html#L38), [workouts/next_targets.html:58](../app/frontend/templates/workouts/next_targets.html#L58), [static/workout-draft.js:123](../app/frontend/static/workout-draft.js#L123)
+- **Consumers** [components/editor_fields.html:5](../app/frontend/templates/components/editor_fields.html#L5), [components/exercise_editor.html:56](../app/frontend/templates/components/exercise_editor.html#L56), [components/forms.html:59](../app/frontend/templates/components/forms.html#L59), [components/publication.html:44](../app/frontend/templates/components/publication.html#L44), [exercises/_management.html:29](../app/frontend/templates/exercises/_management.html#L29), [home/_arrange.html:13](../app/frontend/templates/home/_arrange.html#L13), [home/_reminders.html:72](../app/frontend/templates/home/_reminders.html#L72), [home/_schedule.html:27](../app/frontend/templates/home/_schedule.html#L27), [home/_workout_row.html:98](../app/frontend/templates/home/_workout_row.html#L98), [programs/_preferences.html:35](../app/frontend/templates/programs/_preferences.html#L35), [programs/_publication.html:94](../app/frontend/templates/programs/_publication.html#L94), [programs/_routine_selection.html:35](../app/frontend/templates/programs/_routine_selection.html#L35), [progress/_controls.html:94](../app/frontend/templates/progress/_controls.html#L94), [progress/_filters.html:110](../app/frontend/templates/progress/_filters.html#L110), [sessions/_cardio.html:37](../app/frontend/templates/sessions/_cardio.html#L37), [sessions/_sets.html:17](../app/frontend/templates/sessions/_sets.html#L17), [sessions/active.html:168](../app/frontend/templates/sessions/active.html#L168), [workouts/_prescribe.html:7](../app/frontend/templates/workouts/_prescribe.html#L7), [workouts/_publication.html:20](../app/frontend/templates/workouts/_publication.html#L20), [workouts/_reminder.html:59](../app/frontend/templates/workouts/_reminder.html#L59), [workouts/_settings.html:38](../app/frontend/templates/workouts/_settings.html#L38), [workouts/next_targets.html:58](../app/frontend/templates/workouts/next_targets.html#L58), [static/workout-draft.js:123](../app/frontend/static/workout-draft.js#L123)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_field_spacing`
 
 ### keyboard-focus
@@ -4039,6 +4232,21 @@ Open a catalog result or remove a saved bookmark
 - **Consumers** [components/discovery.html:121](../app/frontend/templates/components/discovery.html#L121), [components/library_cards.html:7](../app/frontend/templates/components/library_cards.html#L7)
 - **Verify** `e2e/test_collection_cards.py::test_collection_card_propagation`
 
+### live-measurements
+
+Refresh saved Cardio measurements
+
+- static/active-session.js · current · [static/active-session.js:217](../app/frontend/static/active-session.js#L217)
+- **Inputs** Accepted rows and notes
+- **Variants** Log or correction
+- **States** Accepted or finished
+- **Constraints** Clone the measurement template and insert plain text.
+- **Alternatives** Saved measurements also render on reload.
+- **Example** [static/active-session.js:358](../app/frontend/static/active-session.js#L358)
+- No live example
+- **Consumers** [static/active-session.js:358](../app/frontend/static/active-session.js#L358)
+- **Verify** `e2e/test_effort_timers.py::test_effort_timer_propagation`
+
 ### log-label
 
 Label the primary action for the current effort
@@ -4064,9 +4272,9 @@ Reach Log, Order and rest while training
 - **States** Hidden, available or busy
 - **Constraints** Keep controls accessible above the safe area.
 - **Alternatives** The saved bar acts on the previous effort.
-- **Example** [sessions/active.html:260](../app/frontend/templates/sessions/active.html#L260)
+- **Example** [sessions/active.html:195](../app/frontend/templates/sessions/active.html#L195)
 - No live example
-- **Consumers** [sessions/active.html:260](../app/frontend/templates/sessions/active.html#L260)
+- **Consumers** [sessions/active.html:195](../app/frontend/templates/sessions/active.html#L195)
 - **Verify** `e2e/test_application_journeys.py::test_active_workout_logs_set_and_finishes_session`
 
 ### main-navigation
@@ -4113,6 +4321,21 @@ Pick a measure from the chart title
 - No live example
 - **Consumers** [progress/_controls.html:217](../app/frontend/templates/progress/_controls.html#L217), [progress/_overview.html:21](../app/frontend/templates/progress/_overview.html#L21)
 - **Verify** `e2e/test_progress_visuals.py::test_overview_metric_cards_and_custom_dates`
+
+### measurement-events
+
+Select duration digits and expose invalid fields
+
+- static/active-session.js · current · [static/active-session.js:274](../app/frontend/static/active-session.js#L274)
+- **Inputs** Native input, focus and validation events
+- **Variants** Inline or correction
+- **States** Focused, changed or invalid
+- **Constraints** Handle cloned controls too.
+- **Alternatives** Step controls adjust strength values.
+- **Example** [static/active-session.js:288](../app/frontend/static/active-session.js#L288)
+- No live example
+- **Consumers** [static/active-session.js:288](../app/frontend/static/active-session.js#L288)
+- **Verify** `e2e/test_effort_timers.py::test_effort_timer_propagation`
 
 ### menu-panel
 
@@ -4424,9 +4647,9 @@ Reach the next unfinished Exercise on mobile
 - **States** Hidden or available
 - **Constraints** Jump without submitting.
 - **Alternatives** Desktop uses the queue.
-- **Example** [sessions/active.html:205](../app/frontend/templates/sessions/active.html#L205)
+- **Example** [sessions/active.html:144](../app/frontend/templates/sessions/active.html#L144)
 - No live example
-- **Consumers** [sessions/active.html:205](../app/frontend/templates/sessions/active.html#L205)
+- **Consumers** [sessions/active.html:144](../app/frontend/templates/sessions/active.html#L144)
 - **Verify** `e2e/test_active_session_js.py::test_move_unfinished_by_keyboard`
 
 ### next-targets
@@ -5365,13 +5588,13 @@ Emphasize the primary action · submit, save, follow a link or open a disclosure
 
 - Shared CSS · .btn-primary · current · [base.css:153](../app/frontend/base.css#L153)
 - **Inputs** Native button, anchor or summary, visible label, optional SVG
-- **Variants** Use data-log for the sticky Log action and data-correction for full-width review actions. Use data-conflict for named Resume, data-guide for guide footer links, data-done for the centered Done link after Finish. data-schedule-action for Save, Reset, Defer and Start visit, data-recommend for publication advice, data-reminder-start for the compact play icon, data-training for a featured lead start or active cover, data-availability for the full-width Resume link, data-target-action for the sticky review footer, data-start for full-width starts and data-prescribe for a responsive Exercise submit. Button, [landing sign-in](../app/frontend/templates/home/landing.html#L18) via sign-in, link or disclosure summary in [Create](../app/frontend/templates/components/create.html#L5) and [Exercise Progress](../app/frontend/templates/progress/_exercise.html#L112) with [hidden marker](../app/frontend/base.css#L929-L930)
+- **Variants** Use data-timer-action for tinted Cardio Start and Stop. Use data-log for the sticky Log action and data-correction for full-width review actions. Use data-conflict for named Resume, data-guide for guide footer links, data-done for the centered Done link after Finish. data-schedule-action for Save, Reset, Defer and Start visit, data-recommend for publication advice, data-reminder-start for the compact play icon, data-training for a featured lead start or active cover, data-availability for the full-width Resume link, data-target-action for the sticky review footer, data-start for full-width starts and data-prescribe for a responsive Exercise submit. Button, [landing sign-in](../app/frontend/templates/home/landing.html#L18) via sign-in, link or disclosure summary in [Create](../app/frontend/templates/components/create.html#L5) and [Exercise Progress](../app/frontend/templates/progress/_exercise.html#L112) with [hidden marker](../app/frontend/base.css#L929-L930)
 - **States** Rest, focus, hover, pressed, open or closed disclosure, disabled button, reduced motion
 - **Constraints** Use native disabled on buttons only. Keep the label visible.
 - **Alternatives** Secondary action .btn-ghost or .btn-ghost-accent (secondary-action)
 - **Example** [components/shell.html:23](../app/frontend/templates/components/shell.html#L23)
 - [Local gallery](http://127.0.0.1:8023/#primary-action) · [Scenario](gallery/primary-action.html) · Ready, Disabled, Busy
-- **Consumers** [components/choice_sheet.html:63](../app/frontend/templates/components/choice_sheet.html#L63), [components/collections.html:53](../app/frontend/templates/components/collections.html#L53), [components/create.html:5](../app/frontend/templates/components/create.html#L5), [components/discovery.html:66](../app/frontend/templates/components/discovery.html#L66), [components/draft_actions.html:30](../app/frontend/templates/components/draft_actions.html#L30), [components/draft_picker.html:29](../app/frontend/templates/components/draft_picker.html#L29), [components/forms.html:13](../app/frontend/templates/components/forms.html#L13), [components/library_cards.html:104](../app/frontend/templates/components/library_cards.html#L104), [components/picker.html:94](../app/frontend/templates/components/picker.html#L94), [components/private_exercises.html:35](../app/frontend/templates/components/private_exercises.html#L35), [components/publication.html:114](../app/frontend/templates/components/publication.html#L114), [components/schedule.html:4](../app/frontend/templates/components/schedule.html#L4), [components/shell.html:23](../app/frontend/templates/components/shell.html#L23), [error.html:35](../app/frontend/templates/error.html#L35), [exercises/_preview.html:127](../app/frontend/templates/exercises/_preview.html#L127), [home/_reminders.html:81](../app/frontend/templates/home/_reminders.html#L81), [home/_suggestions.html:46](../app/frontend/templates/home/_suggestions.html#L46), [programs/_follow_actions.html:5](../app/frontend/templates/programs/_follow_actions.html#L5), [programs/_run.html:38](../app/frontend/templates/programs/_run.html#L38), [programs/_runs.html:51](../app/frontend/templates/programs/_runs.html#L51), [programs/restart_options.html:55](../app/frontend/templates/programs/restart_options.html#L55), [progress/_controls.html:278](../app/frontend/templates/progress/_controls.html#L278), [progress/_exercise.html:112](../app/frontend/templates/progress/_exercise.html#L112), [sessions/_cardio.html:112](../app/frontend/templates/sessions/_cardio.html#L112), [sessions/_exercise.html:249](../app/frontend/templates/sessions/_exercise.html#L249), [sessions/_history.html:38](../app/frontend/templates/sessions/_history.html#L38), [sessions/_report.html:245](../app/frontend/templates/sessions/_report.html#L245), [sessions/_sets.html:248](../app/frontend/templates/sessions/_sets.html#L248), [sessions/_visit.html:24](../app/frontend/templates/sessions/_visit.html#L24), [sessions/active.html:239](../app/frontend/templates/sessions/active.html#L239), [workouts/_details.html:45](../app/frontend/templates/workouts/_details.html#L45), [workouts/_positions.html:281](../app/frontend/templates/workouts/_positions.html#L281), [workouts/_prescribe.html:162](../app/frontend/templates/workouts/_prescribe.html#L162), [workouts/_preview.html:85](../app/frontend/templates/workouts/_preview.html#L85), [workouts/_reminder.html:170](../app/frontend/templates/workouts/_reminder.html#L170), [workouts/_settings.html:83](../app/frontend/templates/workouts/_settings.html#L83), [workouts/next_targets.html:170](../app/frontend/templates/workouts/next_targets.html#L170), [workouts/review.html:91](../app/frontend/templates/workouts/review.html#L91)
+- **Consumers** [components/choice_sheet.html:63](../app/frontend/templates/components/choice_sheet.html#L63), [components/collections.html:53](../app/frontend/templates/components/collections.html#L53), [components/create.html:5](../app/frontend/templates/components/create.html#L5), [components/discovery.html:66](../app/frontend/templates/components/discovery.html#L66), [components/draft_actions.html:30](../app/frontend/templates/components/draft_actions.html#L30), [components/draft_picker.html:29](../app/frontend/templates/components/draft_picker.html#L29), [components/forms.html:13](../app/frontend/templates/components/forms.html#L13), [components/library_cards.html:104](../app/frontend/templates/components/library_cards.html#L104), [components/picker.html:94](../app/frontend/templates/components/picker.html#L94), [components/private_exercises.html:35](../app/frontend/templates/components/private_exercises.html#L35), [components/publication.html:114](../app/frontend/templates/components/publication.html#L114), [components/schedule.html:4](../app/frontend/templates/components/schedule.html#L4), [components/shell.html:23](../app/frontend/templates/components/shell.html#L23), [error.html:35](../app/frontend/templates/error.html#L35), [exercises/_preview.html:127](../app/frontend/templates/exercises/_preview.html#L127), [home/_reminders.html:81](../app/frontend/templates/home/_reminders.html#L81), [home/_suggestions.html:46](../app/frontend/templates/home/_suggestions.html#L46), [programs/_follow_actions.html:5](../app/frontend/templates/programs/_follow_actions.html#L5), [programs/_run.html:38](../app/frontend/templates/programs/_run.html#L38), [programs/_runs.html:51](../app/frontend/templates/programs/_runs.html#L51), [programs/restart_options.html:55](../app/frontend/templates/programs/restart_options.html#L55), [progress/_controls.html:278](../app/frontend/templates/progress/_controls.html#L278), [progress/_exercise.html:112](../app/frontend/templates/progress/_exercise.html#L112), [sessions/_cardio.html:204](../app/frontend/templates/sessions/_cardio.html#L204), [sessions/_exercise.html:249](../app/frontend/templates/sessions/_exercise.html#L249), [sessions/_history.html:38](../app/frontend/templates/sessions/_history.html#L38), [sessions/_report.html:245](../app/frontend/templates/sessions/_report.html#L245), [sessions/_sets.html:248](../app/frontend/templates/sessions/_sets.html#L248), [sessions/_visit.html:24](../app/frontend/templates/sessions/_visit.html#L24), [sessions/active.html:174](../app/frontend/templates/sessions/active.html#L174), [workouts/_details.html:45](../app/frontend/templates/workouts/_details.html#L45), [workouts/_positions.html:281](../app/frontend/templates/workouts/_positions.html#L281), [workouts/_prescribe.html:162](../app/frontend/templates/workouts/_prescribe.html#L162), [workouts/_preview.html:85](../app/frontend/templates/workouts/_preview.html#L85), [workouts/_reminder.html:170](../app/frontend/templates/workouts/_reminder.html#L170), [workouts/_settings.html:83](../app/frontend/templates/workouts/_settings.html#L83), [workouts/next_targets.html:170](../app/frontend/templates/workouts/next_targets.html#L170), [workouts/review.html:91](../app/frontend/templates/workouts/review.html#L91)
 - **Verify** `e2e/test_ui_regressions.py::test_ui_screenshots_training`
 
 ### private-decisions
@@ -5453,7 +5676,7 @@ Describe training goals, experience and frequency
 
 Describe a Program and its duration
 
-- Planning editor · current · [components/forms.html:134](../app/frontend/templates/components/forms.html#L134)
+- Planning editor · current · [components/forms.html:139](../app/frontend/templates/components/forms.html#L139)
 - **Inputs** Form values and errors
 - **Variants** Name, weeks and description
 - **States** Empty, populated, invalid
@@ -5521,7 +5744,7 @@ Pair two related Program fields in a responsive grid
 - **Alternatives** Draft items arrange actions alongside a count.
 - **Example** [components/editor_fields.html:2](../app/frontend/templates/components/editor_fields.html#L2)
 - No live example
-- **Consumers** [components/editor_fields.html:2](../app/frontend/templates/components/editor_fields.html#L2), [components/forms.html:137](../app/frontend/templates/components/forms.html#L137)
+- **Consumers** [components/editor_fields.html:2](../app/frontend/templates/components/editor_fields.html#L2), [components/forms.html:142](../app/frontend/templates/components/forms.html#L142)
 - **Verify** `e2e/test_draft_feedback.py::test_draft_feedback`
 
 ### program-form
@@ -7519,6 +7742,21 @@ Show Program week and availability
 - **Consumers** [home/_program.html:26](../app/frontend/templates/home/_program.html#L26), [programs/_details.html:49](../app/frontend/templates/programs/_details.html#L49), [workouts/_details.html:53](../app/frontend/templates/workouts/_details.html#L53)
 - **Verify** `e2e/test_program_controls.py::test_program_propagation`
 
+### running-effort
+
+Find the active effort for Finish
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:21](../app/frontend/static/cardio-timers.js#L21)
+- **Inputs** Current snapshot and visible controls
+- **Variants** Hold or Cardio
+- **States** Running or absent
+- **Constraints** Ignore replaced choices.
+- **Alternatives** Session clock is independent.
+- **Example** [static/cardio-timers.js:285](../app/frontend/static/cardio-timers.js#L285)
+- No live example
+- **Consumers** [static/cardio-timers.js:285](../app/frontend/static/cardio-timers.js#L285)
+- **Verify** `e2e/test_hold_timer.py::test_mobile_hold_and_cardio`
+
 ### saved-bar
 
 Edit or undo the latest eligible result
@@ -7529,9 +7767,9 @@ Edit or undo the latest eligible result
 - **States** Hidden, available or undoing
 - **Constraints** Use only the server supplied undo destination.
 - **Alternatives** Result lists can edit older efforts.
-- **Example** [sessions/active.html:259](../app/frontend/templates/sessions/active.html#L259)
+- **Example** [sessions/active.html:194](../app/frontend/templates/sessions/active.html#L194)
 - No live example
-- **Consumers** [sessions/active.html:259](../app/frontend/templates/sessions/active.html#L259)
+- **Consumers** [sessions/active.html:194](../app/frontend/templates/sessions/active.html#L194)
 - **Verify** `e2e/test_focused_training.py::test_undo_reopens_final_set_and_keeps_sibling_draft`
 
 ### saved-event
@@ -7568,15 +7806,15 @@ Review bookmarked results with removal controls
 
 Read saved Cardio measurements and notes
 
-- sessions/_cardio.html · current · [sessions/_cardio.html:104](../app/frontend/templates/sessions/_cardio.html#L104)
+- sessions/_cardio.html · current · [sessions/_cardio.html:137](../app/frontend/templates/sessions/_cardio.html#L137)
 - **Inputs** Result and editable flag
 - **Variants** Pending editable result or read-only
 - **States** Awaiting effort, saved or corrected
 - **Constraints** Reserve the notes destination for live updates.
 - **Alternatives** Cardio prescription shows the original targets.
-- **Example** [sessions/_cardio.html:104](../app/frontend/templates/sessions/_cardio.html#L104)
+- **Example** [sessions/_cardio.html:110](../app/frontend/templates/sessions/_cardio.html#L110)
 - No live example
-- **Consumers** [sessions/_cardio.html:104](../app/frontend/templates/sessions/_cardio.html#L104)
+- **Consumers** [sessions/_cardio.html:110](../app/frontend/templates/sessions/_cardio.html#L110)
 - **Verify** `e2e/test_cardio_exercise_progress.py::test_saved_result_propagation`
 
 ### saved-message
@@ -7750,35 +7988,35 @@ Offer a secondary or cancel action
 
 - Shared controls · current · [base.css:178](../app/frontend/base.css#L178)
 - **Inputs** Native link or button and text
-- **Variants** Use data-review for the Finish launcher, data-training-close for dialogs, data-session-control for round header actions, data-running-effort for timer return, data-history for Library recovery, data-more for hidden paging or data-on-cover with optional progress alignment over report artwork. Quiet .btn-ghost, data-schedule-action for reset cancellation, data-run-action compact for icon-only Pause and Resume, data-target-action with optional data-nudge for next targets, compact data-order links or movement controls with add emphasis, compact preview return, rounded data-pill for paired archive and restore, data-wrap for long action names, data-report for a full-width phone submission, data-replacement for an inline swap icon or emphasized .btn-ghost-accent
+- **Variants** Use data-timer-action for hold Start emphasis and data-cardio-action for inline saving. Use data-review for the Finish launcher, data-training-close for dialogs, data-session-control for round header actions, data-running-effort for timer return, data-history for Library recovery, data-more for hidden paging or data-on-cover with optional progress alignment over report artwork. Quiet .btn-ghost, data-schedule-action for reset cancellation, data-run-action compact for icon-only Pause and Resume, data-target-action with optional data-nudge for next targets, compact data-order links or movement controls with add emphasis, compact preview return, rounded data-pill for paired archive and restore, data-wrap for long action names, data-report for a full-width phone submission, data-replacement for an inline swap icon or emphasized .btn-ghost-accent
 - **States** Focus, hover, pressed, disabled, destructive
 - **Constraints** Use data-destructive only on explicit destructive submits.
 - **Alternatives** Primary action for save
 - **Example** [components/draft_actions.html:27](../app/frontend/templates/components/draft_actions.html#L27)
 - [Local gallery](http://127.0.0.1:8023/#secondary-action) · [Scenario](gallery/secondary-action.html) · Cancel, Accent
-- **Consumers** [components/choice_sheet.html:56](../app/frontend/templates/components/choice_sheet.html#L56), [components/collections.html:145](../app/frontend/templates/components/collections.html#L145), [components/discovery.html:21](../app/frontend/templates/components/discovery.html#L21), [components/draft_actions.html:27](../app/frontend/templates/components/draft_actions.html#L27), [components/forms.html:6](../app/frontend/templates/components/forms.html#L6), [components/picker.html:93](../app/frontend/templates/components/picker.html#L93), [components/private_exercises.html:54](../app/frontend/templates/components/private_exercises.html#L54), [components/publication.html:54](../app/frontend/templates/components/publication.html#L54), [components/workout_editor.html:86](../app/frontend/templates/components/workout_editor.html#L86), [error.html:41](../app/frontend/templates/error.html#L41), [exercises/_pagination.html:12](../app/frontend/templates/exercises/_pagination.html#L12), [exercises/_preview.html:60](../app/frontend/templates/exercises/_preview.html#L60), [exercises/_publication.html:17](../app/frontend/templates/exercises/_publication.html#L17), [exercises/_source.html:25](../app/frontend/templates/exercises/_source.html#L25), [home/_recent.html:14](../app/frontend/templates/home/_recent.html#L14), [home/_suggestions.html:49](../app/frontend/templates/home/_suggestions.html#L49), [programs/_details.html:55](../app/frontend/templates/programs/_details.html#L55), [programs/_pause.html:7](../app/frontend/templates/programs/_pause.html#L7), [programs/_preview.html:67](../app/frontend/templates/programs/_preview.html#L67), [programs/_runs.html:42](../app/frontend/templates/programs/_runs.html#L42), [programs/_unavailable.html:22](../app/frontend/templates/programs/_unavailable.html#L22), [programs/restart_options.html:64](../app/frontend/templates/programs/restart_options.html#L64), [progress/_controls.html:282](../app/frontend/templates/progress/_controls.html#L282), [progress/_exercise.html:108](../app/frontend/templates/progress/_exercise.html#L108), [sessions/_cardio.html:119](../app/frontend/templates/sessions/_cardio.html#L119), [sessions/_history.html:49](../app/frontend/templates/sessions/_history.html#L49), [sessions/_navigation.html:4](../app/frontend/templates/sessions/_navigation.html#L4), [sessions/_options.html:92](../app/frontend/templates/sessions/_options.html#L92), [sessions/_report.html:64](../app/frontend/templates/sessions/_report.html#L64), [sessions/_sets.html:30](../app/frontend/templates/sessions/_sets.html#L30), [sessions/_training.html:13](../app/frontend/templates/sessions/_training.html#L13), [sessions/_visit.html:31](../app/frontend/templates/sessions/_visit.html#L31), [sessions/active.html:157](../app/frontend/templates/sessions/active.html#L157), [workouts/_catalog_actions.html:17](../app/frontend/templates/workouts/_catalog_actions.html#L17), [workouts/_details.html:75](../app/frontend/templates/workouts/_details.html#L75), [workouts/_positions.html:181](../app/frontend/templates/workouts/_positions.html#L181), [workouts/_prescribe.html:89](../app/frontend/templates/workouts/_prescribe.html#L89), [workouts/_preview.html:67](../app/frontend/templates/workouts/_preview.html#L67), [workouts/next_targets.html:88](../app/frontend/templates/workouts/next_targets.html#L88), [workouts/review.html:94](../app/frontend/templates/workouts/review.html#L94), [static/cardio-timers.js:252](../app/frontend/static/cardio-timers.js#L252)
+- **Consumers** [components/choice_sheet.html:56](../app/frontend/templates/components/choice_sheet.html#L56), [components/collections.html:145](../app/frontend/templates/components/collections.html#L145), [components/discovery.html:21](../app/frontend/templates/components/discovery.html#L21), [components/draft_actions.html:27](../app/frontend/templates/components/draft_actions.html#L27), [components/forms.html:6](../app/frontend/templates/components/forms.html#L6), [components/picker.html:93](../app/frontend/templates/components/picker.html#L93), [components/private_exercises.html:54](../app/frontend/templates/components/private_exercises.html#L54), [components/publication.html:54](../app/frontend/templates/components/publication.html#L54), [components/workout_editor.html:86](../app/frontend/templates/components/workout_editor.html#L86), [error.html:41](../app/frontend/templates/error.html#L41), [exercises/_pagination.html:12](../app/frontend/templates/exercises/_pagination.html#L12), [exercises/_preview.html:60](../app/frontend/templates/exercises/_preview.html#L60), [exercises/_publication.html:17](../app/frontend/templates/exercises/_publication.html#L17), [exercises/_source.html:25](../app/frontend/templates/exercises/_source.html#L25), [home/_recent.html:14](../app/frontend/templates/home/_recent.html#L14), [home/_suggestions.html:49](../app/frontend/templates/home/_suggestions.html#L49), [programs/_details.html:55](../app/frontend/templates/programs/_details.html#L55), [programs/_pause.html:7](../app/frontend/templates/programs/_pause.html#L7), [programs/_preview.html:67](../app/frontend/templates/programs/_preview.html#L67), [programs/_runs.html:42](../app/frontend/templates/programs/_runs.html#L42), [programs/_unavailable.html:22](../app/frontend/templates/programs/_unavailable.html#L22), [programs/restart_options.html:64](../app/frontend/templates/programs/restart_options.html#L64), [progress/_controls.html:282](../app/frontend/templates/progress/_controls.html#L282), [progress/_exercise.html:108](../app/frontend/templates/progress/_exercise.html#L108), [sessions/_cardio.html:128](../app/frontend/templates/sessions/_cardio.html#L128), [sessions/_history.html:49](../app/frontend/templates/sessions/_history.html#L49), [sessions/_navigation.html:4](../app/frontend/templates/sessions/_navigation.html#L4), [sessions/_options.html:92](../app/frontend/templates/sessions/_options.html#L92), [sessions/_report.html:64](../app/frontend/templates/sessions/_report.html#L64), [sessions/_sets.html:30](../app/frontend/templates/sessions/_sets.html#L30), [sessions/_training.html:13](../app/frontend/templates/sessions/_training.html#L13), [sessions/_visit.html:31](../app/frontend/templates/sessions/_visit.html#L31), [sessions/active.html:182](../app/frontend/templates/sessions/active.html#L182), [workouts/_catalog_actions.html:17](../app/frontend/templates/workouts/_catalog_actions.html#L17), [workouts/_details.html:75](../app/frontend/templates/workouts/_details.html#L75), [workouts/_positions.html:181](../app/frontend/templates/workouts/_positions.html#L181), [workouts/_prescribe.html:89](../app/frontend/templates/workouts/_prescribe.html#L89), [workouts/_preview.html:67](../app/frontend/templates/workouts/_preview.html#L67), [workouts/next_targets.html:88](../app/frontend/templates/workouts/next_targets.html#L88), [workouts/review.html:94](../app/frontend/templates/workouts/review.html#L94), [static/cardio-timers.js:248](../app/frontend/static/cardio-timers.js#L248)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_form_controls`
 
 ### select-field
 
 Choose a single value with a label and description
 
-- Shared controls · current · [components/forms.html:45](../app/frontend/templates/components/forms.html#L45)
+- Shared controls · current · [components/forms.html:50](../app/frontend/templates/components/forms.html#L50)
 - **Inputs** Name, label, options, value, description, error, required flag, optional field id, unit and compact flag
 - **Variants** Optional or required native select, compact in the combined preferences sheet
 - **States** Selected or invalid with linked error
 - **Constraints** Keep submitted values unchanged. Format sessions, grams as kg or countdown seconds through the unit option.
 - **Alternatives** choice-group for visible radio choices
-- **Example** [components/forms.html:84](../app/frontend/templates/components/forms.html#L84)
+- **Example** [components/forms.html:89](../app/frontend/templates/components/forms.html#L89)
 - [Local gallery](http://127.0.0.1:8023/#select-field) · [Scenario](gallery/select-field.html) · Selected, Invalid
-- **Consumers** [components/forms.html:84](../app/frontend/templates/components/forms.html#L84), [components/preferences.html:5](../app/frontend/templates/components/preferences.html#L5)
+- **Consumers** [components/forms.html:89](../app/frontend/templates/components/forms.html#L89), [components/preferences.html:5](../app/frontend/templates/components/preferences.html#L5)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_form_controls`
 
 ### select-form
 
 Save one required select choice
 
-- Shared controls · current · [components/forms.html:82](../app/frontend/templates/components/forms.html#L82)
+- Shared controls · current · [components/forms.html:87](../app/frontend/templates/components/forms.html#L87)
 - **Inputs** Destination, select-field data and submit wording
 - **Variants** Native POST with check icon
 - **States** Ready, invalid, saving
@@ -7934,9 +8172,9 @@ Pair load and performance for a Session Set
 - **States** Pending, editable or saved
 - **Constraints** Delegate Log to this row only.
 - **Alternatives** Cardio uses independent measurements.
-- **Example** [sessions/active.html:190](../app/frontend/templates/sessions/active.html#L190)
+- **Example** [sessions/active.html:129](../app/frontend/templates/sessions/active.html#L129)
 - No live example
-- **Consumers** [sessions/active.html:190](../app/frontend/templates/sessions/active.html#L190)
+- **Consumers** [sessions/active.html:129](../app/frontend/templates/sessions/active.html#L129)
 - **Verify** `e2e/test_set_controls.py::test_set_control_propagation`
 
 ### set-history
@@ -7945,7 +8183,7 @@ Choose the comparison for an effort
 
 - sessions/_sets.html · current · [sessions/_sets.html:96](../app/frontend/templates/sessions/_sets.html#L96)
 - **Inputs** Row, target, comparison flag and viewer
-- **Variants** Reps or prior result
+- **Variants** Reps or prior result. Cardio uses data-cardio-prior with wrapping notes.
 - **States** No history or dated result
 - **Constraints** Keep time local and hold units intact.
 - **Alternatives** Set position copies prior values.
@@ -7960,13 +8198,13 @@ Enter optional set notes or RPE
 
 - sessions/_sets.html · current · [sessions/_sets.html:168](../app/frontend/templates/sessions/_sets.html#L168)
 - **Inputs** Session Set
-- **Variants** Entry or correction
+- **Variants** Entry or correction. Use data-more-measurements for the Cardio disclosure.
 - **States** Collapsed, open or disabled
 - **Constraints** Preserve the accepted note when cloning.
 - **Alternatives** Workout notes apply to the session.
-- **Example** [sessions/active.html:191](../app/frontend/templates/sessions/active.html#L191)
+- **Example** [sessions/active.html:130](../app/frontend/templates/sessions/active.html#L130)
 - No live example
-- **Consumers** [sessions/active.html:191](../app/frontend/templates/sessions/active.html#L191)
+- **Consumers** [sessions/active.html:130](../app/frontend/templates/sessions/active.html#L130)
 - **Verify** `e2e/test_set_controls.py::test_set_control_propagation`
 
 ### set-position
@@ -7975,7 +8213,7 @@ Identify progress and copy the last effort
 
 - sessions/_sets.html · current · [sessions/_sets.html:58](../app/frontend/templates/sessions/_sets.html#L58)
 - **Inputs** Card, row, target and unit
-- **Variants** Together or named side
+- **Variants** Together or named side. Cardio uses data-actuals for Use last beside its heading.
 - **States** New, partial or saved
 - **Constraints** Copy values only on Use last.
 - **Alternatives** Set comparison is read only.
@@ -8209,6 +8447,21 @@ Return home and reach private destinations or sign in
 - **Consumers** [base.html:34](../app/frontend/templates/base.html#L34)
 - **Verify** `e2e/test_main_navigation.py::test_landing_and_shell_layout`
 
+### skipped-efforts
+
+Reveal unfinished exercises before Finish
+
+- sessions/_sets.html · current · [sessions/_sets.html:285](../app/frontend/templates/sessions/_sets.html#L285)
+- **Inputs** Current skipped count and names
+- **Variants** Training disclosure
+- **States** Hidden, collapsed or expanded
+- **Constraints** Keep saved efforts out of this list.
+- **Alternatives** Timer decision reviews the running effort.
+- **Example** [sessions/active.html:160](../app/frontend/templates/sessions/active.html#L160)
+- No live example
+- **Consumers** [sessions/active.html:160](../app/frontend/templates/sessions/active.html#L160)
+- **Verify** `e2e/test_active_session_js.py::test_review_unfinished_exercises_before_finishing`
+
 ### source-comparison
 
 Compare a placement with its Library source
@@ -8416,7 +8669,7 @@ Group content on cards and give panels depth
 - **Alternatives** Use page-frame to space groups without adding a panel.
 - **Example** [components/draft_actions.html:12](../app/frontend/templates/components/draft_actions.html#L12)
 - No live example
-- **Consumers** [components/draft_actions.html:12](../app/frontend/templates/components/draft_actions.html#L12), [components/exercise_editor.html:20](../app/frontend/templates/components/exercise_editor.html#L20), [components/forms.html:135](../app/frontend/templates/components/forms.html#L135), [components/program_editor.html:3](../app/frontend/templates/components/program_editor.html#L3), [home/_dashboard.html:41](../app/frontend/templates/home/_dashboard.html#L41), [home/_recent.html:3](../app/frontend/templates/home/_recent.html#L3), [home/_reminders.html:157](../app/frontend/templates/home/_reminders.html#L157), [home/_suggestions.html:38](../app/frontend/templates/home/_suggestions.html#L38), [home/_week.html:60](../app/frontend/templates/home/_week.html#L60), [programs/_comparison.html:13](../app/frontend/templates/programs/_comparison.html#L13), [programs/_details.html:219](../app/frontend/templates/programs/_details.html#L219), [programs/_preferences.html:59](../app/frontend/templates/programs/_preferences.html#L59), [programs/_preview.html:39](../app/frontend/templates/programs/_preview.html#L39), [programs/restart_options.html:15](../app/frontend/templates/programs/restart_options.html#L15), [progress/_attempt.html:2](../app/frontend/templates/progress/_attempt.html#L2), [progress/_calendar.html:3](../app/frontend/templates/progress/_calendar.html#L3), [progress/_exercise.html:162](../app/frontend/templates/progress/_exercise.html#L162), [progress/_focused.html:19](../app/frontend/templates/progress/_focused.html#L19), [progress/_highlights.html:35](../app/frontend/templates/progress/_highlights.html#L35), [progress/_history.html:48](../app/frontend/templates/progress/_history.html#L48), [progress/_overview.html:14](../app/frontend/templates/progress/_overview.html#L14), [progress/_programs.html:52](../app/frontend/templates/progress/_programs.html#L52), [progress/_workouts.html:36](../app/frontend/templates/progress/_workouts.html#L36), [sessions/_exercise.html:99](../app/frontend/templates/sessions/_exercise.html#L99), [sessions/_history.html:34](../app/frontend/templates/sessions/_history.html#L34), [sessions/_options.html:27](../app/frontend/templates/sessions/_options.html#L27), [sessions/_report.html:127](../app/frontend/templates/sessions/_report.html#L127), [sessions/_results.html:176](../app/frontend/templates/sessions/_results.html#L176), [sessions/_visit.html:5](../app/frontend/templates/sessions/_visit.html#L5), [sessions/active.html:208](../app/frontend/templates/sessions/active.html#L208), [sessions/start_conflict.html:11](../app/frontend/templates/sessions/start_conflict.html#L11), [settings.html:12](../app/frontend/templates/settings.html#L12), [workouts/_details.html:113](../app/frontend/templates/workouts/_details.html#L113), [workouts/_positions.html:12](../app/frontend/templates/workouts/_positions.html#L12), [workouts/next_targets.html:200](../app/frontend/templates/workouts/next_targets.html#L200), [workouts/review.html:23](../app/frontend/templates/workouts/review.html#L23), [static/session-dialogs.js:159](../app/frontend/static/session-dialogs.js#L159)
+- **Consumers** [components/draft_actions.html:12](../app/frontend/templates/components/draft_actions.html#L12), [components/exercise_editor.html:20](../app/frontend/templates/components/exercise_editor.html#L20), [components/forms.html:140](../app/frontend/templates/components/forms.html#L140), [components/program_editor.html:3](../app/frontend/templates/components/program_editor.html#L3), [home/_dashboard.html:41](../app/frontend/templates/home/_dashboard.html#L41), [home/_recent.html:3](../app/frontend/templates/home/_recent.html#L3), [home/_reminders.html:157](../app/frontend/templates/home/_reminders.html#L157), [home/_suggestions.html:38](../app/frontend/templates/home/_suggestions.html#L38), [home/_week.html:60](../app/frontend/templates/home/_week.html#L60), [programs/_comparison.html:13](../app/frontend/templates/programs/_comparison.html#L13), [programs/_details.html:219](../app/frontend/templates/programs/_details.html#L219), [programs/_preferences.html:59](../app/frontend/templates/programs/_preferences.html#L59), [programs/_preview.html:39](../app/frontend/templates/programs/_preview.html#L39), [programs/restart_options.html:15](../app/frontend/templates/programs/restart_options.html#L15), [progress/_attempt.html:2](../app/frontend/templates/progress/_attempt.html#L2), [progress/_calendar.html:3](../app/frontend/templates/progress/_calendar.html#L3), [progress/_exercise.html:162](../app/frontend/templates/progress/_exercise.html#L162), [progress/_focused.html:19](../app/frontend/templates/progress/_focused.html#L19), [progress/_highlights.html:35](../app/frontend/templates/progress/_highlights.html#L35), [progress/_history.html:48](../app/frontend/templates/progress/_history.html#L48), [progress/_overview.html:14](../app/frontend/templates/progress/_overview.html#L14), [progress/_programs.html:52](../app/frontend/templates/progress/_programs.html#L52), [progress/_workouts.html:36](../app/frontend/templates/progress/_workouts.html#L36), [sessions/_exercise.html:99](../app/frontend/templates/sessions/_exercise.html#L99), [sessions/_history.html:34](../app/frontend/templates/sessions/_history.html#L34), [sessions/_options.html:27](../app/frontend/templates/sessions/_options.html#L27), [sessions/_report.html:127](../app/frontend/templates/sessions/_report.html#L127), [sessions/_results.html:176](../app/frontend/templates/sessions/_results.html#L176), [sessions/_visit.html:5](../app/frontend/templates/sessions/_visit.html#L5), [sessions/active.html:147](../app/frontend/templates/sessions/active.html#L147), [sessions/start_conflict.html:11](../app/frontend/templates/sessions/start_conflict.html#L11), [settings.html:12](../app/frontend/templates/settings.html#L12), [workouts/_details.html:113](../app/frontend/templates/workouts/_details.html#L113), [workouts/_positions.html:12](../app/frontend/templates/workouts/_positions.html#L12), [workouts/next_targets.html:200](../app/frontend/templates/workouts/next_targets.html#L200), [workouts/review.html:23](../app/frontend/templates/workouts/review.html#L23), [static/session-dialogs.js:159](../app/frontend/static/session-dialogs.js#L159)
 - **Verify** `e2e/test_ui_regressions.py::test_ui_screenshots_training`
 
 ### switch-request
@@ -8734,6 +8987,171 @@ Switch between light and dark appearance
 - **Consumers** [_account.html:49](../app/frontend/templates/_account.html#L49), [components/shell.html:9](../app/frontend/templates/components/shell.html#L9), [sessions/_options.html:56](../app/frontend/templates/sessions/_options.html#L56)
 - **Verify** `e2e/test_access_and_dashboard.py::test_theme_and_account_keyboard_navigation`
 
+### timer-bindings
+
+Connect clocks and Finish to the active session
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:300](../app/frontend/static/cardio-timers.js#L300)
+- **Inputs** Ready events and initial snapshot
+- **Variants** Hold and Cardio
+- **States** Initial load or replacement
+- **Constraints** Share one active timer snapshot.
+- **Alternatives** Hold cues handle device preferences.
+- **Example** [static/cardio-timers.js:321](../app/frontend/static/cardio-timers.js#L321)
+- No live example
+- **Consumers** [static/cardio-timers.js:321](../app/frontend/static/cardio-timers.js#L321)
+- **Verify** `e2e/test_hold_timer.py::test_mobile_hold_and_cardio`
+
+### timer-change
+
+Request a timer action and show errors
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:144](../app/frontend/static/cardio-timers.js#L144)
+- **Inputs** Revision, selection, preparation and action
+- **Variants** Start, pause, resume or stop
+- **States** Invalid, busy, stale or failed
+- **Constraints** Wait for the server before changing state.
+- **Alternatives** Saving a result is separate.
+- **Example** [static/cardio-timers.js:210](../app/frontend/static/cardio-timers.js#L210)
+- No live example
+- **Consumers** [static/cardio-timers.js:210](../app/frontend/static/cardio-timers.js#L210)
+- **Verify** `e2e/test_hold_timer.py::test_mobile_hold_and_cardio`
+
+### timer-clock
+
+Update both live clocks through preparation and overtime
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:43](../app/frontend/static/cardio-timers.js#L43)
+- **Inputs** Timer snapshot and elapsed time
+- **Variants** Hold countdown or Cardio stopwatch
+- **States** Ready, paused, running or stopped
+- **Constraints** Advance only a running effort and signal each boundary once.
+- **Alternatives** Attempt clock tracks the session.
+- **Example** [static/cardio-timers.js:141](../app/frontend/static/cardio-timers.js#L141)
+- No live example
+- **Consumers** [static/cardio-timers.js:141](../app/frontend/static/cardio-timers.js#L141)
+- **Verify** `e2e/test_hold_timer.py::test_mobile_hold_and_cardio`
+
+### timer-control
+
+Bind timer actions to the correct effort
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:187](../app/frontend/static/cardio-timers.js#L187)
+- **Inputs** Ready event and effort form
+- **Variants** Selected occurrence or set side
+- **States** Ready, edited or completed
+- **Constraints** Retire controls upon completion.
+- **Alternatives** Timer bindings listen across replacements.
+- **Example** [static/cardio-timers.js:301](../app/frontend/static/cardio-timers.js#L301)
+- No live example
+- **Consumers** [static/cardio-timers.js:301](../app/frontend/static/cardio-timers.js#L301)
+- **Verify** `e2e/test_effort_timers.py::test_effort_timer_propagation`
+
+### timer-cue
+
+Signal hold start or target
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:27](../app/frontend/static/cardio-timers.js#L27)
+- **Inputs** Target reached flag
+- **Variants** Start or target
+- **States** Boundary crossed
+- **Constraints** Let hold cues apply user preferences.
+- **Alternatives** Rest end signals recovery.
+- **Example** [static/cardio-timers.js:53](../app/frontend/static/cardio-timers.js#L53)
+- No live example
+- **Consumers** [static/active-session.js:1349](../app/frontend/static/active-session.js#L1349), [static/cardio-timers.js:53](../app/frontend/static/cardio-timers.js#L53)
+- **Verify** `e2e/test_hold_timer.py::test_mobile_hold_and_cardio`
+
+### timer-decision
+
+Finish with a running effort or return to training
+
+- sessions/_cardio.html · current · [sessions/_cardio.html:245](../app/frontend/templates/sessions/_cardio.html#L245)
+- **Inputs** Current timer snapshot
+- **Variants** Record duration, discard or Keep training
+- **States** Review, pending or stale
+- **Constraints** Only Cardio allows recording directly from Finish.
+- **Alternatives** Finish summary reviews the whole session.
+- **Example** [sessions/active.html:202](../app/frontend/templates/sessions/active.html#L202)
+- No live example
+- **Consumers** [sessions/active.html:202](../app/frontend/templates/sessions/active.html#L202)
+- **Verify** `e2e/test_hold_timer.py::test_mobile_hold_and_cardio`
+
+### timer-duration
+
+Format effort time
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:11](../app/frontend/static/cardio-timers.js#L11)
+- **Inputs** Elapsed milliseconds
+- **Variants** With or without hours
+- **States** Whole seconds
+- **Constraints** Exclude fractional seconds.
+- **Alternatives** Session duration formats totals.
+- **Example** [static/cardio-timers.js:34](../app/frontend/static/cardio-timers.js#L34)
+- No live example
+- **Consumers** [static/cardio-timers.js:34](../app/frontend/static/cardio-timers.js#L34)
+- **Verify** `e2e/test_hold_timer.py::test_mobile_hold_and_cardio`
+
+### timer-finish
+
+Submit a reviewed timer decision safely
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:255](../app/frontend/static/cardio-timers.js#L255)
+- **Inputs** Notes and reviewed timer revision
+- **Variants** Record, discard or no running effort
+- **States** Pending, finished, changed or retry
+- **Constraints** Request a new decision when the timer changes.
+- **Alternatives** Cardio save records a single effort.
+- **Example** [static/cardio-timers.js:308](../app/frontend/static/cardio-timers.js#L308)
+- No live example
+- **Consumers** [static/cardio-timers.js:308](../app/frontend/static/cardio-timers.js#L308)
+- **Verify** `e2e/test_cardio_session.py::test_mobile_mixed_session_records_repeated_cardio_and_strength`
+
+### timer-refresh
+
+Offer Refresh session after another tab changes exercise
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:242](../app/frontend/static/cardio-timers.js#L242)
+- **Inputs** Stale Finish response
+- **Variants** Focused recovery action
+- **States** Outdated selection
+- **Constraints** Warn that refresh loses unsaved input.
+- **Alternatives** Timer review handles visible efforts.
+- **Example** [static/cardio-timers.js:287](../app/frontend/static/cardio-timers.js#L287)
+- No live example
+- **Consumers** [static/cardio-timers.js:287](../app/frontend/static/cardio-timers.js#L287)
+- **Verify** `e2e/test_exercise_alternatives.py::test_finish_refresh_after_another_tab_times_a_different_option`
+
+### timer-review
+
+Identify the running effort during Finish
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:225](../app/frontend/static/cardio-timers.js#L225)
+- **Inputs** Current timer and conflict message
+- **Variants** Hold with set side or Cardio
+- **States** Review or renewed decision
+- **Constraints** Hide Record for holds.
+- **Alternatives** Timer refresh handles a different selection.
+- **Example** [static/cardio-timers.js:286](../app/frontend/static/cardio-timers.js#L286)
+- No live example
+- **Consumers** [static/cardio-timers.js:286](../app/frontend/static/cardio-timers.js#L286)
+- **Verify** `e2e/test_hold_timer.py::test_mobile_hold_and_cardio`
+
+### timer-snapshot
+
+Restore effort controls and keyboard focus
+
+- static/cardio-timers.js · current · [static/cardio-timers.js:71](../app/frontend/static/cardio-timers.js#L71)
+- **Inputs** Server snapshot and requested controls
+- **Variants** Hold side or Cardio occurrence
+- **States** Running, paused, stopped or stale
+- **Constraints** Ignore replaced controls and preserve newer drafts.
+- **Alternatives** Timer change requests an update.
+- **Example** [static/cardio-timers.js:173](../app/frontend/static/cardio-timers.js#L173)
+- No live example
+- **Consumers** [static/cardio-timers.js:173](../app/frontend/static/cardio-timers.js#L173)
+- **Verify** `e2e/test_exercise_alternatives.py::test_late_timer_snapshot_preserves_new_selection_duration`
+
 ### toggle-targets
 
 Expand or collapse all target disclosures
@@ -8839,6 +9257,21 @@ Inspect completed and scheduled training for one date
 - **Consumers** [home/_week.html:100](../app/frontend/templates/home/_week.html#L100)
 - **Verify** `e2e/test_dashboard_visit.py::test_dashboard_visit`
 
+### training-disclosure
+
+Expand a compact review beside a training summary
+
+- sessions.css · current · [sessions.css:426](../app/frontend/sessions.css#L426)
+- **Inputs** Native details and summary
+- **Variants** Resistance or skipped efforts
+- **States** Closed or open
+- **Constraints** Keep the chevron aligned with the label.
+- **Alternatives** Effort notes expand editable details.
+- **Example** [sessions/_sets.html:3](../app/frontend/templates/sessions/_sets.html#L3)
+- No live example
+- **Consumers** [sessions/_sets.html:3](../app/frontend/templates/sessions/_sets.html#L3)
+- **Verify** `e2e/test_hold_progress.py::test_confirm_resistance_after_three_holds`
+
 ### training-frame
 
 Keep the active logger and queue reachable
@@ -8866,7 +9299,7 @@ Name and dismiss an Active Session dialog
 - **Alternatives** Choice sheet uses browser history.
 - **Example** [sessions/_options.html:31](../app/frontend/templates/sessions/_options.html#L31)
 - No live example
-- **Consumers** [sessions/_exercise.html:105](../app/frontend/templates/sessions/_exercise.html#L105), [sessions/_options.html:31](../app/frontend/templates/sessions/_options.html#L31), [sessions/active.html:213](../app/frontend/templates/sessions/active.html#L213)
+- **Consumers** [sessions/_exercise.html:105](../app/frontend/templates/sessions/_exercise.html#L105), [sessions/_options.html:31](../app/frontend/templates/sessions/_options.html#L31), [sessions/active.html:152](../app/frontend/templates/sessions/active.html#L152)
 - **Verify** `e2e/test_active_navigation.py::test_active_navigation_propagation`
 
 ### training-links
@@ -9091,7 +9524,7 @@ Set body copy, headings and compact tags
 - **Alternatives** Use theme for label colors and page-frame for alignment.
 - **Example** [home/_dashboard.html:5](../app/frontend/templates/home/_dashboard.html#L5)
 - No live example
-- **Consumers** [components/draft_actions.html:17](../app/frontend/templates/components/draft_actions.html#L17), [components/library_cards.html:25](../app/frontend/templates/components/library_cards.html#L25), [components/preview_title.html:4](../app/frontend/templates/components/preview_title.html#L4), [components/private_exercises.html:9](../app/frontend/templates/components/private_exercises.html#L9), [components/publication.html:8](../app/frontend/templates/components/publication.html#L8), [components/workout_editor.html:33](../app/frontend/templates/components/workout_editor.html#L33), [error.html:17](../app/frontend/templates/error.html#L17), [exercises/_release.html:3](../app/frontend/templates/exercises/_release.html#L3), [home/_dashboard.html:5](../app/frontend/templates/home/_dashboard.html#L5), [home/_program.html:18](../app/frontend/templates/home/_program.html#L18), [home/landing.html:13](../app/frontend/templates/home/landing.html#L13), [programs/_comparison.html:4](../app/frontend/templates/programs/_comparison.html#L4), [programs/_details.html:130](../app/frontend/templates/programs/_details.html#L130), [programs/_preferences.html:62](../app/frontend/templates/programs/_preferences.html#L62), [programs/_preview.html:41](../app/frontend/templates/programs/_preview.html#L41), [programs/_publication.html:119](../app/frontend/templates/programs/_publication.html#L119), [programs/_routine_selection.html:2](../app/frontend/templates/programs/_routine_selection.html#L2), [programs/_template.html:14](../app/frontend/templates/programs/_template.html#L14), [programs/_unavailable.html:4](../app/frontend/templates/programs/_unavailable.html#L4), [programs/restart_options.html:4](../app/frontend/templates/programs/restart_options.html#L4), [progress/_exercise.html:57](../app/frontend/templates/progress/_exercise.html#L57), [sessions/_report.html:19](../app/frontend/templates/sessions/_report.html#L19), [sessions/active.html:272](../app/frontend/templates/sessions/active.html#L272), [sessions/start_conflict.html:13](../app/frontend/templates/sessions/start_conflict.html#L13), [settings.html:14](../app/frontend/templates/settings.html#L14), [workouts/_catalog_actions.html:7](../app/frontend/templates/workouts/_catalog_actions.html#L7), [workouts/_details.html:118](../app/frontend/templates/workouts/_details.html#L118), [workouts/_positions.html:14](../app/frontend/templates/workouts/_positions.html#L14), [workouts/_prescribe.html:29](../app/frontend/templates/workouts/_prescribe.html#L29), [workouts/_summary.html:23](../app/frontend/templates/workouts/_summary.html#L23), [workouts/review.html:9](../app/frontend/templates/workouts/review.html#L9)
+- **Consumers** [components/draft_actions.html:17](../app/frontend/templates/components/draft_actions.html#L17), [components/library_cards.html:25](../app/frontend/templates/components/library_cards.html#L25), [components/preview_title.html:4](../app/frontend/templates/components/preview_title.html#L4), [components/private_exercises.html:9](../app/frontend/templates/components/private_exercises.html#L9), [components/publication.html:8](../app/frontend/templates/components/publication.html#L8), [components/workout_editor.html:33](../app/frontend/templates/components/workout_editor.html#L33), [error.html:17](../app/frontend/templates/error.html#L17), [exercises/_release.html:3](../app/frontend/templates/exercises/_release.html#L3), [home/_dashboard.html:5](../app/frontend/templates/home/_dashboard.html#L5), [home/_program.html:18](../app/frontend/templates/home/_program.html#L18), [home/landing.html:13](../app/frontend/templates/home/landing.html#L13), [programs/_comparison.html:4](../app/frontend/templates/programs/_comparison.html#L4), [programs/_details.html:130](../app/frontend/templates/programs/_details.html#L130), [programs/_preferences.html:62](../app/frontend/templates/programs/_preferences.html#L62), [programs/_preview.html:41](../app/frontend/templates/programs/_preview.html#L41), [programs/_publication.html:119](../app/frontend/templates/programs/_publication.html#L119), [programs/_routine_selection.html:2](../app/frontend/templates/programs/_routine_selection.html#L2), [programs/_template.html:14](../app/frontend/templates/programs/_template.html#L14), [programs/_unavailable.html:4](../app/frontend/templates/programs/_unavailable.html#L4), [programs/restart_options.html:4](../app/frontend/templates/programs/restart_options.html#L4), [progress/_exercise.html:57](../app/frontend/templates/progress/_exercise.html#L57), [sessions/_cardio.html:254](../app/frontend/templates/sessions/_cardio.html#L254), [sessions/_report.html:19](../app/frontend/templates/sessions/_report.html#L19), [sessions/start_conflict.html:13](../app/frontend/templates/sessions/start_conflict.html#L13), [settings.html:14](../app/frontend/templates/settings.html#L14), [workouts/_catalog_actions.html:7](../app/frontend/templates/workouts/_catalog_actions.html#L7), [workouts/_details.html:118](../app/frontend/templates/workouts/_details.html#L118), [workouts/_positions.html:14](../app/frontend/templates/workouts/_positions.html#L14), [workouts/_prescribe.html:29](../app/frontend/templates/workouts/_prescribe.html#L29), [workouts/_summary.html:23](../app/frontend/templates/workouts/_summary.html#L23), [workouts/review.html:9](../app/frontend/templates/workouts/review.html#L9)
 - **Verify** `e2e/test_ui_regressions.py::test_ui_screenshots_training`
 
 ### unavailable-programs
@@ -9138,6 +9571,21 @@ Generate next Exercise and return to timer actions
 - No live example
 - **Consumers** [static/active-session.js:1089](../app/frontend/static/active-session.js#L1089)
 - **Verify** `e2e/test_active_session_js.py::test_move_unfinished_by_keyboard`
+
+### use-previous-cardio
+
+Copy applicable Cardio values
+
+- static/active-session.js · current · [static/active-session.js:242](../app/frontend/static/active-session.js#L242)
+- **Inputs** Form and measurements
+- **Variants** Use last or accepted result
+- **States** Previous or saved
+- **Constraints** Never copy notes or timer state.
+- **Alternatives** Set position copies load and count.
+- **Example** [static/active-session.js:306](../app/frontend/static/active-session.js#L306)
+- No live example
+- **Consumers** [static/active-session.js:306](../app/frontend/static/active-session.js#L306)
+- **Verify** `e2e/test_cardio_session.py::test_use_last_preserves_cardio_timer_and_validates_metres`
 
 ### variation-credit
 
@@ -9503,7 +9951,7 @@ Distinguish a Workout template from publication review
 
 Describe a Workout and its Program role
 
-- Planning editor · current · [components/forms.html:169](../app/frontend/templates/components/forms.html#L169)
+- Planning editor · current · [components/forms.html:174](../app/frontend/templates/components/forms.html#L174)
 - **Inputs** Form values and show_role flag
 - **Variants** Standalone or in a Program
 - **States** Empty or populated
@@ -9854,9 +10302,9 @@ Inspect the Workout queue and switch reorder mode
 - **States** Empty, jumping or rearranging
 - **Constraints** Move the same list into the dialog.
 - **Alternatives** Order link only launches it.
-- **Example** [sessions/active.html:262](../app/frontend/templates/sessions/active.html#L262)
+- **Example** [sessions/active.html:197](../app/frontend/templates/sessions/active.html#L197)
 - No live example
-- **Consumers** [sessions/active.html:262](../app/frontend/templates/sessions/active.html#L262)
+- **Consumers** [sessions/active.html:197](../app/frontend/templates/sessions/active.html#L197)
 - **Verify** `e2e/test_active_session_js.py::test_move_unfinished_by_keyboard`
 
 ### workout-recovery
@@ -10039,9 +10487,8 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 | --- | ---: | --- |
 | #424 | 0 | Foundations, typography, theme, motion, icons and layout |
 | #425 | 0 | Actions, native fields, validation and feedback |
-| #445 | 25 | Hold and Cardio timers and results |
-| #446 | 16 | Finish, review and discard |
-| **Total** | **41** | 625 registrations |
+| #446 | 14 | Finish, review and discard |
+| **Total** | **14** | 653 registrations |
 
 177 templates · 14 stylesheets · 21 scripts. Inline script and SVG stay in template ranges. Tailwind builds static/styles.css from input_styles.css and frontend utilities. Vendor HTMX and Sortable are covered at their Progress and Exercise order integrations. Fonts, covers, gym and recovery photos, favicon and anatomy assets belong to their consuming rules or templates.
 
@@ -10179,6 +10626,9 @@ Legacy ranges marked with issue numbers have no live example.
 - [1219-1222](../app/frontend/base.css#L1219-L1222) [theme-switch](#theme-switch)
 - [1223-1236](../app/frontend/base.css#L1223-L1236) [input-field](#input-field)
 - [1237-1249](../app/frontend/base.css#L1237-L1249) [primary-action](#primary-action)
+- [1250-1255](../app/frontend/base.css#L1250-L1255) [input-field](#input-field)
+- [1256-1256](../app/frontend/base.css#L1256-L1256) [primary-action](#primary-action)
+- [1257-1258](../app/frontend/base.css#L1257-L1258) [secondary-action](#secondary-action)
 
 ### `catalog.css`
 
@@ -10451,9 +10901,10 @@ Legacy ranges marked with issue numbers have no live example.
 
 ### `live-cardio.css`
 
-- [1-41](../app/frontend/live-cardio.css#L1-L41) #445 Live Cardio measurements and clock
-- [42-72](../app/frontend/live-cardio.css#L42-L72) #445 Duration fields and notes
-- [73-99](../app/frontend/live-cardio.css#L73-L99) #445 Narrow or short viewport adjustments
+- [1-12](../app/frontend/live-cardio.css#L1-L12) [cardio-target](#cardio-target)
+- [13-34](../app/frontend/live-cardio.css#L13-L34) [cardio-entry](#cardio-entry)
+- [35-55](../app/frontend/live-cardio.css#L35-L55) [cardio-fields](#cardio-fields)
+- [56-62](../app/frontend/live-cardio.css#L56-L62) [cardio-field](#cardio-field)
 
 ### `plans.css`
 
@@ -10844,32 +11295,35 @@ Legacy ranges marked with issue numbers have no live example.
 - [342-348](../app/frontend/sessions.css#L342-L348) [report-awards](#report-awards)
 - [349-351](../app/frontend/sessions.css#L349-L351) [report-dose](#report-dose)
 - [352-353](../app/frontend/sessions.css#L352-L353) [delete-link](#delete-link)
-- [354-390](../app/frontend/sessions.css#L354-L390) #445 Cardio clock and timer progress
-- [391-407](../app/frontend/sessions.css#L391-L407) #445 Hold timer, resistance and compact clocks
-- [408-416](../app/frontend/sessions.css#L408-L416) [resistance-review](#resistance-review)
-- [417-432](../app/frontend/sessions.css#L417-L432) #445 Hold timer, resistance and compact clocks
-- [433-435](../app/frontend/sessions.css#L433-L435) [discomfort](#discomfort)
-- [436-468](../app/frontend/sessions.css#L436-L468) [session-sheet](#session-sheet)
-- [469-472](../app/frontend/sessions.css#L469-L472) [start-conflict](#start-conflict)
-- [473-475](../app/frontend/sessions.css#L473-L475) [session-sheet](#session-sheet)
-- [476-492](../app/frontend/sessions.css#L476-L492) #446 All logged review and Exercise navigation
-- [493-500](../app/frontend/sessions.css#L493-L500) [saved-bar](#saved-bar)
-- [501-502](../app/frontend/sessions.css#L501-L502) [training-heading](#training-heading)
-- [503-503](../app/frontend/sessions.css#L503-L503) #446 Unsaved Finish warning
-- [504-505](../app/frontend/sessions.css#L504-L505) [training-heading](#training-heading)
-- [506-507](../app/frontend/sessions.css#L506-L507) [saved-bar](#saved-bar)
-- [508-510](../app/frontend/sessions.css#L508-L510) [logging-dock](#logging-dock)
-- [511-513](../app/frontend/sessions.css#L511-L513) [saved-bar](#saved-bar)
-- [514-516](../app/frontend/sessions.css#L514-L516) [training-heading](#training-heading)
-- [517-518](../app/frontend/sessions.css#L517-L518) [training-preferences](#training-preferences)
-- [519-530](../app/frontend/sessions.css#L519-L530) [training-option](#training-option)
-- [531-539](../app/frontend/sessions.css#L531-L539) [result-line](#result-line)
-- [540-547](../app/frontend/sessions.css#L540-L547) [result-editor](#result-editor)
-- [548-558](../app/frontend/sessions.css#L548-L558) #446 Discard and Finish actions, notes and compact layout
-- [559-559](../app/frontend/sessions.css#L559-L559) [order-link](#order-link)
-- [560-561](../app/frontend/sessions.css#L560-L561) [history-status](#history-status)
-- [562-563](../app/frontend/sessions.css#L562-L563) #446 All logged focus
-- [564-564](../app/frontend/sessions.css#L564-L564) [finish-launcher](#finish-launcher)
+- [354-418](../app/frontend/sessions.css#L354-L418) [effort-timer](#effort-timer)
+- [419-425](../app/frontend/sessions.css#L419-L425) [resistance-review](#resistance-review)
+- [426-431](../app/frontend/sessions.css#L426-L431) [training-disclosure](#training-disclosure)
+- [432-434](../app/frontend/sessions.css#L432-L434) [discomfort](#discomfort)
+- [435-467](../app/frontend/sessions.css#L435-L467) [session-sheet](#session-sheet)
+- [468-471](../app/frontend/sessions.css#L468-L471) [start-conflict](#start-conflict)
+- [472-474](../app/frontend/sessions.css#L472-L474) [session-sheet](#session-sheet)
+- [475-491](../app/frontend/sessions.css#L475-L491) #446 All logged review and Exercise navigation
+- [492-499](../app/frontend/sessions.css#L492-L499) [saved-bar](#saved-bar)
+- [500-501](../app/frontend/sessions.css#L500-L501) [training-heading](#training-heading)
+- [502-502](../app/frontend/sessions.css#L502-L502) #446 Unsaved Finish warning
+- [503-504](../app/frontend/sessions.css#L503-L504) [training-heading](#training-heading)
+- [505-506](../app/frontend/sessions.css#L505-L506) [saved-bar](#saved-bar)
+- [507-509](../app/frontend/sessions.css#L507-L509) [logging-dock](#logging-dock)
+- [510-512](../app/frontend/sessions.css#L510-L512) [saved-bar](#saved-bar)
+- [513-515](../app/frontend/sessions.css#L513-L515) [training-heading](#training-heading)
+- [516-517](../app/frontend/sessions.css#L516-L517) [training-preferences](#training-preferences)
+- [518-529](../app/frontend/sessions.css#L518-L529) [training-option](#training-option)
+- [530-538](../app/frontend/sessions.css#L530-L538) [result-line](#result-line)
+- [539-546](../app/frontend/sessions.css#L539-L546) [result-editor](#result-editor)
+- [547-557](../app/frontend/sessions.css#L547-L557) #446 Discard and Finish actions, notes and compact layout
+- [558-558](../app/frontend/sessions.css#L558-L558) [order-link](#order-link)
+- [559-560](../app/frontend/sessions.css#L559-L560) [history-status](#history-status)
+- [561-562](../app/frontend/sessions.css#L561-L562) #446 All logged focus
+- [563-563](../app/frontend/sessions.css#L563-L563) [finish-launcher](#finish-launcher)
+- [564-567](../app/frontend/sessions.css#L564-L567) [exercise-card](#exercise-card)
+- [568-581](../app/frontend/sessions.css#L568-L581) [set-position](#set-position)
+- [582-587](../app/frontend/sessions.css#L582-L587) [set-history](#set-history)
+- [588-594](../app/frontend/sessions.css#L588-L594) [set-notes](#set-notes)
 
 ### `static/account.js`
 
@@ -10894,10 +11348,14 @@ Legacy ranges marked with issue numbers have no live example.
 - [55-195](../app/frontend/static/active-session.js#L55-L195) [set-save](#set-save)
 - [196-199](../app/frontend/static/active-session.js#L196-L199) [completion-order](#completion-order)
 - [200-216](../app/frontend/static/active-session.js#L200-L216) [completed-exercise](#completed-exercise)
-- [217-236](../app/frontend/static/active-session.js#L217-L236) #445 Dynamic Cardio result measurements
-- [237-289](../app/frontend/static/active-session.js#L237-L289) #445 Duration and rate preview
-- [290-327](../app/frontend/static/active-session.js#L290-L327) #445 Cardio form edit
-- [328-383](../app/frontend/static/active-session.js#L328-L383) #445 Busy, saved, finished and retry
+- [217-231](../app/frontend/static/active-session.js#L217-L231) [live-measurements](#live-measurements)
+- [232-233](../app/frontend/static/active-session.js#L232-L233) [duration-entry](#duration-entry)
+- [234-241](../app/frontend/static/active-session.js#L234-L241) [duration-entry](#duration-entry)
+- [242-248](../app/frontend/static/active-session.js#L242-L248) [use-previous-cardio](#use-previous-cardio)
+- [249-256](../app/frontend/static/active-session.js#L249-L256) [cardio-rate](#cardio-rate)
+- [257-273](../app/frontend/static/active-session.js#L257-L273) [cardio-rate](#cardio-rate)
+- [274-289](../app/frontend/static/active-session.js#L274-L289) [measurement-events](#measurement-events)
+- [290-383](../app/frontend/static/active-session.js#L290-L383) [cardio-save](#cardio-save)
 - [384-442](../app/frontend/static/active-session.js#L384-L442) [switch-request](#switch-request)
 - [443-476](../app/frontend/static/active-session.js#L443-L476) [card-bindings](#card-bindings)
 - [477-480](../app/frontend/static/active-session.js#L477-L480) [exercise-cards](#exercise-cards)
@@ -10927,18 +11385,23 @@ Legacy ranges marked with issue numbers have no live example.
 - [1217-1219](../app/frontend/static/active-session.js#L1217-L1219) [training-menu](#training-menu)
 - [1220-1258](../app/frontend/static/active-session.js#L1220-L1258) [adjust-effort](#adjust-effort)
 - [1259-1316](../app/frontend/static/active-session.js#L1259-L1316) [rest-clock](#rest-clock)
-- [1317-1380](../app/frontend/static/active-session.js#L1317-L1380) #445 Hold preparation and cue feedback
+- [1317-1380](../app/frontend/static/active-session.js#L1317-L1380) [hold-cues](#hold-cues)
 
 ### `static/cardio-timers.js`
 
-- [1-32](../app/frontend/static/cardio-timers.js#L1-L32) #445 Duration formatting and running timer
-- [33-78](../app/frontend/static/cardio-timers.js#L33-L78) #445 Hold clock, cues and overtime
-- [79-145](../app/frontend/static/cardio-timers.js#L79-L145) #445 Render timer states and controls
-- [146-188](../app/frontend/static/cardio-timers.js#L146-L188) #445 Pending update and recovery
-- [189-228](../app/frontend/static/cardio-timers.js#L189-L228) #445 Manual duration and actions
-- [229-245](../app/frontend/static/cardio-timers.js#L229-L245) #446 Timer decision modal
-- [246-258](../app/frontend/static/cardio-timers.js#L246-L258) #446 Refresh button
-- [259-320](../app/frontend/static/cardio-timers.js#L259-L320) #446 Finish pending, error and retry
+- [1-10](../app/frontend/static/cardio-timers.js#L1-L10) [timer-bindings](#timer-bindings)
+- [11-20](../app/frontend/static/cardio-timers.js#L11-L20) [timer-duration](#timer-duration)
+- [21-26](../app/frontend/static/cardio-timers.js#L21-L26) [running-effort](#running-effort)
+- [27-30](../app/frontend/static/cardio-timers.js#L27-L30) [timer-cue](#timer-cue)
+- [31-42](../app/frontend/static/cardio-timers.js#L31-L42) [hold-clock](#hold-clock)
+- [43-70](../app/frontend/static/cardio-timers.js#L43-L70) [timer-clock](#timer-clock)
+- [71-143](../app/frontend/static/cardio-timers.js#L71-L143) [timer-snapshot](#timer-snapshot)
+- [144-186](../app/frontend/static/cardio-timers.js#L144-L186) [timer-change](#timer-change)
+- [187-224](../app/frontend/static/cardio-timers.js#L187-L224) [timer-control](#timer-control)
+- [225-241](../app/frontend/static/cardio-timers.js#L225-L241) [timer-review](#timer-review)
+- [242-254](../app/frontend/static/cardio-timers.js#L242-L254) [timer-refresh](#timer-refresh)
+- [255-299](../app/frontend/static/cardio-timers.js#L255-L299) [timer-finish](#timer-finish)
+- [300-321](../app/frontend/static/cardio-timers.js#L300-L321) [timer-bindings](#timer-bindings)
 
 ### `static/discovery.js`
 
@@ -11245,20 +11708,20 @@ Referenced by [exercises/new.html:4](../app/frontend/templates/exercises/new.htm
 
 ### `templates/components/forms.html`
 
-Referenced by [_account.html:90](../app/frontend/templates/_account.html#L90), [_hold_preferences.html:3](../app/frontend/templates/_hold_preferences.html#L3), [_weight_step.html:3](../app/frontend/templates/_weight_step.html#L3), [components/choice_sheet.html:30](../app/frontend/templates/components/choice_sheet.html#L30), [components/collections.html:73](../app/frontend/templates/components/collections.html#L73), [components/draft_actions.html:65](../app/frontend/templates/components/draft_actions.html#L65), [components/editor_fields.html:34](../app/frontend/templates/components/editor_fields.html#L34), [components/editor_fields.html:76](../app/frontend/templates/components/editor_fields.html#L76), [components/exercise_editor.html:45](../app/frontend/templates/components/exercise_editor.html#L45), [components/exercise_editor.html:66](../app/frontend/templates/components/exercise_editor.html#L66), [components/exercise_editor.html:89](../app/frontend/templates/components/exercise_editor.html#L89), [components/exercise_editor.html:122](../app/frontend/templates/components/exercise_editor.html#L122), [components/exercise_editor.html:180](../app/frontend/templates/components/exercise_editor.html#L180), [components/input_dialog.html:3](../app/frontend/templates/components/input_dialog.html#L3), [components/preferences.html:2](../app/frontend/templates/components/preferences.html#L2), [components/preferences.html:36](../app/frontend/templates/components/preferences.html#L36), [components/preview_sheet.html:72](../app/frontend/templates/components/preview_sheet.html#L72), [components/program_editor.html:62](../app/frontend/templates/components/program_editor.html#L62), [components/publication.html:14](../app/frontend/templates/components/publication.html#L14), [components/publication.html:24](../app/frontend/templates/components/publication.html#L24), [components/publication.html:158](../app/frontend/templates/components/publication.html#L158), [components/schedule.html:3](../app/frontend/templates/components/schedule.html#L3), [components/schedule.html:44](../app/frontend/templates/components/schedule.html#L44), [components/workout_editor.html:146](../app/frontend/templates/components/workout_editor.html#L146), [exercises/_management.html:14](../app/frontend/templates/exercises/_management.html#L14), [exercises/_management.html:54](../app/frontend/templates/exercises/_management.html#L54), [home/_reminders.html:7](../app/frontend/templates/home/_reminders.html#L7), [home/_reminders.html:98](../app/frontend/templates/home/_reminders.html#L98), [home/_schedule.html:2](../app/frontend/templates/home/_schedule.html#L2), [home/_workout_row.html:69](../app/frontend/templates/home/_workout_row.html#L69), [programs/_comparison.html:2](../app/frontend/templates/programs/_comparison.html#L2), [programs/_details.html:2](../app/frontend/templates/programs/_details.html#L2), [programs/_details.html:38](../app/frontend/templates/programs/_details.html#L38), [programs/_follow_actions.html:20](../app/frontend/templates/programs/_follow_actions.html#L20), [programs/_preferences.html:2](../app/frontend/templates/programs/_preferences.html#L2), [programs/_publication.html:50](../app/frontend/templates/programs/_publication.html#L50), [programs/restart_options.html:72](../app/frontend/templates/programs/restart_options.html#L72), [progress/_controls_script.html:1](../app/frontend/templates/progress/_controls_script.html#L1), [progress/_controls_script.html:7](../app/frontend/templates/progress/_controls_script.html#L7), [progress/_filters.html:3](../app/frontend/templates/progress/_filters.html#L3), [sessions/_visit.html:2](../app/frontend/templates/sessions/_visit.html#L2), [sessions/active.html:192](../app/frontend/templates/sessions/active.html#L192), [settings.html:19](../app/frontend/templates/settings.html#L19), [workouts/_details.html:40](../app/frontend/templates/workouts/_details.html#L40), [workouts/_details.html:72](../app/frontend/templates/workouts/_details.html#L72), [workouts/_details.html:110](../app/frontend/templates/workouts/_details.html#L110), [workouts/_positions.html:172](../app/frontend/templates/workouts/_positions.html#L172), [workouts/_positions.html:264](../app/frontend/templates/workouts/_positions.html#L264), [workouts/_prescribe.html:2](../app/frontend/templates/workouts/_prescribe.html#L2), [workouts/_prescribe.html:49](../app/frontend/templates/workouts/_prescribe.html#L49), [workouts/_reminder.html:27](../app/frontend/templates/workouts/_reminder.html#L27), [workouts/_settings.html:17](../app/frontend/templates/workouts/_settings.html#L17), [workouts/next_targets.html:102](../app/frontend/templates/workouts/next_targets.html#L102), [workouts/next_targets.html:195](../app/frontend/templates/workouts/next_targets.html#L195), [workouts/review.html:82](../app/frontend/templates/workouts/review.html#L82)
+Referenced by [_account.html:90](../app/frontend/templates/_account.html#L90), [_hold_preferences.html:3](../app/frontend/templates/_hold_preferences.html#L3), [_weight_step.html:3](../app/frontend/templates/_weight_step.html#L3), [components/choice_sheet.html:30](../app/frontend/templates/components/choice_sheet.html#L30), [components/collections.html:73](../app/frontend/templates/components/collections.html#L73), [components/draft_actions.html:65](../app/frontend/templates/components/draft_actions.html#L65), [components/editor_fields.html:34](../app/frontend/templates/components/editor_fields.html#L34), [components/editor_fields.html:76](../app/frontend/templates/components/editor_fields.html#L76), [components/exercise_editor.html:45](../app/frontend/templates/components/exercise_editor.html#L45), [components/exercise_editor.html:66](../app/frontend/templates/components/exercise_editor.html#L66), [components/exercise_editor.html:89](../app/frontend/templates/components/exercise_editor.html#L89), [components/exercise_editor.html:122](../app/frontend/templates/components/exercise_editor.html#L122), [components/exercise_editor.html:180](../app/frontend/templates/components/exercise_editor.html#L180), [components/input_dialog.html:3](../app/frontend/templates/components/input_dialog.html#L3), [components/preferences.html:2](../app/frontend/templates/components/preferences.html#L2), [components/preferences.html:36](../app/frontend/templates/components/preferences.html#L36), [components/preview_sheet.html:72](../app/frontend/templates/components/preview_sheet.html#L72), [components/program_editor.html:62](../app/frontend/templates/components/program_editor.html#L62), [components/publication.html:14](../app/frontend/templates/components/publication.html#L14), [components/publication.html:24](../app/frontend/templates/components/publication.html#L24), [components/publication.html:158](../app/frontend/templates/components/publication.html#L158), [components/schedule.html:3](../app/frontend/templates/components/schedule.html#L3), [components/schedule.html:44](../app/frontend/templates/components/schedule.html#L44), [components/workout_editor.html:146](../app/frontend/templates/components/workout_editor.html#L146), [exercises/_management.html:14](../app/frontend/templates/exercises/_management.html#L14), [exercises/_management.html:54](../app/frontend/templates/exercises/_management.html#L54), [home/_reminders.html:7](../app/frontend/templates/home/_reminders.html#L7), [home/_reminders.html:98](../app/frontend/templates/home/_reminders.html#L98), [home/_schedule.html:2](../app/frontend/templates/home/_schedule.html#L2), [home/_workout_row.html:69](../app/frontend/templates/home/_workout_row.html#L69), [programs/_comparison.html:2](../app/frontend/templates/programs/_comparison.html#L2), [programs/_details.html:2](../app/frontend/templates/programs/_details.html#L2), [programs/_details.html:38](../app/frontend/templates/programs/_details.html#L38), [programs/_follow_actions.html:20](../app/frontend/templates/programs/_follow_actions.html#L20), [programs/_preferences.html:2](../app/frontend/templates/programs/_preferences.html#L2), [programs/_publication.html:50](../app/frontend/templates/programs/_publication.html#L50), [programs/restart_options.html:72](../app/frontend/templates/programs/restart_options.html#L72), [progress/_controls_script.html:1](../app/frontend/templates/progress/_controls_script.html#L1), [progress/_controls_script.html:7](../app/frontend/templates/progress/_controls_script.html#L7), [progress/_filters.html:3](../app/frontend/templates/progress/_filters.html#L3), [sessions/_cardio.html:75](../app/frontend/templates/sessions/_cardio.html#L75), [sessions/_cardio.html:169](../app/frontend/templates/sessions/_cardio.html#L169), [sessions/_cardio.html:246](../app/frontend/templates/sessions/_cardio.html#L246), [sessions/_visit.html:2](../app/frontend/templates/sessions/_visit.html#L2), [sessions/active.html:131](../app/frontend/templates/sessions/active.html#L131), [settings.html:19](../app/frontend/templates/settings.html#L19), [workouts/_details.html:40](../app/frontend/templates/workouts/_details.html#L40), [workouts/_details.html:72](../app/frontend/templates/workouts/_details.html#L72), [workouts/_details.html:110](../app/frontend/templates/workouts/_details.html#L110), [workouts/_positions.html:172](../app/frontend/templates/workouts/_positions.html#L172), [workouts/_positions.html:264](../app/frontend/templates/workouts/_positions.html#L264), [workouts/_prescribe.html:2](../app/frontend/templates/workouts/_prescribe.html#L2), [workouts/_prescribe.html:49](../app/frontend/templates/workouts/_prescribe.html#L49), [workouts/_reminder.html:27](../app/frontend/templates/workouts/_reminder.html#L27), [workouts/_settings.html:17](../app/frontend/templates/workouts/_settings.html#L17), [workouts/next_targets.html:102](../app/frontend/templates/workouts/next_targets.html#L102), [workouts/next_targets.html:195](../app/frontend/templates/workouts/next_targets.html#L195), [workouts/review.html:82](../app/frontend/templates/workouts/review.html#L82)
 
 - [1-26](../app/frontend/templates/components/forms.html#L1-L26) [action](#action)
-- [27-44](../app/frontend/templates/components/forms.html#L27-L44) [feedback](#feedback)
-- [45-81](../app/frontend/templates/components/forms.html#L45-L81) [select-field](#select-field)
-- [82-91](../app/frontend/templates/components/forms.html#L82-L91) [select-form](#select-form)
-- [92-133](../app/frontend/templates/components/forms.html#L92-L133) [entry-field](#entry-field)
-- [134-150](../app/frontend/templates/components/forms.html#L134-L150) [program-basics](#program-basics)
-- [151-168](../app/frontend/templates/components/forms.html#L151-L168) [choice-group](#choice-group)
-- [169-179](../app/frontend/templates/components/forms.html#L169-L179) [workout-basics](#workout-basics)
+- [27-49](../app/frontend/templates/components/forms.html#L27-L49) [feedback](#feedback)
+- [50-86](../app/frontend/templates/components/forms.html#L50-L86) [select-field](#select-field)
+- [87-96](../app/frontend/templates/components/forms.html#L87-L96) [select-form](#select-form)
+- [97-138](../app/frontend/templates/components/forms.html#L97-L138) [entry-field](#entry-field)
+- [139-155](../app/frontend/templates/components/forms.html#L139-L155) [program-basics](#program-basics)
+- [156-173](../app/frontend/templates/components/forms.html#L156-L173) [choice-group](#choice-group)
+- [174-184](../app/frontend/templates/components/forms.html#L174-L184) [workout-basics](#workout-basics)
 
 ### `templates/components/icon.html`
 
-Referenced by [_account.html:2](../app/frontend/templates/_account.html#L2), [_account.html:23](../app/frontend/templates/_account.html#L23), [_account.html:59](../app/frontend/templates/_account.html#L59), [base.html:2](../app/frontend/templates/base.html#L2), [components/bookmark.html:13](../app/frontend/templates/components/bookmark.html#L13), [components/catalog_card.html:6](../app/frontend/templates/components/catalog_card.html#L6), [components/catalog_card.html:98](../app/frontend/templates/components/catalog_card.html#L98), [components/catalog_card.html:153](../app/frontend/templates/components/catalog_card.html#L153), [components/catalog_filters.html:37](../app/frontend/templates/components/catalog_filters.html#L37), [components/choice_sheet.html:2](../app/frontend/templates/components/choice_sheet.html#L2), [components/choice_sheet.html:91](../app/frontend/templates/components/choice_sheet.html#L91), [components/collections.html:31](../app/frontend/templates/components/collections.html#L31), [components/collections.html:100](../app/frontend/templates/components/collections.html#L100), [components/collections.html:154](../app/frontend/templates/components/collections.html#L154), [components/collections.html:179](../app/frontend/templates/components/collections.html#L179), [components/create.html:3](../app/frontend/templates/components/create.html#L3), [components/discovery.html:3](../app/frontend/templates/components/discovery.html#L3), [components/draft_actions.html:2](../app/frontend/templates/components/draft_actions.html#L2), [components/draft_actions.html:10](../app/frontend/templates/components/draft_actions.html#L10), [components/draft_actions.html:64](../app/frontend/templates/components/draft_actions.html#L64), [components/draft_picker.html:3](../app/frontend/templates/components/draft_picker.html#L3), [components/exercise_editor.html:2](../app/frontend/templates/components/exercise_editor.html#L2), [components/exercise_editor.html:19](../app/frontend/templates/components/exercise_editor.html#L19), [components/exercise_editor.html:88](../app/frontend/templates/components/exercise_editor.html#L88), [components/forms.html:2](../app/frontend/templates/components/forms.html#L2), [components/library_cards.html:91](../app/frontend/templates/components/library_cards.html#L91), [components/picker.html:8](../app/frontend/templates/components/picker.html#L8), [components/picker.html:52](../app/frontend/templates/components/picker.html#L52), [components/picker.html:75](../app/frontend/templates/components/picker.html#L75), [components/picker.html:91](../app/frontend/templates/components/picker.html#L91), [components/preview_banner.html:20](../app/frontend/templates/components/preview_banner.html#L20), [components/preview_sheet.html:2](../app/frontend/templates/components/preview_sheet.html#L2), [components/private_exercises.html:2](../app/frontend/templates/components/private_exercises.html#L2), [components/private_exercises.html:43](../app/frontend/templates/components/private_exercises.html#L43), [components/program_editor.html:2](../app/frontend/templates/components/program_editor.html#L2), [components/program_editor.html:74](../app/frontend/templates/components/program_editor.html#L74), [components/publication.html:2](../app/frontend/templates/components/publication.html#L2), [components/publication.html:68](../app/frontend/templates/components/publication.html#L68), [components/publication.html:80](../app/frontend/templates/components/publication.html#L80), [components/resume.html:11](../app/frontend/templates/components/resume.html#L11), [components/schedule.html:2](../app/frontend/templates/components/schedule.html#L2), [components/schedule.html:43](../app/frontend/templates/components/schedule.html#L43), [components/schedule.html:56](../app/frontend/templates/components/schedule.html#L56), [components/shell.html:22](../app/frontend/templates/components/shell.html#L22), [components/template_picker.html:2](../app/frontend/templates/components/template_picker.html#L2), [components/ui.html:2](../app/frontend/templates/components/ui.html#L2), [components/ui.html:17](../app/frontend/templates/components/ui.html#L17), [components/workout_editor.html:2](../app/frontend/templates/components/workout_editor.html#L2), [components/workout_editor.html:26](../app/frontend/templates/components/workout_editor.html#L26), [components/workout_editor.html:44](../app/frontend/templates/components/workout_editor.html#L44), [components/workout_editor.html:72](../app/frontend/templates/components/workout_editor.html#L72), [components/workout_editor.html:169](../app/frontend/templates/components/workout_editor.html#L169), [error.html:27](../app/frontend/templates/error.html#L27), [exercises/_management.html:13](../app/frontend/templates/exercises/_management.html#L13), [exercises/_management.html:53](../app/frontend/templates/exercises/_management.html#L53), [exercises/_pagination.html:2](../app/frontend/templates/exercises/_pagination.html#L2), [exercises/_preview.html:2](../app/frontend/templates/exercises/_preview.html#L2), [exercises/_preview.html:70](../app/frontend/templates/exercises/_preview.html#L70), [exercises/_preview.html:96](../app/frontend/templates/exercises/_preview.html#L96), [exercises/_preview.html:123](../app/frontend/templates/exercises/_preview.html#L123), [exercises/_publication.html:3](../app/frontend/templates/exercises/_publication.html#L3), [exercises/_source.html:12](../app/frontend/templates/exercises/_source.html#L12), [exercises/_source.html:33](../app/frontend/templates/exercises/_source.html#L33), [home/_dashboard.html:39](../app/frontend/templates/home/_dashboard.html#L39), [home/_dashboard.html:91](../app/frontend/templates/home/_dashboard.html#L91), [home/_program.html:2](../app/frontend/templates/home/_program.html#L2), [home/_program.html:13](../app/frontend/templates/home/_program.html#L13), [home/_recent.html:1](../app/frontend/templates/home/_recent.html#L1), [home/_reminders.html:2](../app/frontend/templates/home/_reminders.html#L2), [home/_reminders.html:6](../app/frontend/templates/home/_reminders.html#L6), [home/_reminders.html:97](../app/frontend/templates/home/_reminders.html#L97), [home/_reminders.html:112](../app/frontend/templates/home/_reminders.html#L112), [home/_reminders.html:153](../app/frontend/templates/home/_reminders.html#L153), [home/_rest.html:1](../app/frontend/templates/home/_rest.html#L1), [home/_suggestions.html:37](../app/frontend/templates/home/_suggestions.html#L37), [home/_training.html:1](../app/frontend/templates/home/_training.html#L1), [home/_week.html:25](../app/frontend/templates/home/_week.html#L25), [home/_week.html:58](../app/frontend/templates/home/_week.html#L58), [home/_workout_row.html:1](../app/frontend/templates/home/_workout_row.html#L1), [programs/_details.html:14](../app/frontend/templates/programs/_details.html#L14), [programs/_details.html:37](../app/frontend/templates/programs/_details.html#L37), [programs/_details.html:98](../app/frontend/templates/programs/_details.html#L98), [programs/_details.html:118](../app/frontend/templates/programs/_details.html#L118), [programs/_details.html:127](../app/frontend/templates/programs/_details.html#L127), [programs/_details.html:148](../app/frontend/templates/programs/_details.html#L148), [programs/_details.html:217](../app/frontend/templates/programs/_details.html#L217), [programs/_details.html:286](../app/frontend/templates/programs/_details.html#L286), [programs/_follow_actions.html:1](../app/frontend/templates/programs/_follow_actions.html#L1), [programs/_pause.html:1](../app/frontend/templates/programs/_pause.html#L1), [programs/_preview.html:2](../app/frontend/templates/programs/_preview.html#L2), [programs/_preview.html:59](../app/frontend/templates/programs/_preview.html#L59), [programs/_preview_workouts.html:1](../app/frontend/templates/programs/_preview_workouts.html#L1), [programs/_rest_preview.html:1](../app/frontend/templates/programs/_rest_preview.html#L1), [programs/_run.html:1](../app/frontend/templates/programs/_run.html#L1), [programs/_runs.html:2](../app/frontend/templates/programs/_runs.html#L2), [programs/_unavailable.html:2](../app/frontend/templates/programs/_unavailable.html#L2), [programs/saved.html:4](../app/frontend/templates/programs/saved.html#L4), [progress/_calendar.html:1](../app/frontend/templates/progress/_calendar.html#L1), [progress/_controls.html:1](../app/frontend/templates/progress/_controls.html#L1), [progress/_efforts.html:11](../app/frontend/templates/progress/_efforts.html#L11), [progress/_exercise.html:1](../app/frontend/templates/progress/_exercise.html#L1), [progress/_header.html:3](../app/frontend/templates/progress/_header.html#L3), [progress/_highlights.html:1](../app/frontend/templates/progress/_highlights.html#L1), [progress/_history.html:1](../app/frontend/templates/progress/_history.html#L1), [progress/_metrics.html:1](../app/frontend/templates/progress/_metrics.html#L1), [progress/_overview.html:3](../app/frontend/templates/progress/_overview.html#L3), [progress/_programs.html:1](../app/frontend/templates/progress/_programs.html#L1), [progress/_workouts.html:1](../app/frontend/templates/progress/_workouts.html#L1), [sessions/_cardio.html:1](../app/frontend/templates/sessions/_cardio.html#L1), [sessions/_exercise.html:2](../app/frontend/templates/sessions/_exercise.html#L2), [sessions/_history.html:2](../app/frontend/templates/sessions/_history.html#L2), [sessions/_history.html:32](../app/frontend/templates/sessions/_history.html#L32), [sessions/_history.html:73](../app/frontend/templates/sessions/_history.html#L73), [sessions/_navigation.html:2](../app/frontend/templates/sessions/_navigation.html#L2), [sessions/_navigation.html:26](../app/frontend/templates/sessions/_navigation.html#L26), [sessions/_navigation.html:41](../app/frontend/templates/sessions/_navigation.html#L41), [sessions/_navigation.html:47](../app/frontend/templates/sessions/_navigation.html#L47), [sessions/_navigation.html:58](../app/frontend/templates/sessions/_navigation.html#L58), [sessions/_navigation.html:82](../app/frontend/templates/sessions/_navigation.html#L82), [sessions/_navigation.html:86](../app/frontend/templates/sessions/_navigation.html#L86), [sessions/_navigation.html:92](../app/frontend/templates/sessions/_navigation.html#L92), [sessions/_navigation.html:101](../app/frontend/templates/sessions/_navigation.html#L101), [sessions/_report.html:2](../app/frontend/templates/sessions/_report.html#L2), [sessions/_report.html:61](../app/frontend/templates/sessions/_report.html#L61), [sessions/_report.html:88](../app/frontend/templates/sessions/_report.html#L88), [sessions/_report.html:126](../app/frontend/templates/sessions/_report.html#L126), [sessions/_report.html:164](../app/frontend/templates/sessions/_report.html#L164), [sessions/_report.html:201](../app/frontend/templates/sessions/_report.html#L201), [sessions/_report.html:244](../app/frontend/templates/sessions/_report.html#L244), [sessions/_report.html:249](../app/frontend/templates/sessions/_report.html#L249), [sessions/_results.html:2](../app/frontend/templates/sessions/_results.html#L2), [sessions/_results.html:55](../app/frontend/templates/sessions/_results.html#L55), [sessions/_results.html:71](../app/frontend/templates/sessions/_results.html#L71), [sessions/_results.html:175](../app/frontend/templates/sessions/_results.html#L175), [sessions/_row.html:1](../app/frontend/templates/sessions/_row.html#L1), [sessions/_sets.html:1](../app/frontend/templates/sessions/_sets.html#L1), [sessions/_sheet.html:2](../app/frontend/templates/sessions/_sheet.html#L2), [sessions/_training.html:2](../app/frontend/templates/sessions/_training.html#L2), [sessions/_visit.html:3](../app/frontend/templates/sessions/_visit.html#L3), [sessions/active.html:3](../app/frontend/templates/sessions/active.html#L3), [sessions/start_conflict.html:9](../app/frontend/templates/sessions/start_conflict.html#L9), [workouts/_details.html:2](../app/frontend/templates/workouts/_details.html#L2), [workouts/_details.html:41](../app/frontend/templates/workouts/_details.html#L41), [workouts/_details.html:73](../app/frontend/templates/workouts/_details.html#L73), [workouts/_details.html:111](../app/frontend/templates/workouts/_details.html#L111), [workouts/_details.html:170](../app/frontend/templates/workouts/_details.html#L170), [workouts/_details.html:223](../app/frontend/templates/workouts/_details.html#L223), [workouts/_details.html:245](../app/frontend/templates/workouts/_details.html#L245), [workouts/_details.html:256](../app/frontend/templates/workouts/_details.html#L256), [workouts/_muscles.html:2](../app/frontend/templates/workouts/_muscles.html#L2), [workouts/_positions.html:2](../app/frontend/templates/workouts/_positions.html#L2), [workouts/_positions.html:84](../app/frontend/templates/workouts/_positions.html#L84), [workouts/_positions.html:117](../app/frontend/templates/workouts/_positions.html#L117), [workouts/_positions.html:173](../app/frontend/templates/workouts/_positions.html#L173), [workouts/_positions.html:235](../app/frontend/templates/workouts/_positions.html#L235), [workouts/_positions.html:265](../app/frontend/templates/workouts/_positions.html#L265), [workouts/_prescribe.html:48](../app/frontend/templates/workouts/_prescribe.html#L48), [workouts/_prescribe.html:176](../app/frontend/templates/workouts/_prescribe.html#L176), [workouts/_preview.html:2](../app/frontend/templates/workouts/_preview.html#L2), [workouts/_preview.html:35](../app/frontend/templates/workouts/_preview.html#L35), [workouts/_preview.html:64](../app/frontend/templates/workouts/_preview.html#L64), [workouts/_preview_muscles.html:1](../app/frontend/templates/workouts/_preview_muscles.html#L1), [workouts/_preview_position.html:1](../app/frontend/templates/workouts/_preview_position.html#L1), [workouts/_publication.html:43](../app/frontend/templates/workouts/_publication.html#L43), [workouts/_settings.html:18](../app/frontend/templates/workouts/_settings.html#L18), [workouts/next_targets.html:14](../app/frontend/templates/workouts/next_targets.html#L14), [workouts/next_targets.html:101](../app/frontend/templates/workouts/next_targets.html#L101), [workouts/next_targets.html:139](../app/frontend/templates/workouts/next_targets.html#L139), [workouts/next_targets.html:159](../app/frontend/templates/workouts/next_targets.html#L159), [workouts/next_targets.html:194](../app/frontend/templates/workouts/next_targets.html#L194), [workouts/review.html:83](../app/frontend/templates/workouts/review.html#L83)
+Referenced by [_account.html:2](../app/frontend/templates/_account.html#L2), [_account.html:23](../app/frontend/templates/_account.html#L23), [_account.html:59](../app/frontend/templates/_account.html#L59), [base.html:2](../app/frontend/templates/base.html#L2), [components/bookmark.html:13](../app/frontend/templates/components/bookmark.html#L13), [components/catalog_card.html:6](../app/frontend/templates/components/catalog_card.html#L6), [components/catalog_card.html:98](../app/frontend/templates/components/catalog_card.html#L98), [components/catalog_card.html:153](../app/frontend/templates/components/catalog_card.html#L153), [components/catalog_filters.html:37](../app/frontend/templates/components/catalog_filters.html#L37), [components/choice_sheet.html:2](../app/frontend/templates/components/choice_sheet.html#L2), [components/choice_sheet.html:91](../app/frontend/templates/components/choice_sheet.html#L91), [components/collections.html:31](../app/frontend/templates/components/collections.html#L31), [components/collections.html:100](../app/frontend/templates/components/collections.html#L100), [components/collections.html:154](../app/frontend/templates/components/collections.html#L154), [components/collections.html:179](../app/frontend/templates/components/collections.html#L179), [components/create.html:3](../app/frontend/templates/components/create.html#L3), [components/discovery.html:3](../app/frontend/templates/components/discovery.html#L3), [components/draft_actions.html:2](../app/frontend/templates/components/draft_actions.html#L2), [components/draft_actions.html:10](../app/frontend/templates/components/draft_actions.html#L10), [components/draft_actions.html:64](../app/frontend/templates/components/draft_actions.html#L64), [components/draft_picker.html:3](../app/frontend/templates/components/draft_picker.html#L3), [components/exercise_editor.html:2](../app/frontend/templates/components/exercise_editor.html#L2), [components/exercise_editor.html:19](../app/frontend/templates/components/exercise_editor.html#L19), [components/exercise_editor.html:88](../app/frontend/templates/components/exercise_editor.html#L88), [components/forms.html:2](../app/frontend/templates/components/forms.html#L2), [components/library_cards.html:91](../app/frontend/templates/components/library_cards.html#L91), [components/picker.html:8](../app/frontend/templates/components/picker.html#L8), [components/picker.html:52](../app/frontend/templates/components/picker.html#L52), [components/picker.html:75](../app/frontend/templates/components/picker.html#L75), [components/picker.html:91](../app/frontend/templates/components/picker.html#L91), [components/preview_banner.html:20](../app/frontend/templates/components/preview_banner.html#L20), [components/preview_sheet.html:2](../app/frontend/templates/components/preview_sheet.html#L2), [components/private_exercises.html:2](../app/frontend/templates/components/private_exercises.html#L2), [components/private_exercises.html:43](../app/frontend/templates/components/private_exercises.html#L43), [components/program_editor.html:2](../app/frontend/templates/components/program_editor.html#L2), [components/program_editor.html:74](../app/frontend/templates/components/program_editor.html#L74), [components/publication.html:2](../app/frontend/templates/components/publication.html#L2), [components/publication.html:68](../app/frontend/templates/components/publication.html#L68), [components/publication.html:80](../app/frontend/templates/components/publication.html#L80), [components/resume.html:11](../app/frontend/templates/components/resume.html#L11), [components/schedule.html:2](../app/frontend/templates/components/schedule.html#L2), [components/schedule.html:43](../app/frontend/templates/components/schedule.html#L43), [components/schedule.html:56](../app/frontend/templates/components/schedule.html#L56), [components/shell.html:22](../app/frontend/templates/components/shell.html#L22), [components/template_picker.html:2](../app/frontend/templates/components/template_picker.html#L2), [components/ui.html:2](../app/frontend/templates/components/ui.html#L2), [components/ui.html:17](../app/frontend/templates/components/ui.html#L17), [components/workout_editor.html:2](../app/frontend/templates/components/workout_editor.html#L2), [components/workout_editor.html:26](../app/frontend/templates/components/workout_editor.html#L26), [components/workout_editor.html:44](../app/frontend/templates/components/workout_editor.html#L44), [components/workout_editor.html:72](../app/frontend/templates/components/workout_editor.html#L72), [components/workout_editor.html:169](../app/frontend/templates/components/workout_editor.html#L169), [error.html:27](../app/frontend/templates/error.html#L27), [exercises/_management.html:13](../app/frontend/templates/exercises/_management.html#L13), [exercises/_management.html:53](../app/frontend/templates/exercises/_management.html#L53), [exercises/_pagination.html:2](../app/frontend/templates/exercises/_pagination.html#L2), [exercises/_preview.html:2](../app/frontend/templates/exercises/_preview.html#L2), [exercises/_preview.html:70](../app/frontend/templates/exercises/_preview.html#L70), [exercises/_preview.html:96](../app/frontend/templates/exercises/_preview.html#L96), [exercises/_preview.html:123](../app/frontend/templates/exercises/_preview.html#L123), [exercises/_publication.html:3](../app/frontend/templates/exercises/_publication.html#L3), [exercises/_source.html:12](../app/frontend/templates/exercises/_source.html#L12), [exercises/_source.html:33](../app/frontend/templates/exercises/_source.html#L33), [home/_dashboard.html:39](../app/frontend/templates/home/_dashboard.html#L39), [home/_dashboard.html:91](../app/frontend/templates/home/_dashboard.html#L91), [home/_program.html:2](../app/frontend/templates/home/_program.html#L2), [home/_program.html:13](../app/frontend/templates/home/_program.html#L13), [home/_recent.html:1](../app/frontend/templates/home/_recent.html#L1), [home/_reminders.html:2](../app/frontend/templates/home/_reminders.html#L2), [home/_reminders.html:6](../app/frontend/templates/home/_reminders.html#L6), [home/_reminders.html:97](../app/frontend/templates/home/_reminders.html#L97), [home/_reminders.html:112](../app/frontend/templates/home/_reminders.html#L112), [home/_reminders.html:153](../app/frontend/templates/home/_reminders.html#L153), [home/_rest.html:1](../app/frontend/templates/home/_rest.html#L1), [home/_suggestions.html:37](../app/frontend/templates/home/_suggestions.html#L37), [home/_training.html:1](../app/frontend/templates/home/_training.html#L1), [home/_week.html:25](../app/frontend/templates/home/_week.html#L25), [home/_week.html:58](../app/frontend/templates/home/_week.html#L58), [home/_workout_row.html:1](../app/frontend/templates/home/_workout_row.html#L1), [programs/_details.html:14](../app/frontend/templates/programs/_details.html#L14), [programs/_details.html:37](../app/frontend/templates/programs/_details.html#L37), [programs/_details.html:98](../app/frontend/templates/programs/_details.html#L98), [programs/_details.html:118](../app/frontend/templates/programs/_details.html#L118), [programs/_details.html:127](../app/frontend/templates/programs/_details.html#L127), [programs/_details.html:148](../app/frontend/templates/programs/_details.html#L148), [programs/_details.html:217](../app/frontend/templates/programs/_details.html#L217), [programs/_details.html:286](../app/frontend/templates/programs/_details.html#L286), [programs/_follow_actions.html:1](../app/frontend/templates/programs/_follow_actions.html#L1), [programs/_pause.html:1](../app/frontend/templates/programs/_pause.html#L1), [programs/_preview.html:2](../app/frontend/templates/programs/_preview.html#L2), [programs/_preview.html:59](../app/frontend/templates/programs/_preview.html#L59), [programs/_preview_workouts.html:1](../app/frontend/templates/programs/_preview_workouts.html#L1), [programs/_rest_preview.html:1](../app/frontend/templates/programs/_rest_preview.html#L1), [programs/_run.html:1](../app/frontend/templates/programs/_run.html#L1), [programs/_runs.html:2](../app/frontend/templates/programs/_runs.html#L2), [programs/_unavailable.html:2](../app/frontend/templates/programs/_unavailable.html#L2), [programs/saved.html:4](../app/frontend/templates/programs/saved.html#L4), [progress/_calendar.html:1](../app/frontend/templates/progress/_calendar.html#L1), [progress/_controls.html:1](../app/frontend/templates/progress/_controls.html#L1), [progress/_efforts.html:11](../app/frontend/templates/progress/_efforts.html#L11), [progress/_exercise.html:1](../app/frontend/templates/progress/_exercise.html#L1), [progress/_header.html:3](../app/frontend/templates/progress/_header.html#L3), [progress/_highlights.html:1](../app/frontend/templates/progress/_highlights.html#L1), [progress/_history.html:1](../app/frontend/templates/progress/_history.html#L1), [progress/_metrics.html:1](../app/frontend/templates/progress/_metrics.html#L1), [progress/_overview.html:3](../app/frontend/templates/progress/_overview.html#L3), [progress/_programs.html:1](../app/frontend/templates/progress/_programs.html#L1), [progress/_workouts.html:1](../app/frontend/templates/progress/_workouts.html#L1), [sessions/_cardio.html:76](../app/frontend/templates/sessions/_cardio.html#L76), [sessions/_cardio.html:170](../app/frontend/templates/sessions/_cardio.html#L170), [sessions/_cardio.html:247](../app/frontend/templates/sessions/_cardio.html#L247), [sessions/_cardio.html:283](../app/frontend/templates/sessions/_cardio.html#L283), [sessions/_cardio.html:296](../app/frontend/templates/sessions/_cardio.html#L296), [sessions/_exercise.html:2](../app/frontend/templates/sessions/_exercise.html#L2), [sessions/_history.html:2](../app/frontend/templates/sessions/_history.html#L2), [sessions/_history.html:32](../app/frontend/templates/sessions/_history.html#L32), [sessions/_history.html:73](../app/frontend/templates/sessions/_history.html#L73), [sessions/_navigation.html:2](../app/frontend/templates/sessions/_navigation.html#L2), [sessions/_navigation.html:26](../app/frontend/templates/sessions/_navigation.html#L26), [sessions/_navigation.html:41](../app/frontend/templates/sessions/_navigation.html#L41), [sessions/_navigation.html:47](../app/frontend/templates/sessions/_navigation.html#L47), [sessions/_navigation.html:58](../app/frontend/templates/sessions/_navigation.html#L58), [sessions/_navigation.html:82](../app/frontend/templates/sessions/_navigation.html#L82), [sessions/_navigation.html:86](../app/frontend/templates/sessions/_navigation.html#L86), [sessions/_navigation.html:92](../app/frontend/templates/sessions/_navigation.html#L92), [sessions/_navigation.html:101](../app/frontend/templates/sessions/_navigation.html#L101), [sessions/_report.html:2](../app/frontend/templates/sessions/_report.html#L2), [sessions/_report.html:61](../app/frontend/templates/sessions/_report.html#L61), [sessions/_report.html:88](../app/frontend/templates/sessions/_report.html#L88), [sessions/_report.html:126](../app/frontend/templates/sessions/_report.html#L126), [sessions/_report.html:164](../app/frontend/templates/sessions/_report.html#L164), [sessions/_report.html:201](../app/frontend/templates/sessions/_report.html#L201), [sessions/_report.html:244](../app/frontend/templates/sessions/_report.html#L244), [sessions/_report.html:249](../app/frontend/templates/sessions/_report.html#L249), [sessions/_results.html:2](../app/frontend/templates/sessions/_results.html#L2), [sessions/_results.html:55](../app/frontend/templates/sessions/_results.html#L55), [sessions/_results.html:71](../app/frontend/templates/sessions/_results.html#L71), [sessions/_results.html:175](../app/frontend/templates/sessions/_results.html#L175), [sessions/_row.html:1](../app/frontend/templates/sessions/_row.html#L1), [sessions/_sets.html:1](../app/frontend/templates/sessions/_sets.html#L1), [sessions/_sheet.html:2](../app/frontend/templates/sessions/_sheet.html#L2), [sessions/_training.html:2](../app/frontend/templates/sessions/_training.html#L2), [sessions/_visit.html:3](../app/frontend/templates/sessions/_visit.html#L3), [sessions/active.html:3](../app/frontend/templates/sessions/active.html#L3), [sessions/start_conflict.html:9](../app/frontend/templates/sessions/start_conflict.html#L9), [workouts/_details.html:2](../app/frontend/templates/workouts/_details.html#L2), [workouts/_details.html:41](../app/frontend/templates/workouts/_details.html#L41), [workouts/_details.html:73](../app/frontend/templates/workouts/_details.html#L73), [workouts/_details.html:111](../app/frontend/templates/workouts/_details.html#L111), [workouts/_details.html:170](../app/frontend/templates/workouts/_details.html#L170), [workouts/_details.html:223](../app/frontend/templates/workouts/_details.html#L223), [workouts/_details.html:245](../app/frontend/templates/workouts/_details.html#L245), [workouts/_details.html:256](../app/frontend/templates/workouts/_details.html#L256), [workouts/_muscles.html:2](../app/frontend/templates/workouts/_muscles.html#L2), [workouts/_positions.html:2](../app/frontend/templates/workouts/_positions.html#L2), [workouts/_positions.html:84](../app/frontend/templates/workouts/_positions.html#L84), [workouts/_positions.html:117](../app/frontend/templates/workouts/_positions.html#L117), [workouts/_positions.html:173](../app/frontend/templates/workouts/_positions.html#L173), [workouts/_positions.html:235](../app/frontend/templates/workouts/_positions.html#L235), [workouts/_positions.html:265](../app/frontend/templates/workouts/_positions.html#L265), [workouts/_prescribe.html:48](../app/frontend/templates/workouts/_prescribe.html#L48), [workouts/_prescribe.html:176](../app/frontend/templates/workouts/_prescribe.html#L176), [workouts/_preview.html:2](../app/frontend/templates/workouts/_preview.html#L2), [workouts/_preview.html:35](../app/frontend/templates/workouts/_preview.html#L35), [workouts/_preview.html:64](../app/frontend/templates/workouts/_preview.html#L64), [workouts/_preview_muscles.html:1](../app/frontend/templates/workouts/_preview_muscles.html#L1), [workouts/_preview_position.html:1](../app/frontend/templates/workouts/_preview_position.html#L1), [workouts/_publication.html:43](../app/frontend/templates/workouts/_publication.html#L43), [workouts/_settings.html:18](../app/frontend/templates/workouts/_settings.html#L18), [workouts/next_targets.html:14](../app/frontend/templates/workouts/next_targets.html#L14), [workouts/next_targets.html:101](../app/frontend/templates/workouts/next_targets.html#L101), [workouts/next_targets.html:139](../app/frontend/templates/workouts/next_targets.html#L139), [workouts/next_targets.html:159](../app/frontend/templates/workouts/next_targets.html#L159), [workouts/next_targets.html:194](../app/frontend/templates/workouts/next_targets.html#L194), [workouts/review.html:83](../app/frontend/templates/workouts/review.html#L83)
 
 - [1-60](../app/frontend/templates/components/icon.html#L1-L60) [icon](#icon)
 - [61-76](../app/frontend/templates/components/icon.html#L61-L76) [icon](#icon)
@@ -12211,20 +12674,19 @@ Referenced by [routes/progress.py:88](../app/routes/progress.py#L88)
 
 ### `templates/sessions/_cardio.html`
 
-Referenced by [sessions/_results.html:73](../app/frontend/templates/sessions/_results.html#L73), [sessions/active.html:2](../app/frontend/templates/sessions/active.html#L2), [workouts/_positions.html:311](../app/frontend/templates/workouts/_positions.html#L311), [workouts/next_targets.html:15](../app/frontend/templates/workouts/next_targets.html#L15)
+Referenced by [sessions/_results.html:73](../app/frontend/templates/sessions/_results.html#L73), [sessions/active.html:2](../app/frontend/templates/sessions/active.html#L2), [sessions/active.html:126](../app/frontend/templates/sessions/active.html#L126), [sessions/active.html:201](../app/frontend/templates/sessions/active.html#L201), [workouts/_positions.html:311](../app/frontend/templates/workouts/_positions.html#L311), [workouts/next_targets.html:15](../app/frontend/templates/workouts/next_targets.html#L15)
 
-- [1-1](../app/frontend/templates/sessions/_cardio.html#L1-L1) #445 measurements and actual_field duration inputs
-- [2-12](../app/frontend/templates/sessions/_cardio.html#L2-L12) [cardio-measures](#cardio-measures)
-- [13-56](../app/frontend/templates/sessions/_cardio.html#L13-L56) #445 measurements and actual_field duration inputs
-- [57-66](../app/frontend/templates/sessions/_cardio.html#L57-L66) [cardio-prescription](#cardio-prescription)
-- [67-103](../app/frontend/templates/sessions/_cardio.html#L67-L103) #445 active actuals and edit
-- [104-104](../app/frontend/templates/sessions/_cardio.html#L104-L104) [saved-measurements](#saved-measurements)
-- [105-105](../app/frontend/templates/sessions/_cardio.html#L105-L105) #445 Saved measurements
-- [106-150](../app/frontend/templates/sessions/_cardio.html#L106-L150) #445 Start, pause, adjust and reset timer
-- [151-182](../app/frontend/templates/sessions/_cardio.html#L151-L182) #445 Time target and actuals form
-- [183-223](../app/frontend/templates/sessions/_cardio.html#L183-L223) #445 Notes and log
-- [224-241](../app/frontend/templates/sessions/_cardio.html#L224-L241) [saved-measurements](#saved-measurements)
-- [242-249](../app/frontend/templates/sessions/_cardio.html#L242-L249) [cardio-outcome](#cardio-outcome)
+- [1-7](../app/frontend/templates/sessions/_cardio.html#L1-L7) [cardio-measurement](#cardio-measurement)
+- [8-15](../app/frontend/templates/sessions/_cardio.html#L8-L15) [cardio-measures](#cardio-measures)
+- [16-63](../app/frontend/templates/sessions/_cardio.html#L16-L63) [cardio-field](#cardio-field)
+- [64-73](../app/frontend/templates/sessions/_cardio.html#L64-L73) [cardio-prescription](#cardio-prescription)
+- [74-136](../app/frontend/templates/sessions/_cardio.html#L74-L136) [cardio-entry](#cardio-entry)
+- [137-158](../app/frontend/templates/sessions/_cardio.html#L137-L158) [saved-measurements](#saved-measurements)
+- [159-167](../app/frontend/templates/sessions/_cardio.html#L159-L167) [cardio-outcome](#cardio-outcome)
+- [168-244](../app/frontend/templates/sessions/_cardio.html#L168-L244) [effort-timer](#effort-timer)
+- [245-281](../app/frontend/templates/sessions/_cardio.html#L245-L281) [timer-decision](#timer-decision)
+- [282-294](../app/frontend/templates/sessions/_cardio.html#L282-L294) [cardio-target](#cardio-target)
+- [295-344](../app/frontend/templates/sessions/_cardio.html#L295-L344) [cardio-fields](#cardio-fields)
 
 ### `templates/sessions/_exercise.html`
 
@@ -12319,7 +12781,7 @@ Referenced by [sessions/_sets.html:99](../app/frontend/templates/sessions/_sets.
 
 ### `templates/sessions/_sets.html`
 
-Referenced by [sessions/_options.html:108](../app/frontend/templates/sessions/_options.html#L108), [sessions/active.html:23](../app/frontend/templates/sessions/active.html#L23)
+Referenced by [sessions/_options.html:108](../app/frontend/templates/sessions/_options.html#L108), [sessions/active.html:23](../app/frontend/templates/sessions/active.html#L23), [sessions/active.html:159](../app/frontend/templates/sessions/active.html#L159)
 
 - [1-39](../app/frontend/templates/sessions/_sets.html#L1-L39) [resistance-review](#resistance-review)
 - [40-44](../app/frontend/templates/sessions/_sets.html#L40-L44) [movement-note](#movement-note)
@@ -12336,6 +12798,7 @@ Referenced by [sessions/_options.html:108](../app/frontend/templates/sessions/_o
 - [243-252](../app/frontend/templates/sessions/_sets.html#L243-L252) [logging-dock](#logging-dock)
 - [253-261](../app/frontend/templates/sessions/_sets.html#L253-L261) [result-line](#result-line)
 - [262-284](../app/frontend/templates/sessions/_sets.html#L262-L284) [result-editor](#result-editor)
+- [285-290](../app/frontend/templates/sessions/_sets.html#L285-L290) [skipped-efforts](#skipped-efforts)
 
 ### `templates/sessions/_sheet.html`
 
@@ -12382,25 +12845,27 @@ Referenced by [routes/sessions.py:218](../app/routes/sessions.py#L218)
 - [122-122](../app/frontend/templates/sessions/active.html#L122-L122) [rest-marker](#rest-marker)
 - [123-124](../app/frontend/templates/sessions/active.html#L123-L124) [set-history](#set-history)
 - [125-125](../app/frontend/templates/sessions/active.html#L125-L125) [set-row](#set-row)
-- [126-189](../app/frontend/templates/sessions/active.html#L126-L189) #445 Hold timer, preparation, cues and target
-- [190-190](../app/frontend/templates/sessions/active.html#L190-L190) [set-fields](#set-fields)
-- [191-191](../app/frontend/templates/sessions/active.html#L191-L191) [set-notes](#set-notes)
-- [192-193](../app/frontend/templates/sessions/active.html#L192-L193) [feedback](#feedback)
-- [194-197](../app/frontend/templates/sessions/active.html#L194-L197) [set-row](#set-row)
-- [198-200](../app/frontend/templates/sessions/active.html#L198-L200) [discomfort](#discomfort)
-- [201-204](../app/frontend/templates/sessions/active.html#L201-L204) [exercise-card](#exercise-card)
-- [205-205](../app/frontend/templates/sessions/active.html#L205-L205) [next-exercise](#next-exercise)
-- [206-206](../app/frontend/templates/sessions/active.html#L206-L206) [training-frame](#training-frame)
-- [207-213](../app/frontend/templates/sessions/active.html#L207-L213) [training-heading](#training-heading)
-- [214-228](../app/frontend/templates/sessions/active.html#L214-L228) #446 Finish dialog, skipped and unsaved
-- [229-258](../app/frontend/templates/sessions/active.html#L229-L258) #446 Session notes and Finish confirmation
-- [259-259](../app/frontend/templates/sessions/active.html#L259-L259) [saved-bar](#saved-bar)
-- [260-260](../app/frontend/templates/sessions/active.html#L260-L260) [logging-dock](#logging-dock)
-- [261-261](../app/frontend/templates/sessions/active.html#L261-L261) [training-frame](#training-frame)
-- [262-262](../app/frontend/templates/sessions/active.html#L262-L262) [workout-queue](#workout-queue)
-- [263-265](../app/frontend/templates/sessions/active.html#L263-L265) [training-frame](#training-frame)
-- [266-303](../app/frontend/templates/sessions/active.html#L266-L303) #445 Running timer finish decision
-- [304-316](../app/frontend/templates/sessions/active.html#L304-L316) [training-frame](#training-frame)
+- [126-128](../app/frontend/templates/sessions/active.html#L126-L128) [effort-timer](#effort-timer)
+- [129-129](../app/frontend/templates/sessions/active.html#L129-L129) [set-fields](#set-fields)
+- [130-130](../app/frontend/templates/sessions/active.html#L130-L130) [set-notes](#set-notes)
+- [131-132](../app/frontend/templates/sessions/active.html#L131-L132) [feedback](#feedback)
+- [133-136](../app/frontend/templates/sessions/active.html#L133-L136) [set-row](#set-row)
+- [137-139](../app/frontend/templates/sessions/active.html#L137-L139) [discomfort](#discomfort)
+- [140-143](../app/frontend/templates/sessions/active.html#L140-L143) [exercise-card](#exercise-card)
+- [144-144](../app/frontend/templates/sessions/active.html#L144-L144) [next-exercise](#next-exercise)
+- [145-145](../app/frontend/templates/sessions/active.html#L145-L145) [training-frame](#training-frame)
+- [146-152](../app/frontend/templates/sessions/active.html#L146-L152) [training-heading](#training-heading)
+- [153-158](../app/frontend/templates/sessions/active.html#L153-L158) #446 Finish dialog, skipped and unsaved
+- [159-160](../app/frontend/templates/sessions/active.html#L159-L160) [skipped-efforts](#skipped-efforts)
+- [161-163](../app/frontend/templates/sessions/active.html#L161-L163) #446 Finish dialog, skipped and unsaved
+- [164-193](../app/frontend/templates/sessions/active.html#L164-L193) #446 Session notes and Finish confirmation
+- [194-194](../app/frontend/templates/sessions/active.html#L194-L194) [saved-bar](#saved-bar)
+- [195-195](../app/frontend/templates/sessions/active.html#L195-L195) [logging-dock](#logging-dock)
+- [196-196](../app/frontend/templates/sessions/active.html#L196-L196) [training-frame](#training-frame)
+- [197-197](../app/frontend/templates/sessions/active.html#L197-L197) [workout-queue](#workout-queue)
+- [198-200](../app/frontend/templates/sessions/active.html#L198-L200) [training-frame](#training-frame)
+- [201-202](../app/frontend/templates/sessions/active.html#L201-L202) [timer-decision](#timer-decision)
+- [203-215](../app/frontend/templates/sessions/active.html#L203-L215) [training-frame](#training-frame)
 
 ### `templates/sessions/detail.html`
 
