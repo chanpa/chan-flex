@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+### Review and Finish (#446)
+
+`test_dashboard_visit` resumes Practice at the same address. After discard it
+offers Retry Workout for placement 4 and starts a distinct attempt.
+
 ### Active Session entry and navigation (#443)
 
 `test_active_navigation_propagation` checks a failed start and retry, follows

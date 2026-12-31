@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Review and Finish (#446)
+
+`test_training_review_propagation` enters Workout notes, changes them in Finish
+early, cancels and logs 10 kg × 8. Review and Finish show 80 kg and the draft
+survives both cancellations. Focus returns to the header or dock as appropriate.
+`test_review_unfinished_exercises_before_finishing` reveals two unfinished
+Exercises by keyboard.
+
 ### Hold and Cardio timers (#445)
 
 `test_effort_timer_propagation` checks keyboard focus on Keep training,

@@ -1,0 +1,121 @@
+{% macro review_totals() %}
+    <dl class="session-stats">
+        <div>
+            <dt>Duration</dt>
+            <dd data-elapsed>00:00</dd>
+        </div>
+        {% for metric,label in [("total-sets", "Sets"), ("volume", "Volume"), ("holds", "Holds"), ("cardio-time", "Cardio"), ("distance", "Distance"), ("calories", "Calories")] %}
+            <div hidden>
+                <dt>{{ label }}</dt>
+                <dd data-{{ metric }}></dd>
+            </div>
+        {% endfor %}
+    </dl>
+{% endmacro %}
+
+{% macro logged_entries() %}
+    {% from "components/icon.html" import icon %}
+    <div id="logged-exercises"></div>
+    <template id="logged-entry">
+        <button type="button">
+            {{ icon("check",18) }}<span><b></b><small></small></span
+            >{{ icon("pen",17) }}
+        </button>
+    </template>
+{% endmacro %}
+
+{% macro logged_review() %}
+    {% from "components/icon.html" import icon %}
+    <section
+        id="all-logged"
+        hidden
+        tabindex="-1"
+        aria-labelledby="review-heading"
+    >
+        {{ icon("checkCircle",45) }}
+        <h2 id="review-heading">All exercises logged</h2>
+        <p class="text-muted">Review any set before you finish.</p>
+        {{ review_totals() }}
+        {{ logged_entries() }}
+    </section>
+    {{ review_return() }}
+{% endmacro %}
+
+{% macro review_return() %}
+    {% from "components/icon.html" import icon %}
+    <button type="button" class="btn-ghost-accent" hidden id="return-to-review">
+        {{ icon("back") }} Back to review
+    </button>
+{% endmacro %}
+
+{% macro session_notes() %}
+    {% from "components/icon.html" import icon %}
+    <div class="session-note">
+        <label for="session-notes">Session notes · optional</label>
+        <textarea
+            name="notes"
+            form="finish-form"
+            id="session-notes"
+            class="input-field"
+            placeholder="How was today’s workout?"
+            rows="3"
+        ></textarea>
+        <button
+            type="button"
+            class="btn-primary"
+            data-notes-done
+            data-dismiss
+            hidden
+        >
+            {{ icon("check") }} Done
+        </button>
+    </div>
+{% endmacro %}
+
+{% macro training_decision(discard=false) %}
+    {% from "components/forms.html" import action %}
+    {% from "components/icon.html" import icon %}
+    <div
+        class="finish-actions"
+        {% if not discard %}data-review-summary{% endif %}
+    >
+        <button type="button" class="btn-ghost" data-dismiss>
+            Keep training
+        </button>
+        {% if discard %}
+            {{ action("Discard workout", "destructive", symbol="trash") }}
+        {% else %}
+            <button type="submit" form="finish-form" class="btn-primary">
+                {{ icon("check",17) }} Finish workout
+            </button>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro finish_review(workout_name) %}
+    {% from "sessions/_training.html" import training_heading %}
+    {% from "sessions/_sets.html" import skipped_efforts %}
+    <dialog
+        class="panel"
+        data-training-dialog
+        id="session-end"
+        aria-labelledby="finish-heading"
+    >
+        {{ training_heading("finish-heading", "Finish workout?") }}
+        <div data-review-summary>
+            <p class="text-muted">
+                {{ workout_name }} ·
+                <span data-results></span>
+            </p>
+            {{ review_totals() }}
+            {{ skipped_efforts() }}
+            <p data-unsaved role="alert"></p>
+        </div>
+        {{ session_notes() }}
+        {{ training_decision() }}
+    </dialog>
+{% endmacro %}
+
+{% macro finish_status() %}
+    <p id="finish-status" aria-live="polite"></p>
+{% endmacro %}

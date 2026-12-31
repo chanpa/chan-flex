@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Review and Finish (#446)
+
+`test_mobile_hold_and_cardio` sees the paused timer warning and the running Right
+hold decision without Record duration and finish. Keep training allows returning
+to the same overtime clock.
+
 ### Hold and Cardio timers (#445)
 
 `test_effort_timer_propagation` checks each Side Plank side has its own

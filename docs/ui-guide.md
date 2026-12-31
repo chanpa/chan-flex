@@ -889,8 +889,7 @@ and restored sources. The Order screenshot stays identical.
 Restore the loader and script and repeat the same interactions.
 `test_set_stepper_rejects_local_field_override` checks a local padding rule.
 The training frame and renderer rehearsals also reject copied controls.
-See [Effort timers](#effort-timers) for holds and Cardio. Final review
-and discard remain in #446.
+See [Effort timers](#effort-timers) for holds and Cardio. See [review and Finish](#review-and-end-an-attempt) for the final decisions.
 
 ## Effort timers
 
@@ -929,6 +928,42 @@ Restoration removes the marks and restores both sizes. For a negative
 check, give only Hold a pristine copy of the timer in the disposable loader.
 Its first changed clock must fail. The ownership fixtures reject a second
 clock, refresh or result renderer and a Cardio field padding override.
+
+## Review and end an attempt
+
+Use [review totals](ui.md#review-totals) for both All exercises logged and
+Finish. [Review values](ui.md#review-values) reads accepted results, updates
+both totals and counts saved results for Finish and discard. Keep the
+[unfinished list](ui.md#skipped-efforts) and draft warning visible on early
+review. [Session notes](ui.md#session-notes) uses one multiline field across
+Workout options and Finish. Done dismisses it without submitting.
+
+[Training decision](ui.md#training-decision) pairs Keep training with Finish
+or discard. The ordinary confirmation submits its own form and cancels via
+the dialog method. Here dismissal must work outside a form too. Finish uses
+the header form so it can also submit a reviewed timer decision. Discard
+uses the shared destructive action inside the attempt’s own POST form.
+Keep [timer decision](ui.md#timer-decision) separate for the third choice,
+recording elapsed Cardio time. The [report](ui.md#report-grid) and
+[visit handoff](ui.md#visit-handoff) read the saved outcome.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_training_review.py e2e/test_ui_regressions.py::test_ui_screenshots_finish`.
+The rehearsal uses production paths with synthetic records and zero gallery
+examples. At 390 and 1280 px in both themes compare the original build,
+the temporary template loader, script and Tailwind build, then restored
+sources. Order keeps the same screenshot throughout.
+
+| Single source edit | Expected and observed result |
+| --- | --- |
+| Mark Duration in review_totals | Early Finish, All exercises logged and completed Finish show the star. The last two show 80 kg. |
+| Mark the logged entry template | The cloned Goblet Squat button gains the mark. Escape returns focus after inspecting 10 kg × 8. Jump from Order, then Back to review focuses the summary and rebuilds the marked button. |
+| Prefix the Session notes label | Workout notes and both Finish openings change. The edited draft survives cancellation. |
+| Append a mark to the saved count in refreshTotals | Early Finish shows zero results. Discard and completed Finish show one. |
+| Prefix Keep training and outline the action row separately | Both Finish states and discard show both marks. Keyboard dismissal restores focus to the header, dock or options. |
+
+Restoration removes all marks. To rehearse a copy, import a pristine copy
+of training_decision only in _options.html in the temporary loader. The
+discard text check must fail even when the outline still applies.
 
 ## Ask for one value
 

@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+### Review and Finish (#446)
+
+`test_review_waits_for_prior_sets` holds a Log request or correction across the
+last save. Finish stays disabled until all three results contribute 1,682 kg.
+
 ### Hold and Cardio timers (#445)
 
 `test_mobile_hold_and_cardio` stops the left side at three seconds, checks

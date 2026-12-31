@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Review and Finish (#446)
+
+`test_finish_warns_about_draft_correction` keeps the saved 682 kg total, warns
+about the unsaved value and returns to a 100 kg draft. `test_review_all_logged`
+checks keyboard focus after correction and the same volume in Finish.
+
 ### Hold and Cardio timers (#445)
 
 `test_effort_timer_propagation` opens the saved two-minute Rowing result with
