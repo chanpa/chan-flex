@@ -92,7 +92,7 @@ async def appearance(elements):
     })""")
 
 
-async def visit(page, url, prefix):
+async def visit(page, url, prefix, styled):
     await page.goto(url)
     headings = page.locator(".library-grid, #catalog").get_by_role("heading", level=2)
     if "search=" in url:
@@ -127,7 +127,7 @@ async def visit(page, url, prefix):
         button = page.get_by_role("button", name=f"{mode} view")
         await button.press("Enter")
         await expect(button).to_have_attribute("aria-pressed", "true")
-        await check_credits(page, bool(prefix), tile=True, compact=mode == "List")
+        await check_credits(page, styled, tile=True, compact=mode == "List")
         cards = await appearance(headings)
         assert cards, url
         for card in cards:
@@ -165,10 +165,10 @@ async def test_collection_card_propagation(
         pages[path + query] = author
         pages[f"/discover/{collection}{query}"] = author
 
-    async def compare(prefix=""):
+    async def compare(prefix="", *, styled=False):
         views = {}
         for path, page in pages.items():
-            views[path] = await visit(page, base + path, prefix)
+            views[path] = await visit(page, base + path, prefix, styled)
             await expect(page.locator("html")).to_have_css("color-scheme", theme)
         return views
 
@@ -180,14 +180,7 @@ async def test_collection_card_propagation(
     with monkeypatch.context() as patch:
         edited = ChoiceLoader([DictLoader({owner: probe}), loader])
         patch.setattr(templates, "env", templates.env.overlay(loader=edited))
-        for page in [author, reader]:
-            await page.route(
-                "**/static/styles.css*",
-                lambda route: route.fulfill(path=outlined_credits),
-            )
         changed = await compare("★ ")
-        for page in [author, reader]:
-            await page.unroute("**/static/styles.css*")
         for path, layouts in baseline.items():
             for mode, (cards, controls) in layouts.items():
                 edited_cards, untouched = changed[path][mode]
@@ -195,6 +188,14 @@ async def test_collection_card_propagation(
                 assert [card["title"] for card in edited_cards] == [
                     "★ " + card["title"] for card in cards
                 ], path
+    for page in [author, reader]:
+        await page.route(
+            "**/static/styles.css*",
+            lambda route: route.fulfill(path=outlined_credits),
+        )
+    assert await compare(styled=True) == baseline
+    for page in [author, reader]:
+        await page.unroute("**/static/styles.css*")
     assert await compare() == baseline
 
     # Withdrawn listings remain removable even though no preview can open.

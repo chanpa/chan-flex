@@ -23,35 +23,27 @@ from app.services.workout_prescriptions import capture_prescription
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
-def edited_templates(env):
-    switch = '{{ short_labels.get(label,label) if name=="metric" else label }}'
-    return overlay(
-        env,
-        {
-            "progress/_controls_script.html": {"Apply range": "Apply dates"},
-            "progress/_controls.html": {
-                '"Choose " ~': '"Pick " ~',
-                '"From",start_date': '"Starts on",start_date',
-                "<span>Filter</span>": "<span>Scope</span>",
-                switch: f"<u>{switch}</u>",
-                "No results in this range": "•No results in this range",
-            },
-            "progress/_focused.html": {
-                "{% if first != last %}": "•{% if first != last %}"
-            },
-        },
-    )
+SWITCH = '{{ short_labels.get(label,label) if name=="metric" else label }}'
+CONTROL_EDITS = {
+    "apply": ("_controls_script", "Apply range", "Apply dates"),
+    "picker": ("_controls", '"Choose " ~', '"Pick " ~'),
+    "dates": ("_controls", '"From",start_date', '"Starts on",start_date'),
+    "filter": ("_controls", "<span>Filter</span>", "<span>Scope</span>"),
+    "switch": ("_controls", SWITCH, f"<u>{SWITCH}</u>"),
+    "empty": ("_controls", "No results in this range", "•No results in this range"),
+    "focus": ("_focused", "{% if first != last %}", "•{% if first != last %}"),
+}
 
 
-def overlay(env, replacements):
-    edits = {}
-    for path, changes in replacements.items():
-        source, _, _ = env.loader.get_source(env, path)
-        for token, replacement in changes.items():
-            assert source.count(token) == 1, (path, token)
-            source = source.replace(token, replacement)
-        edits[path] = source
-    return env.overlay(loader=ChoiceLoader([DictLoader(edits), env.loader]))
+def overlay(env, edits, phase):
+    if phase in ("baseline", "restore"):
+        return env
+    name, before, after = edits[phase]
+    path = f"progress/{name}.html"
+    source, _, _ = env.loader.get_source(env, path)
+    assert source.count(before) == 1, (path, before)
+    changed = {path: source.replace(before, after)}
+    return env.overlay(loader=ChoiceLoader([DictLoader(changed), env.loader]))
 
 
 async def check_switch(group, edited):
@@ -63,8 +55,8 @@ async def check_switch(group, edited):
         await expect(labels).to_have_count(0)
 
 
-async def check_controls(page, kind, period, edited, width):
-    mark = "•" if edited else ""
+async def check_controls(page, kind, period, phase, width):
+    mark = "•" if phase == "focus" else ""
     if kind in ("overview", "program") and period == "1Y":
         focused = page.locator("#focused-sessions")
         await expect(focused.get_by_role("heading", level=2)).to_have_text(
@@ -72,11 +64,13 @@ async def check_controls(page, kind, period, edited, width):
         )
     if period == "Custom":
         empty = page.get_by_role("heading", name=re.compile("No results in this range"))
-        await expect(empty).to_have_text(mark + "No results in this range")
+        await expect(empty).to_have_text(
+            ("•" if phase == "empty" else "") + "No results in this range"
+        )
     if kind != "overview":
         await page.get_by_role("button", name=f"Choose {kind}", exact=True).click()
         picker = page.get_by_role("dialog")
-        title = ("Pick" if edited else "Choose") + (
+        title = ("Pick" if phase == "picker" else "Choose") + (
             " an " if kind == "exercise" else " a "
         )
         await expect(picker.get_by_role("heading")).to_have_text(title + kind)
@@ -84,7 +78,9 @@ async def check_controls(page, kind, period, edited, width):
         if kind != "workout":
             toggle = page.get_by_role("button", name="Filter", exact=True)
             if width == 390:
-                await expect(toggle).to_have_text("Scope" if edited else "Filter")
+                await expect(toggle).to_have_text(
+                    "Scope" if phase == "filter" else "Filter"
+                )
                 await toggle.click()
                 await expect(toggle).to_have_attribute("aria-expanded", "true")
             else:
@@ -92,7 +88,7 @@ async def check_controls(page, kind, period, edited, width):
 
     if kind == "overview" or period != "Custom":
         group = "Frequency interval" if kind == "overview" else "Chart measure"
-        await check_switch(page.get_by_role("group", name=group), edited)
+        await check_switch(page.get_by_role("group", name=group), phase == "switch")
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -109,11 +105,9 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
         "request",
         lambda r: requests.append(r.url) if "hx-request" in r.headers else None,
     )
-    for phase in ("baseline", "edit", "restore"):
-        edited = phase == "edit"
-        monkeypatch.setattr(
-            templates, "env", edited_templates(original) if edited else original
-        )
+    for phase in ("baseline", *CONTROL_EDITS, "restore"):
+        edited = phase == "apply"
+        monkeypatch.setattr(templates, "env", overlay(original, CONTROL_EDITS, phase))
         for kind in ("overview", "program", "workout", "exercise"):
             path = (
                 "?"
@@ -131,7 +125,7 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
                 assert body.count("Apply dates") == int(edited)
                 assert body.count("Apply range") == int(not edited)
                 # The native GET and the dialog share one pair of date fields.
-                assert body.count("Starts on") == 2 * int(edited)
+                assert body.count("Starts on") == 2 * int(phase == "dates")
                 assert 'id="progress-view"' in body
                 assert ("<h1" in body) == (period == "1Y")
                 switch = page.get_by_role("group", name="Period")
@@ -148,7 +142,7 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
                 assert len(requests) == index, (phase, kind, period, requests)
                 if index:
                     await expect(page).to_have_url(requests[-1])
-                await check_switch(switch, edited)
+                await check_switch(switch, phase == "switch")
                 heading = await page.get_by_role(
                     "heading", level=1, name="Progress"
                 ).screenshot()
@@ -157,7 +151,7 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
                 else:
                     assert heading == headings[kind, period], (phase, kind, period)
 
-                await check_controls(page, kind, period, edited, width)
+                await check_controls(page, kind, period, phase, width)
                 custom = switch.get_by_role("button", name="Custom")
                 await custom.click()
                 dates = page.get_by_role("dialog", name="Custom dates")
@@ -165,7 +159,7 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
                     "button", name="Apply dates" if edited else "Apply range"
                 )
                 await expect(apply).to_be_visible()
-                start = dates.get_by_label("Starts on" if edited else "From")
+                start = dates.get_by_label("Starts on" if phase == "dates" else "From")
                 await expect(start).to_be_visible()
                 if period == "Custom":
                     await expect(start).to_have_value("2000-01-03")
@@ -200,48 +194,40 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
             )
             await expect(
                 page.get_by_role("heading", name=re.compile("No results in this range"))
-            ).to_have_text(("•" if edited else "") + "No results in this range")
-            await check_switch(switch, edited)
+            ).to_have_text(
+                ("•" if phase == "empty" else "") + "No results in this range"
+            )
+            await check_switch(switch, phase == "switch")
 
 
-def result_templates(env, phase):
-    if phase == "edit":
-        return overlay(
-            env,
-            {
-                "progress/_metrics.html": {
-                    "{{ metric_glyph(key) }}{{ label }}": "{{ metric_glyph(key) }}<u>•{{ label }}</u>"
-                }
-            },
-        )
-    if phase == "details":
-        return overlay(
-            env,
-            {
-                "progress/_frequency_chart.html": {
-                    "{{ tick }}": "{{ tick }}·",
-                    'stroke-width="1"': 'stroke-width="3"',
-                },
-                "progress/_plan_chart.html": {"Select a {{": "Choose a {{"},
-                "progress/_efforts.html": {
-                    ">+{{ record.improvement": ">↑{{ record.improvement"
-                },
-                "progress/_history.html": {"<b>{{ value }}</b>": "<b>●{{ value }}</b>"},
-                "progress/_attempt.html": {"<span></span": "◆<span></span"},
-                "progress/_controls.html": {"{{ icon(glyph) }}": "{{ icon(glyph) }}•"},
-                "progress/_direction.html": {"{{ item.label }}": "★{{ item.label }}"},
-            },
-        )
-    return env
+RESULT_EDITS = {
+    "edit": (
+        "_metrics",
+        "{{ metric_glyph(key) }}{{ label }}",
+        "{{ metric_glyph(key) }}<u>•{{ label }}</u>",
+    ),
+    "ticks": ("_frequency_chart", "{{ tick }}", "{{ tick }}·"),
+    "guides": ("_frequency_chart", 'stroke-width="1"', 'stroke-width="3"'),
+    "hint": ("_plan_chart", "Select a {{", "Choose a {{"),
+    "↑": ("_efforts", ">+{{ record.improvement", ">↑{{ record.improvement"),
+    "●": ("_history", "<b>{{ value }}</b>", "<b>●{{ value }}</b>"),
+    "◆": ("_attempt", "<span></span", "◆<span></span"),
+    "•": ("_controls", "{{ icon(glyph) }}", "{{ icon(glyph) }}•"),
+    "direction": ("_direction", "{{ item.label }}", "★{{ item.label }}"),
+}
 
 
-async def check_result_edits(page, kind, body, changed):
+async def check_result_edits(page, kind, body, phase):
     chart = page.locator("[data-trend-panel]")
     guide = chart.locator("svg line").first
-    await expect(guide).to_have_css("stroke-width", "3px" if changed else "1px")
+    await expect(guide).to_have_css(
+        "stroke-width", "3px" if phase == "guides" else "1px"
+    )
     ticks = chart.locator(".chart-axis[text-anchor=end]")
-    assert all(t.endswith("·") == changed for t in await ticks.all_text_contents())
-    assert ("Choose a " if changed else "Select a ") in await chart.locator(
+    assert all(
+        t.endswith("·") == (phase == "ticks") for t in await ticks.all_text_contents()
+    )
+    assert ("Choose a " if phase == "hint" else "Select a ") in await chart.locator(
         ".plot-hint"
     ).inner_text()
     for selector, mark in [
@@ -250,6 +236,7 @@ async def check_result_edits(page, kind, body, changed):
         (".history-entry > b", "●"),
         ("#attempt-result", "◆"),
     ]:
+        changed = phase == mark
         texts = await page.locator(selector).all_text_contents()
         if selector.startswith(".history") and kind == "overview":
             assert not texts
@@ -399,7 +386,7 @@ async def test_conditional_metric_propagation(
     base = browser_app["base_url"] + "/progress"
     baseline = {}
     for phase in ("baseline", "edit", "restore"):
-        monkeypatch.setattr(templates, "env", result_templates(original, phase))
+        monkeypatch.setattr(templates, "env", overlay(original, RESULT_EDITS, phase))
         url = base + "?range=custom&start=2000-01-03&end=2000-01-09&bucket=daily"
         async for _ in metric_responses(page, url, "empty", theme, phase, baseline):
             prefix = "•" if phase == "edit" else ""
@@ -479,8 +466,8 @@ async def test_metric_propagation(browser, browser_app, theme, width, monkeypatc
     base = browser_app["base_url"] + "/progress"
     session = f"/sessions/{browser_app['current_session_id']}"
     baseline = {}
-    for phase in ("baseline", "edit", "details", "restore"):
-        monkeypatch.setattr(templates, "env", result_templates(original, phase))
+    for phase in ("baseline", *RESULT_EDITS, "restore"):
+        monkeypatch.setattr(templates, "env", overlay(original, RESULT_EDITS, phase))
         for kind in ("overview", "exercise", "workout", "program"):
             path = (
                 "?"
@@ -490,7 +477,7 @@ async def test_metric_propagation(browser, browser_app, theme, width, monkeypatc
             metric = "weight" if kind == "exercise" else "volume"
             url = base + path + f"metric={metric}&range=1y"
             async for body in metric_responses(page, url, kind, theme, phase, baseline):
-                await check_result_edits(page, kind, body, phase == "details")
+                await check_result_edits(page, kind, body, phase)
                 value, total = (
                     ("62 kg", "62 kg") if kind == "exercise" else ("682 kg", "1,162 kg")
                 )
@@ -500,7 +487,7 @@ async def test_metric_propagation(browser, browser_app, theme, width, monkeypatc
             await page.goto(browser_app["base_url"] + path)
             changes = await page.locator(".progress-up").all_text_contents()
             assert changes and all(
-                ("★" in change) == (phase == "details") for change in changes
+                ("★" in change) == (phase == "direction") for change in changes
             )
             await expect(page.get_by_role("heading", level=1)).not_to_contain_text("★")
     await page.close()

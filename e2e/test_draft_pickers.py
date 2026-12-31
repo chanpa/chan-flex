@@ -20,24 +20,27 @@ async def press(scope, name):
     await scope.get_by_role("button", name=name, exact=True).press("Enter")
 
 
-def probe():
+def probes():
     loader = templates.env.loader
-    path = "components/picker.html"
-    source, _, _ = loader.get_source(templates.env, path)
-    source = source.replace("</b", " ★</b", 1).replace(
-        "{{ count }}", "✦ {{ count }}", 1
-    )
-    sheet = "components/template_picker.html"
-    listing, _, _ = loader.get_source(templates.env, sheet)
-    listing = listing.replace("Undo replacement", "Undo replacement ◉", 1)
-    source = (
-        source.replace("</h2>", " ◆</h2>", 1)
-        .replace('placeholder="Search ', 'placeholder="Find ', 1)
-        .replace("Replace draft", "Replace draft ●", 1)
-    )
-    return templates.env.overlay(
-        loader=ChoiceLoader([DictLoader({path: source, sheet: listing}), loader])
-    )
+    for phase, before, after in (
+        ("title", "</b", " ★</b"),
+        ("count", "{{ count }}", "✦ {{ count }}"),
+        ("undo", "Undo replacement", "Undo replacement ◉"),
+        ("heading", "</h2>", " ◆</h2>"),
+        ("search", 'placeholder="Search ', 'placeholder="Find '),
+        ("replace", "Replace draft", "Replace draft ●"),
+    ):
+        path = (
+            "components/template_picker.html"
+            if phase == "undo"
+            else "components/picker.html"
+        )
+        source, _, _ = loader.get_source(templates.env, path)
+        assert before in source
+        overlay = ChoiceLoader(
+            [DictLoader({path: source.replace(before, after, 1)}), loader]
+        )
+        yield phase, templates.env.overlay(loader=overlay)
 
 
 @pytest.fixture(scope="module")
@@ -80,22 +83,26 @@ async def test_picker_propagation(
         )
     ).ok
 
-    async def compare(edited=False):
+    async def compare(phase=None):
         records = []
 
         async def check(dialog, *, workouts=False):
             await expect(dialog).to_have_css(
-                "outline-style", "dotted" if edited else "none"
+                "outline-style", "dotted" if phase == "css" else "none"
             )
             titles = dialog.locator(".order-result:visible b")
             await expect(titles.first).to_be_visible()
             values = await titles.all_inner_texts()
-            assert all(value.endswith("★") == edited for value in values), values
+            assert all(value.endswith("★") == (phase == "title") for value in values), (
+                values
+            )
             details = await dialog.locator(
                 ".order-result:visible small"
             ).all_inner_texts()
             assert len(details) == len(values)
-            assert all(("✦" in detail) == (edited and workouts) for detail in details)
+            assert all(
+                ("✦" in detail) == (phase == "count" and workouts) for detail in details
+            )
             records.append(
                 await titles.evaluate_all("""nodes => nodes.map(node => {
                 const style = getComputedStyle(node);
@@ -103,11 +110,11 @@ async def test_picker_propagation(
             })""")
             )
             heading = dialog.get_by_role("heading").first
-            assert (await heading.inner_text()).endswith("◆") == edited
+            assert (await heading.inner_text()).endswith("◆") == (phase == "heading")
             placeholder = await dialog.get_by_role("searchbox").get_attribute(
                 "placeholder"
             )
-            assert placeholder.startswith("Find " if edited else "Search ")
+            assert placeholder.startswith("Find " if phase == "search" else "Search ")
             records.append(
                 await dialog.get_by_role(
                     "button", name="Cancel"
@@ -165,13 +172,15 @@ async def test_picker_propagation(
                 await check(picker, workouts=kind == "Workout")
                 result = picker.get_by_role("button", name=f"Preview {query}").first
                 await result.press("Enter")
-                label = "Replace draft ●" if edited else "Replace draft"
+                label = "Replace draft ●" if phase == "replace" else "Replace draft"
                 await expect(
                     picker.get_by_role("button", name=label, exact=True)
                 ).to_be_visible()
                 await expect(
                     picker.get_by_role("heading", name="Template preview")
-                ).to_have_text("Template preview ◆" if edited else "Template preview")
+                ).to_have_text(
+                    "Template preview ◆" if phase == "heading" else "Template preview"
+                )
                 await press(picker, "Back")
                 await expect(result).to_be_focused()
                 await expect(search).to_have_value(query)
@@ -179,7 +188,9 @@ async def test_picker_propagation(
             await result.press("Enter")
             await press(picker, label)
             await expect(name).not_to_have_value("Unsaved work")
-            await press(editor, "Undo replacement ◉" if edited else "Undo replacement")
+            await press(
+                editor, "Undo replacement ◉" if phase == "undo" else "Undo replacement"
+            )
             await expect(name).to_have_value("Unsaved work")
 
         async def exercises(editor):
@@ -256,12 +267,14 @@ async def test_picker_propagation(
         return records
 
     baseline = await compare()
-    with monkeypatch.context() as patch:
-        patch.setattr(templates, "env", probe())
-        pattern = "**/static/styles.css*"
-        await page.route(pattern, lambda route: route.fulfill(path=picker_styles))
-        assert await compare(True) == baseline
-        await page.unroute(pattern)
+    for phase, env in probes():
+        with monkeypatch.context() as patch:
+            patch.setattr(templates, "env", env)
+            assert await compare(phase) == baseline, phase
+    pattern = "**/static/styles.css*"
+    await page.route(pattern, lambda route: route.fulfill(path=picker_styles))
+    assert await compare("css") == baseline
+    await page.unroute(pattern)
     assert await compare() == baseline
 
 

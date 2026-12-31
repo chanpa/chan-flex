@@ -139,7 +139,6 @@ async def test_nested_edits_during_validation(browser, browser_app):
 
 def editor_markup():
     loader = templates.env.loader
-    changed = {}
     for path, labels in {
         "components/workout_editor.html": (
             "Use template",
@@ -154,8 +153,10 @@ def editor_markup():
         for label in labels:
             assert source.count(label) == 1, (path, label)
             source = source.replace(label, label + " ◆")
-        changed[path] = source.replace("icon(symbol,17)", 'icon("check",17)')
-    return templates.env.overlay(loader=ChoiceLoader([DictLoader(changed), loader]))
+        if path == "components/workout_editor.html":
+            source = source.replace("icon(symbol,17)", 'icon("check",17)')
+        overlay = ChoiceLoader([DictLoader({path: source}), loader])
+        yield path, templates.env.overlay(loader=overlay)
 
 
 @pytest.fixture(scope="module")
@@ -229,21 +230,32 @@ async def test_workout_editor_propagates_shared_designs(
             source = source.replace(original, changed, 1)
         await route.fulfill(content_type="text/javascript", body=source)
 
-    async def compare(edited):
-        marker = " ◆" if edited else ""
+    async def compare(phase=None):
+        def suffix(source):
+            return " ◆" if phase == source else ""
+
+        markup = phase == "components/workout_editor.html"
+        marker = suffix("script")
         controls = []
 
         async def outlined(nodes):
             values = await nodes.evaluate_all(
                 "els=>els.map(el=>getComputedStyle(el).outlineStyle)"
             )
-            assert values and all((v == "dotted") == edited for v in values), values
+            assert values and all(
+                (v == "dotted") == (phase == "styles") for v in values
+            ), values
 
-        async def marked(nodes):
+        async def marked(nodes, expected=None):
+            if expected is None:
+                expected = phase == "script"
             values = await nodes.evaluate_all(
                 "els=>els.map(el=>el.textContent.includes('◆'))"
             )
-            assert values and all(value == edited for value in values), (nodes, values)
+            assert values and all(value == expected for value in values), (
+                nodes,
+                values,
+            )
 
         async def symbols(scope):
             check = await scope.locator(
@@ -256,12 +268,15 @@ async def test_workout_editor_propagates_shared_designs(
                 "#positions details > button path"
             )
             paths = await icons.evaluate_all("nodes=>nodes.map(n=>n.getAttribute('d'))")
-            assert paths and all((path == check) == edited for path in paths), paths
+            assert paths and all((path == check) == markup for path in paths), paths
 
         async def rows(scope, *, plan=False):
             await outlined(scope.locator(".draft-row"))
             await marked(
-                scope.locator(".draft-row button[data-up],.draft-row button[data-down]")
+                scope.locator(
+                    ".draft-row button[data-up],.draft-row button[data-down]"
+                ),
+                markup,
             )
             if not plan:
                 await symbols(scope)
@@ -283,7 +298,8 @@ async def test_workout_editor_propagates_shared_designs(
             options = scope.get_by_role("radio", name="Cover")
             await expect(options).to_have_count(6)
             assert await options.evaluate_all("nodes=>nodes.map(n=>n.ariaLabel)") == [
-                f"Cover {number}{marker}" for number in range(1, 7)
+                f"Cover {number}" + suffix("workouts/_covers.html")
+                for number in range(1, 7)
             ]
             await scope.get_by_label("Cover 4").check()
             await outlined(scope.locator(".draft-covers label:not(:has(:checked))"))
@@ -291,16 +307,20 @@ async def test_workout_editor_propagates_shared_designs(
         async def heading(scope, *, plan=False, editing=False):
             await expect(scope.locator("html")).to_have_css("color-scheme", theme)
             await outlined(scope.locator(".draft-hero"))
-            await marked(scope.locator(".draft-hero .tag"))
+            await marked(scope.locator(".draft-hero .tag"), markup)
             await covers(scope)
             if not (plan and editing):
                 await expect(
                     scope.get_by_role("button", name="Use template", exact=False)
-                ).to_have_accessible_name("Use template" + marker)
+                ).to_have_accessible_name(
+                    "Use template" + suffix("components/workout_editor.html")
+                )
             if not plan:
                 await expect(
                     scope.get_by_label("Workout name")
-                ).to_have_accessible_name("Workout name" + marker)
+                ).to_have_accessible_name(
+                    "Workout name" + suffix("components/forms.html")
+                )
             controls.append(
                 await scope.locator(
                     ".draft-actions button[type=submit]"
@@ -316,7 +336,11 @@ async def test_workout_editor_propagates_shared_designs(
         await page.goto(program + "/workouts/new")
         await heading(page)
         await expect(
-            page.get_by_role("heading", name="Add from Library" + marker, exact=True)
+            page.get_by_role(
+                "heading",
+                name="Add from Library" + suffix("components/workout_editor.html"),
+                exact=True,
+            )
         ).to_be_visible()
         for url in (placement, personal.url):
             await page.goto(url)
@@ -371,14 +395,17 @@ async def test_workout_editor_propagates_shared_designs(
                 await rows(page, plan=True)
         return controls
 
-    baseline = await compare(False)
+    baseline = await compare()
     pattern = "**/static/styles.css*"
     script = "**/static/workout-draft.js*"
-    with monkeypatch.context() as patch:
-        patch.setattr(templates, "env", editor_markup())
-        await page.route(pattern, lambda route: route.fulfill(path=editor_styles))
-        await page.route(script, change_generated_controls)
-        assert await compare(True) == baseline
-        await page.unroute(script)
-        await page.unroute(pattern)
-    assert await compare(False) == baseline
+    for phase, env in editor_markup():
+        with monkeypatch.context() as patch:
+            patch.setattr(templates, "env", env)
+            assert await compare(phase) == baseline, phase
+    await page.route(pattern, lambda route: route.fulfill(path=editor_styles))
+    assert await compare("styles") == baseline
+    await page.unroute(pattern)
+    await page.route(script, change_generated_controls)
+    assert await compare("script") == baseline
+    await page.unroute(script)
+    assert await compare() == baseline

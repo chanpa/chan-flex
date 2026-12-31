@@ -345,7 +345,10 @@ async def test_saved_result_propagation(
             )
         db.commit()
 
-    async def visit(mark=""):
+    async def visit(owner=None):
+        mark = "★" if owner == "sessions/_cardio.html" else ""
+        record = "★" if owner == "progress/_record.html" else ""
+        total = "★" if owner == "sessions/_report.html" else ""
         await page.goto(f"{base}/sessions/{active_id}")
         for snapshot, editable in [(swim, True), (row, False)]:
             card = page.locator("#exercise-" + snapshot["workout_exercise_id"])
@@ -373,10 +376,10 @@ async def test_saved_result_propagation(
                 assert (await value.inner_text()).endswith("★") == bool(mark)
             await expect(result).to_contain_text("Targets" + mark)
         await expect(page.locator(".report-awards")).to_contain_text(
-            "Fastest 100 m" + mark + ":"
+            "Fastest 100 m" + record + ":"
         )
         await expect(page.get_by_role("region", name="Session totals")).to_contain_text(
-            "Cardio duration" + mark
+            "Cardio duration" + total
         )
         await expect(page.get_by_role("heading", level=1)).to_have_text(
             "Browser Test Workout"
@@ -386,10 +389,10 @@ async def test_saved_result_propagation(
             has_text="Fastest 100 m"
         )
         await expect(winner).to_have_accessible_name(
-            re.compile("Fastest 100 m" + mark + ":")
+            re.compile("Fastest 100 m" + record + ":")
         )
         await expect(winner.locator("title")).to_contain_text(
-            "Fastest 100 m" + mark + ":"
+            "Fastest 100 m" + record + ":"
         )
         return await page.get_by_role(
             "link", name="Back to Finished Session"
@@ -397,7 +400,6 @@ async def test_saved_result_propagation(
 
     assert await visit() == f"/sessions/{cardio_history}"
     loader = templates.env.loader
-    edited = {}
     for owner, changes in {
         "sessions/_cardio.html": {
             **MEASUREMENT_SUFFIX,
@@ -411,9 +413,8 @@ async def test_saved_result_propagation(
         for token, change in changes.items():
             assert source.count(token) == 1
             source = source.replace(token, change)
-        edited[owner] = source
-    with monkeypatch.context() as patch:
-        overlay = ChoiceLoader([DictLoader(edited), loader])
-        patch.setattr(templates, "env", templates.env.overlay(loader=overlay))
-        assert await visit("★") == f"/sessions/{cardio_history}"
+        with monkeypatch.context() as patch:
+            overlay = ChoiceLoader([DictLoader({owner: source}), loader])
+            patch.setattr(templates, "env", templates.env.overlay(loader=overlay))
+            assert await visit(owner) == f"/sessions/{cardio_history}"
     assert await visit() == f"/sessions/{cardio_history}"

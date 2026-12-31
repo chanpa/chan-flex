@@ -27,6 +27,7 @@ git rev-parse HEAD
 export UPDATE_UI_SCREENSHOTS=0
 make check-ui BASE=origin/main
 make check-coverage
+make test-ui-replay
 uv run --locked pytest -q tests/test_ui_index.py tests/test_ui_check.py
 uv run --locked pytest -q e2e -k 'propagat or shared or draft_feedback or missed_draft or gallery_empty or input_dialog or masked_field or settings_and_publication'
 uv run --locked pytest -q e2e -k 'keyboard or large_text or navigation or without_javascript or busy_submit or retry or recovery'
@@ -36,9 +37,11 @@ git diff --exit-code -- e2e/screenshots
 
 Record the exact head, local results and hosted checks in the PR. The
 [workflow](../.github/workflows/ci.yml) runs ownership in `source`, Python
-groups including `tooling`, and eight Chromium groups. The new probes run
-in `browser (remaining)`. Check `verify` for that same commit, then repeat
-on main after merge. Parent #420 stays open for maintainer review.
+groups including `tooling`, and eight Chromium groups. Live probes run
+in the corresponding Chromium groups.
+`make test-ui-replay` is a separate local audit. It reuses HTTP tests in
+one process outside the normal CI matrix. Check `verify` for that commit,
+then repeat on main after merge. Parent #420 stays open for maintainer review.
 
 ## Browser comparisons
 
@@ -49,9 +52,11 @@ marker, outline or wording change must be absent before and after the
 edit. The tests compare the same unrelated control in each phase.
 The [probe helper](../e2e/ui_probe.py) builds disposable CSS with Tailwind.
 Template overlays and local script responses isolate edits from the checkout.
-Several earlier journeys exercise distinct owners in one build with unique
-markers per owner. The editor title, dialog radius, dismissal, search,
-result count, empty title and rejection checks each isolate one edit.
+Each changed pass starts from the original owner sources. The field, picker,
+Progress, publication and timer journeys isolate individual edits. Other
+journeys can mark several distinct properties in the same source file.
+They run each template, script and stylesheet separately so an edited
+caller cannot supply a missing change in a different file.
 
 | Owner and route to the consumer | Observation and independent control | Chromium evidence |
 | --- | --- | --- |
@@ -71,6 +76,44 @@ result count, empty title and rejection checks each isolate one edit.
 | [Progress controls](ui-guide.md#progress-filters-and-calendar) | Overview, Program, Workout and Exercise go from 1Y to empty Custom to 4W. Each switch sends one HTMX request. Both fragments and the single rendered view show the selected period's content. The empty heading disappears at 4W. Back fetches fresh Custom HTML. Apply range → Apply dates → Apply range while the Progress heading image stays equal. | `test_progress_propagation`, `test_progress_filter_history` |
 | [Metrics and attempts](ui-guide.md#progress-charts-and-attempts) | Mark and underline the metric label in full HTML, both swapped fragments and visible totals. Match 62 kg for Exercise and 682 kg of 1,162 kg elsewhere. Hold, Cardio, bodyweight and empty variants keep their units and links. Page title remains unchanged. | `test_metric_propagation`, `test_conditional_metric_propagation` |
 | [Session entry](ui-guide.md#active-session-entry-and-navigation), [sets](ui-guide.md#session-set-controls), [timers](ui-guide.md#effort-timers) and [review](ui-guide.md#review-and-end-an-attempt) | Direct and fetched conflicts share heading and Resume marks. Live and cloned fields, saved measurements and Finish or discard totals follow separate edits. Compare Finish during navigation and Order during logging, timing and review. | `test_active_navigation_propagation`, `test_set_control_propagation`, `test_effort_timer_propagation`, `test_training_review_propagation` |
+
+## Production response replay
+
+`make test-ui-replay` runs the [replay plugin](../tests/ui_replay.py)
+against 477 HTTP cases. The plugin maps each executed macro to its index
+line through Jinja’s debug line mapping. The independent browser check
+uses the actual response body, a new render from the same data with only
+one macro edited, then a fresh render with the original template. It
+never resubmits a write. Each new combination of response template,
+owner and direct call line adds evidence, including indirect consumers.
+Every indexed line must be reached. A change to the expected inventory
+requires reconciling the counts with this table.
+
+| Production owner | Indexed lines | Direct and indirect examples |
+| --- | ---: | --- |
+| [Action](ui.md#action) | 24 | Settings forms, Recovery, equipment and progression saves, Exercise management, cancellation and destructive confirmation, draft and preview links, publication, Follow and restore, native Progress filters, custom dates and discard |
+| [Icon](ui.md#icon) | 374 | Shared actions, navigation, collection cards, preview and editor controls, Program Runs, unmatched equipment advice, Completed today, Progress by copy, repetition cues, Session reports and charts |
+| [Feedback](ui.md#feedback) | 61 | Required fields, embedded Exercise retry, publication warnings and receipts, Workout search and next targets, Progress retry after a failed swap, saving status, live Session and compact timer messages |
+
+Each macro independently gains a **3 px dotted magenta outline**. At 390
+and 1280 px in both themes Chromium verifies that every invocation receives
+the outline and all other outlines stay equal. The skip link or page
+heading, falling back to the body on fragments, retains its font and
+colors. Removing only the probe attribute must reproduce the response
+byte for byte. Restoring the template must restore every observed style.
+The local run passed all 477 cases and replayed 300 response samples
+covering 1,287 combinations of response template, owner and call line.
+All 459 indexed lines for these three owners were reached.
+It also found an unreachable Start action in `programs/_run.html`. Neither
+Python nor any caller supplied `first_workout`, so the unused branch and
+its last generated truncation rule were removed.
+
+Replay uses production CSS with scripts and external requests disabled.
+It includes native fallback content. Hidden controls are checked in the
+DOM and inert template contents by declared outline until cloned. It
+cannot demonstrate visibility, every data permutation or script behavior.
+The live journeys above cover dialog opening, validation, generated rows,
+network failures, partial swaps and restored interactions separately.
 
 ## One-line input dialogs
 
@@ -103,9 +146,9 @@ Name a group (text) and Set a limit (number). Its form actions are inert.
   and reports 10 px where 22 px was expected. Neither changes the checkout
   or registry. The tests require the failures and verify restoration.
 - In [ownership fixtures](../tests/test_ui_check.py), insert a control
-  inside a registered macro or JavaScript renderer, or target a child tag
-  from its parent. The checks reject all three even when the containing
-  source is registered. CI runs the same checks as local verification.
+  inside a registered macro or JavaScript renderer, or target a child by tag
+  or attribute from its parent. Both fixture bases reject the changes even
+  when the containing source is registered. CI runs the same checks as local verification.
 - Client state covers immediate focus, unsubmitted edits, pending locks,
   timer display and navigation. `test_busy_submit_once` prevents a second
   POST, `test_account_keyboard_and_saved_values` verifies the server's

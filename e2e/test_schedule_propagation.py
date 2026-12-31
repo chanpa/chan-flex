@@ -9,7 +9,7 @@ from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from test_dashboard_training import finish_workout, seed_program
-from ui_probe import build_probes
+from ui_probe import build_by_source
 
 from app.db.models import Program, ProgramRun
 from app.frontend import templates
@@ -19,7 +19,6 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 def schedule_templates():
     loader = templates.env.loader
-    edited = {}
     for path, changes in {
         "components/choice_sheet.html": {
             "hint": "{{ hint }}</small",
@@ -56,9 +55,10 @@ def schedule_templates():
             source = source.replace(
                 'data-pair="{{ workout.name }}"', 'data-pair="★pair {{ workout.name }}"'
             )
+            changes.update(pair=None, order=None)
             source = source.replace("order|capitalize", "'★order ' ~ order|capitalize")
-        edited[path] = source
-    return templates.env.overlay(loader=ChoiceLoader([DictLoader(edited), loader]))
+        overlay = ChoiceLoader([DictLoader({path: source}), loader])
+        yield set(changes), templates.env.overlay(loader=overlay)
 
 
 async def visit_script(route):
@@ -121,7 +121,7 @@ def schedule_styles(tmp_path_factory):
         ),
     ):
         edits.append(("sessions.css", token, changed))
-    return build_probes(tmp_path_factory, edits)
+    return build_by_source(tmp_path_factory, edits)
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -175,13 +175,13 @@ async def test_schedule_propagation(
     )
     await plain.context.add_cookies(await page.context.cookies())
 
-    async def journey(edited=False):
+    async def journey(markers=(), *, stylesheet=None):
         controls = []
 
         async def marked(scope, marker, count=1):
             await expect(scope).to_be_visible()
             assert (await scope.inner_text()).count("★" + marker) == (
-                count if edited else 0
+                count if marker in markers else 0
             )
 
         async def outlined(scope, pixels, count=1):
@@ -189,7 +189,14 @@ async def test_schedule_propagation(
                 const {outlineStyle, outlineWidth} = getComputedStyle(n)
                 return outlineStyle === "dotted" ? parseFloat(outlineWidth) : 0
             })""")
-            assert styles == [pixels if edited else 0] * count, (
+            source = (
+                "base.css"
+                if pixels < 7
+                else "schedule.css"
+                if pixels < 12
+                else "dashboard.css"
+            )
+            assert styles == [pixels if stylesheet == source else 0] * count, (
                 page.url,
                 scope,
                 styles,
@@ -251,9 +258,13 @@ async def test_schedule_propagation(
         session = f'a[href="/sessions/{browser_app["current_session_id"]}"]'
         await marked(sheet.locator(session), "finish")
         if width == 390:
-            photo, gap = ("40px", "7px") if edited else ("46px", "9px")
+            photo, gap = (
+                ("40px", "7px") if stylesheet == "sessions.css" else ("46px", "9px")
+            )
         else:
-            photo, gap = ("64px", "18px") if edited else ("72px", "14px")
+            photo, gap = (
+                ("64px", "18px") if stylesheet == "sessions.css" else ("72px", "14px")
+            )
         recent = page.get_by_role("region", name="Recent Sessions")
         for scope in (sheet, recent):
             row = scope.locator(session)
@@ -418,11 +429,11 @@ async def test_schedule_propagation(
             await outlined(start, 4)
             await marked(sheet, "preview")
             await description(sheet)
-            prefix = "★pair " if edited else ""
+            prefix = "★pair " if "pair" in markers else ""
             if path != regular:
                 picker = sheet.get_by_label("Regular workout")
                 await outlined(picker, 3)
-                separator = " ★ " if edited else " · "
+                separator = " ★ " if "script" in markers else " · "
                 labels = await picker.locator("option").all_text_contents()
                 assert sorted(labels) == sorted(
                     [
@@ -436,7 +447,7 @@ async def test_schedule_propagation(
             order = sheet.get_by_role("status", name="Visit order")
             await expect(order).to_have_text(prefix + "Lift")
             await sheet.get_by_role("radio", name="Before").check()
-            arrow = "⇒" if edited else "→"
+            arrow = "⇒" if "script" in markers else "→"
             await expect(order).to_have_text(
                 f"Practice · Placement 3 {arrow} {prefix}Lift"
             )
@@ -450,7 +461,7 @@ async def test_schedule_propagation(
                 fallback = plain.get_by_role(
                     "combobox", name="Rotation · Practice · Placement 3"
                 )
-                option = "★order " if edited else ""
+                option = "★order " if "order" in markers else ""
                 await expect(fallback.locator("option")).to_have_text(
                     [option + item for item in ("Before", "After", "Omit")]
                 )
@@ -463,6 +474,7 @@ async def test_schedule_propagation(
             page.get_by_role("heading", name="Practice", exact=True)
         ).to_be_visible()
         await finish_workout(page)
+        finished = page.url.split("?")[0]
         visit = page.get_by_role("region", name="This visit")
         await marked(visit, "handoff")
         for path in ("/", "/programs"):
@@ -471,20 +483,29 @@ async def test_schedule_propagation(
             await expect(visit.get_by_role("heading")).to_contain_text("Lift")
         await visit.get_by_role("button", name="End visit").press("Enter")
         await expect(visit).to_be_hidden()
+        # Leave the same recent history visible for the next independent edit.
+        deleted = await page.request.post(
+            finished + "/delete", form={"intent": "delete_finished"}, max_redirects=0
+        )
+        assert deleted.status == 303
         return controls
 
     baseline = await journey()
-    with monkeypatch.context() as patch:
-        patch.setattr(templates, "env", schedule_templates())
+    for markers, env in schedule_templates():
+        with monkeypatch.context() as patch:
+            patch.setattr(templates, "env", env)
+            assert await journey(markers) == baseline, markers
+    await page.route("**/static/schedule.js*", visit_script)
+    assert await journey({"script"}) == baseline
+    await page.unroute("**/static/schedule.js*")
+    for stylesheet, path in schedule_styles.items():
         await page.route(
             "**/static/styles.css*",
             lambda route: route.fulfill(
-                path=schedule_styles, headers={"cache-control": "no-store"}
+                path=path, headers={"cache-control": "no-store"}
             ),
         )
-        await page.route("**/static/schedule.js*", visit_script)
-        assert await journey(True) == baseline
-        await page.unroute("**/static/schedule.js*")
+        assert await journey(stylesheet=stylesheet) == baseline, stylesheet
         await page.unroute("**/static/styles.css*")
     assert await journey() == baseline
 

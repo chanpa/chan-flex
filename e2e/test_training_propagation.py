@@ -8,7 +8,7 @@ from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from test_dashboard_training import seed_program
-from ui_probe import build_probes
+from ui_probe import build_by_source
 
 from app.db.models import (
     Exercise,
@@ -25,7 +25,6 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 def training_templates():
     loader = templates.env.loader
-    edited = {}
     for path, changes in {
         "components/resume.html": {
             "resume": '{{ icon("play",16 if variant in ("shell", "suggestion") else 17) }}',
@@ -58,8 +57,8 @@ def training_templates():
         for marker, token in changes.items():
             assert source.count(token) == 1, (path, token)
             source = source.replace(token, f"★{marker} " + token)
-        edited[path] = source
-    return templates.env.overlay(loader=ChoiceLoader([DictLoader(edited), loader]))
+        overlay = ChoiceLoader([DictLoader({path: source}), loader])
+        yield set(changes), templates.env.overlay(loader=overlay)
 
 
 @pytest.fixture(scope="module")
@@ -67,7 +66,7 @@ def training_styles(tmp_path_factory):
     cover = "\n.training-cover {"
     action = ".btn-primary[data-training]:not([data-training=row]) {"
     row = ".training-action[data-training=row] {"
-    return build_probes(
+    return build_by_source(
         tmp_path_factory,
         [
             ("dashboard.css", cover, cover + " outline: 3px dotted magenta;"),
@@ -138,7 +137,8 @@ async def test_single_current_program_title(
 
     await check(size)
     await page.route(
-        "**/static/styles.css*", lambda route: route.fulfill(path=training_styles)
+        "**/static/styles.css*",
+        lambda route: route.fulfill(path=training_styles["base.css"]),
     )
     await check("29px")
     await page.unroute("**/static/styles.css*")
@@ -166,7 +166,7 @@ async def test_training_propagation(
         await sign_in_locally(empty, base)
         assert (await page.request.post(base + active + "/abandon")).ok
 
-    async def journey(edited=False):
+    async def journey(markers=(), *, sheet=None):
         controls = []
 
         async def visit(path):
@@ -186,10 +186,14 @@ async def test_training_propagation(
             await expect(scope).to_be_visible()
             text = (await scope.inner_text()).lower()
             found = sorted(re.findall("★([a-z]+)", text))
-            assert found == (sorted(expected) if edited else []), (scope.page.url, text)
+            assert found == sorted(mark for mark in expected if mark in markers), (
+                scope.page.url,
+                text,
+            )
             controls.append(" ".join(re.sub("★[a-z]+", "", text).split()))
 
         async def outline(scope, pixels):
+            edited = sheet == ("base.css" if pixels == 4 else "dashboard.css")
             await expect(scope).to_have_css(
                 "outline-style", "dotted" if edited and pixels else "none"
             )
@@ -279,7 +283,7 @@ async def test_training_propagation(
                 await marks(heading, "summary")
                 size = 20 if path == "/programs" and width == 390 else 21
                 await expect(heading).to_have_css(
-                    "font-size", "29px" if edited else f"{size}px"
+                    "font-size", "29px" if sheet == "base.css" else f"{size}px"
                 )
                 await marks(article.get_by_role("link", name="View program"), "plan")
             for article, name in ((card, "Pause"), (paused, "Resume")):
@@ -287,7 +291,7 @@ async def test_training_propagation(
                 await expect(action).to_be_visible()
                 for dimension in ("width", "height"):
                     await expect(action).to_have_css(
-                        dimension, "48px" if edited else "42px"
+                        dimension, "48px" if sheet == "base.css" else "42px"
                     )
             await expect(paused).to_contain_text("Paused")
             await expect(paused.get_by_role("button", name="Start")).to_have_count(0)
@@ -355,11 +359,17 @@ async def test_training_propagation(
         return controls
 
     baseline = await journey()
-    with monkeypatch.context() as patch:
-        patch.setattr(templates, "env", training_templates())
+    for markers, env in training_templates():
+        with monkeypatch.context() as patch:
+            patch.setattr(templates, "env", env)
+            assert await journey(markers) == baseline, markers
+    for sheet, path in training_styles.items():
         await page.route(
-            "**/static/styles.css*", lambda route: route.fulfill(path=training_styles)
+            "**/static/styles.css*",
+            lambda route: route.fulfill(
+                path=path, headers={"cache-control": "no-store"}
+            ),
         )
-        assert await journey(True) == baseline
+        assert await journey(sheet=sheet) == baseline, sheet
         await page.unroute("**/static/styles.css*")
     assert await journey() == baseline

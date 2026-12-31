@@ -490,7 +490,7 @@ verify = "e2e/test_ui_regressions.py::test_shared_input_dialog_change"
 "1-60" = "@routine-selection"
 
 [ledger."templates/programs/_run.html"]
-"1-49" = "@run-status"
+"1-29" = "@run-status"
 
 [ledger."templates/programs/_runs.html"]
 "1-67" = "@run-history"
@@ -5496,7 +5496,7 @@ scope = "programs/_run.html"
 status = "current"
 source = "programs/_run.html:5"
 consumer = "programs/_run.html"
-inputs = "Program status, optional first Workout and compact header flag"
+inputs = "Program status and compact header flag"
 variants = "Dashboard, Current, Program and paused Workout"
 states = "Ready, provisional, established or paused"
 constraints = "Use server week and do not offer pause during provisional training."
@@ -5517,7 +5517,7 @@ variants = "Icon with visible or accessible label"
 states = "Available, blocked by Active Session or saving"
 constraints = "Guard pause only and keep the current destination."
 alternatives = "Run-decisions ends an attempt."
-example = "programs/_run.html:46"
+example = "programs/_run.html:26"
 verify = "e2e/test_program_controls.py::test_program_propagation"
 definition = "status.run_action"
 

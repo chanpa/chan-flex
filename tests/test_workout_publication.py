@@ -57,6 +57,9 @@ async def test_workout_publication_is_independent_and_private(
         "location"
     ]
     assert "var(--cover-5)" in (await client.get(copied)).text
+    another = await client.post(link + "/copy", data={"revision": "1"})
+    assert another.headers["location"] != copied
+    assert "Progress by copy" in (await client.get(link)).text
     library = compact_html((await client.get("/workouts?search=Short")).text)
     assert '<span class="tile-credit">Personal</span>' in library
     assert "workout-muscle-map" not in page

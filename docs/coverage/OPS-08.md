@@ -11,6 +11,11 @@ catches a frozen Workout copy with identical styling. `test_masked_field_diagnos
 catches the old local override. `test_input_dialog_dismissal` changes the
 backdrop default for Recovery and both local examples, then restores it.
 
+`test_progress_propagation`, `test_metric_propagation`,
+`test_effort_timer_propagation` and `test_publication_propagation` compare
+one edit at a time. The editor, discovery, training, history and schedule
+checks also separate template files from callers, stylesheets and scripts.
+
 ### Review and Finish (#446)
 
 `test_training_review_propagation` checks [shared review controls](../ui-guide.md#review-and-end-an-attempt) in both themes at 390 and 1280 px. Edited
@@ -582,6 +587,16 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ### Integrated ownership (#447)
 
+`make test-ui-replay` exercises the separate action, icon and feedback
+changes through production responses. Chromium compares the 24, 374 and
+61 indexed lines respectively, including hidden states and native fallback
+content. The [report](../ui-verification.md#production-response-replay)
+distinguishes replay from live interaction. `test_invalid_picker_classification`
+covers two field errors and embedded retry. `test_unfollowed_program_with_unmatched_workout`
+covers Follow and equipment advice. `test_scheduled_unweighted_repeat` checks
+the Dashboard receipt and the next Session’s repetition cue. The publication
+journey checks Progress by copy after a second copy.
+
 `test_every_range_has_a_current_owner` and
 `test_even_unchanged_unowned_markup_is_rejected` replace checks for shrinking,
 splitting, moving or relabeling outstanding migration ranges. The gallery
@@ -589,8 +604,9 @@ no longer presents a legacy list. The existing counts below describe the
 individual migration revisions. See the [final inventory](../ui-verification.md)
 for current totals. Disposable changes in `test_new_control_inside_an_existing_macro_requires_an_owner`,
 `test_new_control_inside_an_existing_renderer_requires_an_owner` and
-`test_parent_cannot_mask_a_shared_control_with_a_tag_selector` exercise
-unregistered HTML, browser-created controls and a caller override.
+`test_parent_cannot_mask_a_shared_control` exercise
+unregistered HTML, browser-created controls and caller overrides using
+tags and attributes with explicit local and CI fixture bases.
 
 `test_find_session_set_controls` resolves the editor and renderer owners
 with no #444 migration work. `test_set_stepper_rejects_local_field_override`

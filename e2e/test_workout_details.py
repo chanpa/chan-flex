@@ -8,7 +8,7 @@ from jinja2 import ChoiceLoader, DictLoader
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from ui_probe import build_probes
+from ui_probe import build_by_source
 
 from app.db.models import Exercise, Workout, WorkoutSession
 from app.db.models.exercise import ExerciseMuscle, MuscleGroup, MuscleRole
@@ -66,7 +66,6 @@ async def test_exercise_search_keyboard(browser, browser_app):
 
 def marked_templates():
     loader = templates.env.loader
-    edited = {}
     for name, changes in {
         "_details": {
             "cover": "{{ workout.name }}</h1>",
@@ -129,8 +128,8 @@ def marked_templates():
         for marker, token in changes.items():
             assert source.count(token) == 1, (name, token)
             source = source.replace(token, f"★{marker} " + token)
-        edited[path] = source
-    return templates.env.overlay(loader=ChoiceLoader([DictLoader(edited), loader]))
+        overlay = ChoiceLoader([DictLoader({path: source}), loader])
+        yield set(changes), templates.env.overlay(loader=overlay)
 
 
 @pytest.fixture(scope="module")
@@ -154,7 +153,7 @@ def workout_styles(tmp_path_factory):
         )
     )
     edits.append(("base.css", "background: var(--field);", "background: magenta;"))
-    return build_probes(tmp_path_factory, edits)
+    return build_by_source(tmp_path_factory, edits)
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -204,7 +203,7 @@ async def test_workout_propagation(
     )
     assert followed.ok
 
-    async def journey(changed=False):
+    async def journey(markers=(), *, sheet=None):
         controls = []
 
         async def outlines(selector, width):
@@ -215,7 +214,13 @@ async def test_workout_propagation(
                 return [s.outlineStyle, s.outlineWidth]
             })""")
             for style, size in styles:
-                if changed:
+                source = {
+                    3: "base.css",
+                    4: "base.css",
+                    5: "catalog.css",
+                    6: "plans.css",
+                }[width]
+                if sheet == source:
                     assert (style, size) == ("dotted", f"{width}px"), (
                         page.url,
                         selector,
@@ -230,7 +235,7 @@ async def test_workout_propagation(
                 const s = getComputedStyle(n)
                 return [s.paddingTop, s.paddingBottom, s.paddingInlineStart]
             })""")
-            vertical = "22px" if changed else "10px"
+            vertical = "22px" if sheet == "base.css" else "10px"
             assert spacing == [[vertical, vertical, "12px"]] * len(spacing)
 
         async def field_backgrounds():
@@ -243,13 +248,16 @@ async def test_workout_propagation(
                 return [s.backgroundColor, s.minHeight, s.fontWeight]
             })""")
             normal = "rgb(255, 255, 255)" if theme == "light" else "rgb(13, 16, 17)"
-            color = "rgb(255, 0, 255)" if changed else normal
+            color = "rgb(255, 0, 255)" if sheet == "base.css" else normal
             assert styles == [[color, "44px", "400"]] * len(styles)
 
         async def marks(scope, *expected):
             text = (await scope.inner_text()).lower()
             actual = sorted(re.findall("★([a-z]+)", text))
-            assert actual == (sorted(expected) if changed else []), (page.url, text)
+            assert actual == sorted(mark for mark in expected if mark in markers), (
+                page.url,
+                text,
+            )
 
         for url in (source, copied.url):
             await page.goto(url)
@@ -354,7 +362,9 @@ async def test_workout_propagation(
             link = page.get_by_role("link", name="Review next targets")
             async with page.expect_response(url + "/targets") as response:
                 await link.press("Enter")
-            assert ("★review" in await (await response.value).text()) == changed
+            assert ("★review" in await (await response.value).text()) == (
+                "review" in markers
+            )
             dialog = page.get_by_role("dialog", name="Next targets")
             await expect(dialog).to_be_visible()
             await marks(
@@ -459,7 +469,7 @@ async def test_workout_propagation(
         await page.goto(base + "/discover/workouts/full-body-ab-1")
         await outlines(".workout-action", 4)
         doses = await page.locator("main").inner_text()
-        assert ("★target" in doses.lower()) == changed
+        assert ("★target" in doses.lower()) == ("target" in markers)
         await page.goto(followed.url)
         await page.get_by_role("button", name="Equipment").click()
         await (
@@ -475,12 +485,18 @@ async def test_workout_propagation(
         return controls
 
     baseline = await journey()
-    with monkeypatch.context() as patch:
-        patch.setattr(templates, "env", marked_templates())
+    for markers, env in marked_templates():
+        with monkeypatch.context() as patch:
+            patch.setattr(templates, "env", env)
+            assert await journey(markers) == baseline, markers
+    for sheet, path in workout_styles.items():
         await page.route(
-            "**/static/styles.css*", lambda route: route.fulfill(path=workout_styles)
+            "**/static/styles.css*",
+            lambda route: route.fulfill(
+                path=path, headers={"cache-control": "no-store"}
+            ),
         )
-        assert await journey(True) == baseline
+        assert await journey(sheet=sheet) == baseline, sheet
         await page.unroute("**/static/styles.css*")
     assert await journey() == baseline
     await page.close()

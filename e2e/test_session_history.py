@@ -38,7 +38,7 @@ async def test_session_row_propagation(
     active = f'a[href="/sessions/{browser_app["active_session_id"]}"]'
     period = f"range=custom&start={day}&end={day}"
 
-    async def visit(marker=""):
+    async def visit(marker="", *, styled=False):
         controls = []
 
         async def check(scope):
@@ -52,7 +52,7 @@ async def test_session_row_propagation(
                 "rows => rows.map(row => getComputedStyle(row).boxShadow)"
             )
             assert shadows and all(
-                ("rgb(255, 0, 255)" in shadow) == bool(marker) for shadow in shadows
+                ("rgb(255, 0, 255)" in shadow) == styled for shadow in shadows
             ), shadows
             for title in await scope.locator(
                 ".history-attempt:visible h3"
@@ -123,14 +123,15 @@ async def test_session_row_propagation(
     with monkeypatch.context() as patch:
         overlay = ChoiceLoader([DictLoader({owner: edited}), loader])
         patch.setattr(templates, "env", templates.env.overlay(loader=overlay))
-        await page.route(
-            "**/static/styles.css*",
-            lambda route: route.fulfill(
-                path=row_styles, headers={"cache-control": "no-store"}
-            ),
-        )
         assert await visit("★") == baseline
-        await page.unroute("**/static/styles.css*")
+    await page.route(
+        "**/static/styles.css*",
+        lambda route: route.fulfill(
+            path=row_styles, headers={"cache-control": "no-store"}
+        ),
+    )
+    assert await visit(styled=True) == baseline
+    await page.unroute("**/static/styles.css*")
     assert await visit() == baseline
 
 

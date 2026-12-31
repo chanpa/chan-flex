@@ -20,7 +20,6 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 def marked_templates():
     loader = templates.env.loader
-    edited = {}
     for name, changes in {
         "sessions/_sheet": {"sheet": '{{ icon("close",18) }}'},
         "sessions/start_conflict": {"conflict": "Workout in progress"},
@@ -43,8 +42,8 @@ def marked_templates():
         for marker, token in changes.items():
             assert source.count(token) == 1, (name, token)
             source = source.replace(token, f"★{marker} " + token)
-        edited[path] = source
-    return templates.env.overlay(loader=ChoiceLoader([DictLoader(edited), loader]))
+        overlay = ChoiceLoader([DictLoader({path: source}), loader])
+        yield set(changes), templates.env.overlay(loader=overlay)
 
 
 def other_plan(app, program):
@@ -99,12 +98,14 @@ async def test_active_navigation_propagation(
     close = dialog.get_by_role("button", name="Close", exact=True)
     options = page.get_by_role("button", name="Workout options")
 
-    async def visit(edited=False):
+    async def visit(markers=(), *, edited=False):
         async def marks(loc, marker, count=1):
             await expect(loc).to_have_count(count)
             for item in await loc.all():
                 await expect(item).to_be_visible()
-                assert ("★" + marker in (await item.inner_text()).lower()) == edited, (
+                assert ("★" + marker in (await item.inner_text()).lower()) == (
+                    marker in markers
+                ), (
                     marker,
                     await item.inner_text(),
                 )
@@ -210,30 +211,33 @@ async def test_active_navigation_propagation(
         return controls
 
     baseline = await visit()
-    with monkeypatch.context() as patch:
-        patch.setattr(templates, "env", marked_templates())
-        script = Path("app/frontend/static/active-session.js").read_text()
-        edited = script.replace(
-            "title.textContent = card.dataset.name;",
-            'title.textContent = "★row " + card.dataset.name;',
-        )
-        path = "**/static/active-session.js*"
-        await page.route(
-            path,
-            lambda route: route.fulfill(
-                body=edited,
-                content_type="text/javascript",
-                headers={"cache-control": "no-store"},
-            ),
-        )
-        await page.route(
-            "**/static/styles.css*",
-            lambda route: route.fulfill(
-                path=session_controls, headers={"cache-control": "no-store"}
-            ),
-        )
-        assert await visit(True) == baseline
-        await page.unroute("**/static/styles.css*")
-        await page.unroute(path)
+    for markers, env in marked_templates():
+        with monkeypatch.context() as patch:
+            patch.setattr(templates, "env", env)
+            assert await visit(markers) == baseline, markers
+    script = Path("app/frontend/static/active-session.js").read_text()
+    edited = script.replace(
+        "title.textContent = card.dataset.name;",
+        'title.textContent = "★row " + card.dataset.name;',
+    )
+    path = "**/static/active-session.js*"
+    await page.route(
+        path,
+        lambda route: route.fulfill(
+            body=edited,
+            content_type="text/javascript",
+            headers={"cache-control": "no-store"},
+        ),
+    )
+    assert await visit({"row"}) == baseline
+    await page.unroute(path)
+    await page.route(
+        "**/static/styles.css*",
+        lambda route: route.fulfill(
+            path=session_controls, headers={"cache-control": "no-store"}
+        ),
+    )
+    assert await visit(edited=True) == baseline
+    await page.unroute("**/static/styles.css*")
     assert await visit() == baseline
     await page.close()

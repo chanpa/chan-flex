@@ -1059,8 +1059,9 @@ for the remaining picker, confirmation and navigation choices.
 
 Run `uv run --locked pytest -q tests/test_ui_check.py -k 'new_control_inside or parent_cannot_mask'`
 to rehearse a new native button inside an existing macro, a button created
-inside an existing renderer and a parent rule changing input padding.
-Each disposable repository regenerates the index, runs `make check-ui`,
+inside an existing renderer and a parent rule changing input padding by
+tag, descendant attribute or direct-child attribute.
+Each disposable repository regenerates the index, runs `make check-ui BASE=HEAD`,
 commits the defect and repeats the CI command with `BASE=HEAD^`.
 Both checks must reject each defect at the affected source.
 
@@ -1088,7 +1089,10 @@ The ledger records authored sources. Generated CSS is traced through
 live in the Progress header and Active Session order controls.
 The source and asset review found no consumers for
 `static/rubber.svg` or the `.home-schedule` and `.workout-settings` branches
-of the plan action selector. All three are removed. Check dynamic uses
+of the plan action selector. All three are removed. The production replay
+also exposed a dormant Start form and label in `programs/_run.html`.
+No server or template supplies `first_workout`. Removing them retired
+the last `.truncate` utility from the generated CSS. Check dynamic uses
 before removing a token. The Workout Progress filter ID is assembled in
 `progress/_filters.html`, and `sheetError` sets `data-sheet-error` through
 the JavaScript dataset API.

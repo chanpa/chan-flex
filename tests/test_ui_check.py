@@ -629,7 +629,7 @@ chmod +x "$UV_UNMANAGED_INSTALL/uv"
 INSTALL
 """)
     curl.chmod(0o755)
-    subprocess.run(["make", target], check=True)
+    subprocess.run(["make", target, "BASE=HEAD"], check=True)
     assert "run --locked python scripts/gallery.py --check" in Path("calls").read_text()
 
 

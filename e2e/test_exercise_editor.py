@@ -6,7 +6,7 @@ import pytest
 from browser_helpers import signed_in_page
 from jinja2 import ChoiceLoader, DictLoader
 from playwright.async_api import expect
-from ui_probe import build_probes
+from ui_probe import build_by_source
 
 from app.frontend import templates
 
@@ -29,20 +29,25 @@ def editor_markup():
         "components/forms.html": ("{{ legend }}",),
         "exercises/_requirements.html": ("Select all items needed",),
     }
-    changed = {}
     for path, labels in edits.items():
         source, _, _ = loader.get_source(templates.env, path)
         for label in labels:
             assert source.count(label) == 1, (path, label)
             source = source.replace(label, label + " ◆")
-        changed[path] = source
+        overlay = ChoiceLoader([DictLoader({path: source}), loader])
+        yield path, templates.env.overlay(loader=overlay)
     path = "components/ui.html"
     source, _, _ = loader.get_source(templates.env, path)
-    changed[path] = source.replace(
+    source = source.replace(
         "{{ label }}\n    </label>",
         "{{ label }}{% if compact %} ◆{% endif %}\n    </label>",
     )
-    return templates.env.overlay(loader=ChoiceLoader([DictLoader(changed), loader]))
+    yield (
+        path,
+        templates.env.overlay(
+            loader=ChoiceLoader([DictLoader({path: source}), loader])
+        ),
+    )
 
 
 @pytest.fixture(scope="module")
@@ -51,7 +56,7 @@ def editor_styles(tmp_path_factory):
         start = selector + " {"
         return sheet, start, start + " " + declaration
 
-    return build_probes(
+    return build_by_source(
         tmp_path_factory,
         [
             style("base.css", '.form-feedback[role="alert"]', "letter-spacing:3px;"),
@@ -88,15 +93,23 @@ async def test_exercise_editor_propagates_shared_designs(
     assert workout.ok
 
     async def compare(phase):
-        edited = phase == "changed"
+        edited = phase == "base.css"
         controls = []
-        marker = " ◆" if edited else ""
+        marker = " ◆" if phase == "components/forms.html" else ""
 
         async def labels(scope, *expected):
             visible = (await scope.locator("body").inner_text()).casefold()
             for label in expected:
                 assert label.casefold() in visible, (phase, label)
-                assert ((label + " ◆").casefold() in visible) == edited, (phase, label)
+                source = "components/exercise_editor.html"
+                if label in ("Set target", "Activity", "Instructions"):
+                    source = "components/editor_fields.html"
+                if label == "Select all items needed":
+                    source = "exercises/_requirements.html"
+                assert ((label + " ◆").casefold() in visible) == (phase == source), (
+                    phase,
+                    label,
+                )
 
         async def fields(editor, *names):
             for field in names:
@@ -110,7 +123,7 @@ async def test_exercise_editor_propagates_shared_designs(
             group = scope.get_by_role("group", name=legend + marker, exact=True)
             await expect(group).to_be_visible()
             spacing = await group.evaluate("el => getComputedStyle(el).letterSpacing")
-            assert (spacing == "1px") == edited, (legend, spacing)
+            assert (spacing == "1px") == (phase == "editors.css"), (legend, spacing)
 
         async def checkboxes(scope, name, compact):
             styles = await scope.locator(f'input[name="{name}"]:visible').evaluate_all("""boxes =>
@@ -118,8 +131,10 @@ async def test_exercise_editor_propagates_shared_designs(
                     const label = box.labels[0];
                     return [label.innerText.endsWith("◆"), getComputedStyle(label).letterSpacing === "2px"];
                 })""")
-            changed = edited and compact
-            assert styles and all(pair == [changed, changed] for pair in styles), (
+            changed = phase == "components/ui.html" and compact
+            assert styles and all(
+                pair == [changed, edited and compact] for pair in styles
+            ), (
                 name,
                 styles,
             )
@@ -177,7 +192,7 @@ async def test_exercise_editor_propagates_shared_designs(
             await labels(editor, "Set target", "Required equipment", "Role guide")
             await fields(editor, "strength_unit", "equipment", "category")
             await expect(arm).to_contain_text("Secondary")
-            secondary = "rgb(255, 0, 255)" if edited else "rgb(250, 204, 21)"
+            secondary = "rgb(255, 0, 255)" if phase == "script" else "rgb(250, 204, 21)"
             swatch = editor.get_by_role("button", name="Secondary", exact=True).locator(
                 "i"
             )
@@ -242,7 +257,7 @@ async def test_exercise_editor_propagates_shared_designs(
             await expect(editor.get_by_label("Exercise name")).to_be_focused()
             dialog = parent.get_by_role("dialog", name="New private Exercise")
             await expect(dialog).to_have_css(
-                "border-style", "dotted" if edited else "none"
+                "border-style", "dotted" if phase == "editors.css" else "none"
             )
             await editor.get_by_label("Exercise name").press("Escape")
             await expect(opener).to_be_focused()
@@ -301,7 +316,7 @@ async def test_exercise_editor_propagates_shared_designs(
             )
             await expect(load).to_have_value("52.5")
             await expect(notes).to_have_value("Pause")
-        await page.goto(base + "/exercises")
+        await page.goto(base + "/exercises?search=" + name)
         await page.get_by_role("link", name=name).click()
         await expect(page.get_by_text("Distance (km)", exact=True)).to_be_visible()
         await expect(page.get_by_text("Steady pace").first).to_be_visible()
@@ -321,13 +336,22 @@ async def test_exercise_editor_propagates_shared_designs(
     baseline = await compare("original")
     pattern = "**/static/styles.css*"
     script = "**/static/exercise-editor.js*"
-    with monkeypatch.context() as patch:
-        patch.setattr(templates, "env", editor_markup())
-        await page.route(pattern, lambda route: route.fulfill(path=editor_styles))
-        await page.route(script, change_secondary_color)
-        assert await compare("changed") == baseline
-        await page.unroute(script)
+    for phase, env in editor_markup():
+        with monkeypatch.context() as patch:
+            patch.setattr(templates, "env", env)
+            assert await compare(phase) == baseline, phase
+    for sheet, path in editor_styles.items():
+        await page.route(
+            pattern,
+            lambda route: route.fulfill(
+                path=path, headers={"cache-control": "no-store"}
+            ),
+        )
+        assert await compare(sheet) == baseline, sheet
         await page.unroute(pattern)
+    await page.route(script, change_secondary_color)
+    assert await compare("script") == baseline
+    await page.unroute(script)
     assert await compare("restored") == baseline
 
 

@@ -30,7 +30,7 @@ async def test_preview_propagation(
         await expect(result.get_by_role("button", pressed=True)).to_be_visible()
         paths.extend([discover, f"/{collection}/saved", f"/{collection}/published"])
 
-    async def compare(prefix=""):
+    async def compare(prefix="", *, styled=False):
         views = []
         for path in paths:
             await page.goto(base + path)
@@ -47,7 +47,7 @@ async def test_preview_propagation(
             title = dialog.get_by_role("heading", level=1)
             await expect(title).to_have_text(prefix + name)
             await expect(title).to_be_visible()
-            await check_credits(dialog, bool(prefix))
+            await check_credits(dialog, styled)
             direct = page.url
             await page.keyboard.press("Escape")
             await expect(link).to_be_focused()
@@ -56,7 +56,7 @@ async def test_preview_propagation(
             title = page.get_by_role("heading", level=1)
             await expect(title).to_have_text(prefix + name)
             await expect(title).to_be_visible()
-            await check_credits(page, bool(prefix))
+            await check_credits(page, styled)
             views.append((name, direct, await title.inner_text()))
         await page.goto(base + "/exercises")
         await page.get_by_role("link", name="Sample exercises").click()
@@ -70,7 +70,7 @@ async def test_preview_propagation(
         await expect(
             page.get_by_role("dialog").get_by_role("heading", level=1)
         ).to_have_text(prefix + "Beginner 5×5")
-        await check_credits(page, bool(prefix))
+        await check_credits(page, styled)
         await page.get_by_text("Workout 01", exact=True).click()
         nested = page.get_by_role("link", name="Goblet Squat", exact=True)
         await nested.press("Enter")
@@ -89,13 +89,14 @@ async def test_preview_propagation(
     with monkeypatch.context() as patch:
         edited = ChoiceLoader([DictLoader({owner: probe}), loader])
         patch.setattr(templates, "env", templates.env.overlay(loader=edited))
-        await page.route(
-            "**/static/styles.css*", lambda route: route.fulfill(path=outlined_credits)
-        )
         assert await compare("★ ") == [
             (name, url, "★ " + title) for name, url, title in baseline
         ]
-        await page.unroute("**/static/styles.css*")
+    await page.route(
+        "**/static/styles.css*", lambda route: route.fulfill(path=outlined_credits)
+    )
+    assert await compare(styled=True) == baseline
+    await page.unroute("**/static/styles.css*")
     assert await compare() == baseline
 
 

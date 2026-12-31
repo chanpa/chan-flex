@@ -2453,6 +2453,8 @@ async def test_private_exercise_live_roles_and_retry(browser, browser_app, width
     await page.get_by_role("link", name=name).click()
     archive = page.get_by_role("button", name="Archive Exercise", exact=True)
     restore = page.get_by_role("button", name="Restore Exercise", exact=True)
+    await expect(archive).to_be_visible()
+    await page.wait_for_load_state("domcontentloaded")
     await archive.click()
     confirmation = page.get_by_role("dialog", name="Archive exercise?")
     await confirmation.get_by_role("button", name="Cancel").click()

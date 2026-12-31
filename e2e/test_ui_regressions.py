@@ -11,7 +11,7 @@ from PIL import Image, ImageChops
 from playwright.async_api import Page, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from ui_probe import build_probe, build_probes
+from ui_probe import build_probe
 from ui_probe import input_dialog_probe as input_dialog_probe
 
 from app.db.models import (
@@ -925,21 +925,18 @@ async def test_recovery_short_viewport(ui_page, visual_history):
 
 @pytest.fixture(scope="module")
 def roomier_fields(tmp_path_factory):
-    return build_probes(
-        tmp_path_factory,
-        [
-            (
-                "base.css",
-                "calc(0.625rem + var(--field-extra",
-                "calc(1.375rem + var(--field-extra",
-            ),
-            (
-                "base.css",
-                "height:46px; padding:0 12px;",
-                "height:46px; padding:4px 12px;",
-            ),
-        ],
-    )
+    return {
+        "field": build_probe(
+            tmp_path_factory,
+            "calc(0.625rem + var(--field-extra",
+            "calc(1.375rem + var(--field-extra",
+        ),
+        "select": build_probe(
+            tmp_path_factory,
+            "height:46px; padding:0 12px;",
+            "height:46px; padding:4px 12px;",
+        ),
+    }
 
 
 async def check_padding(area, control, expected):
@@ -954,7 +951,8 @@ async def check_padding(area, control, expected):
 async def test_masked_field_diagnostic(ui_page, roomier_fields):
     page = ui_page
     await page.route(
-        "**/static/styles.css*", lambda route: route.fulfill(path=roomier_fields)
+        "**/static/styles.css*",
+        lambda route: route.fulfill(path=roomier_fields["field"]),
     )
     await page.goto("/programs/new")
     name = page.get_by_label("Program name")
@@ -970,11 +968,12 @@ async def test_masked_field_diagnostic(ui_page, roomier_fields):
     await check_padding("Program name", name, 22)
 
 
-async def measure_fields(page, program_id, width, changed=False):
+async def measure_fields(page, program_id, width, phase=None):
     records = {}
     draft = 10 if width == 390 else 12
 
     async def check(area, control, baseline=10, increase=12):
+        changed = phase == ("select" if baseline == 0 else "field")
         expected = baseline + (increase if changed else 0)
         records[area] = await check_padding(area, control, expected)
 
@@ -1121,8 +1120,14 @@ async def test_shared_field_spacing(
     args = page, visual_history["program_id"], width
     baseline = await measure_fields(*args)
     pattern = "**/static/styles.css*"
-    await page.route(pattern, lambda route: route.fulfill(path=roomier_fields))
-    changed = await measure_fields(*args, changed=True)
-    assert changed["Save time zone"] == baseline["Save time zone"]
-    await page.unroute(pattern)
+    for phase, path in roomier_fields.items():
+        await page.route(
+            pattern,
+            lambda route: route.fulfill(
+                path=path, headers={"cache-control": "no-store"}
+            ),
+        )
+        changed = await measure_fields(*args, phase=phase)
+        assert changed["Save time zone"] == baseline["Save time zone"]
+        await page.unroute(pattern)
     assert await measure_fields(*args) == baseline

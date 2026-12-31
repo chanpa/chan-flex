@@ -13,8 +13,19 @@ def build_probe(tmp_path_factory, original, replacement, stylesheet="base.css"):
     return build_probes(tmp_path_factory, [(stylesheet, original, replacement)])
 
 
+def build_by_source(tmp_path_factory, edits):
+    """Build each stylesheet independently so callers cannot mask owner edits."""
+    grouped = {}
+    for edit in edits:
+        grouped.setdefault(edit[0], []).append(edit)
+    return {
+        sheet: build_probes(tmp_path_factory, group) for sheet, group in grouped.items()
+    }
+
+
 def build_probes(tmp_path_factory, edits):
-    """Apply one distinct edit per shared design in the same disposable build."""
+    """Apply one distinct edit per shared design in one stylesheet."""
+    assert len({sheet for sheet, _, _ in edits}) == 1
     root = Path(__file__).resolve().parents[1]
     build = tmp_path_factory.mktemp("probe")
     shutil.copytree(root / "app/frontend", build / "frontend")

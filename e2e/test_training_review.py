@@ -44,7 +44,7 @@ async def test_training_review_propagation(
     dialog = page.get_by_role("dialog")
     options = page.get_by_role("button", name="Workout options")
 
-    async def visit(edited=False):
+    async def visit(edited=False, *, script=False, styled=False):
         async def totals(scope):
             term = scope.get_by_role("term").filter(has_text="Duration")
             await expect(term).to_be_visible()
@@ -55,7 +55,7 @@ async def test_training_review_propagation(
             keep = dialog.get_by_role("button", name="Keep training")
             assert ("◆" in await keep.inner_text()) == edited
             await expect(dialog.locator(".finish-actions")).to_have_css(
-                "outline-style", "dotted" if edited else "none"
+                "outline-style", "dotted" if styled else "none"
             )
             await keep.press("Enter")
             await expect(opener).to_be_focused()
@@ -83,7 +83,7 @@ async def test_training_review_propagation(
         assert ("✎" in await dialog.inner_text()) == edited
         await expect(notes).to_have_value("Steady")
         await notes.fill("Steady tempo")
-        await cancel(finish, "0 saved results" + (" ✚" if edited else ""))
+        await cancel(finish, "0 saved results" + (" ✚" if script else ""))
         await page.get_by_role("spinbutton", name="Weight").fill("10")
         await page.get_by_role("spinbutton", name="Reps").fill("8")
         await page.get_by_role("button", name="Log set 1").press("Enter")
@@ -103,7 +103,7 @@ async def test_training_review_propagation(
         await expect(logged).to_be_focused()
         assert ("✦" in await entry.inner_text()) == edited
 
-        count = "1 saved result" + (" ✚" if edited else "")
+        count = "1 saved result" + (" ✚" if script else "")
         await options.press("Enter")
         await dialog.get_by_role("button", name="Discard workout").press("Enter")
         await cancel(options, count)
@@ -135,25 +135,27 @@ async def test_training_review_propagation(
     with monkeypatch.context() as patch:
         overlay = ChoiceLoader([DictLoader({name: source}), loader])
         patch.setattr(templates, "env", templates.env.overlay(loader=overlay))
-        script = Path("app/frontend/static/active-session.js").read_text()
-        token = '" saved results");'
-        assert script.count(token) == 1
-        await page.route(
-            "**/static/active-session.js*",
-            lambda route: route.fulfill(
-                body=script.replace(token, '" saved results") + " ✚";'),
-                content_type="text/javascript",
-                headers={"cache-control": "no-store"},
-            ),
-        )
-        await page.route(
-            "**/static/styles.css*",
-            lambda route: route.fulfill(
-                path=decision_styles, headers={"cache-control": "no-store"}
-            ),
-        )
         assert await visit(True) == baseline
-        await page.unroute("**/static/active-session.js*")
-        await page.unroute("**/static/styles.css*")
+    script = Path("app/frontend/static/active-session.js").read_text()
+    token = '" saved results");'
+    assert script.count(token) == 1
+    await page.route(
+        "**/static/active-session.js*",
+        lambda route: route.fulfill(
+            body=script.replace(token, '" saved results") + " ✚";'),
+            content_type="text/javascript",
+            headers={"cache-control": "no-store"},
+        ),
+    )
+    assert await visit(script=True) == baseline
+    await page.unroute("**/static/active-session.js*")
+    await page.route(
+        "**/static/styles.css*",
+        lambda route: route.fulfill(
+            path=decision_styles, headers={"cache-control": "no-store"}
+        ),
+    )
+    assert await visit(styled=True) == baseline
+    await page.unroute("**/static/styles.css*")
     assert await visit() == baseline
     await page.close()
