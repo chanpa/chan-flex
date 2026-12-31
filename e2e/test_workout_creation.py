@@ -186,6 +186,20 @@ async def test_mixed_draft(browser, browser_app, nested):
     await draft.get_by_label("Load (kg)").fill("52.5")
     await draft.get_by_label("Rest (s)").fill("75")
     await draft.get_by_label("Coaching notes").fill("Pause on chest")
+    identity = draft.locator('[name="draft_id"]')
+    original = await identity.input_value()
+    await draft.get_by_role("button", name="Use template").click()
+    await (
+        draft.get_by_role("dialog").get_by_role("button", name="Preview").first.click()
+    )
+    await draft.get_by_role("button", name="Replace draft").click()
+    await expect(draft.get_by_label("Workout Name")).not_to_have_value(
+        "Evening training"
+    )
+    await draft.get_by_role("button", name="Undo replacement").click()
+    await expect(identity).to_have_value(original)
+    await expect(draft.get_by_label("Load (kg)")).to_have_value("52.5")
+    await expect(draft.get_by_label("Coaching notes")).to_have_value("Pause on chest")
     await choose("Add alternative", "Planning Treadmill Walk")
     await draft.get_by_role("button", name="Collapse targets").click()
     first = draft.locator("#positions summary").first
@@ -238,6 +252,7 @@ async def test_mixed_draft(browser, browser_app, nested):
         await placement.press("Enter")
         await page.get_by_role("button", name="Edit workout").click()
         await expect(draft.get_by_role("radio", name="Supplementary")).to_be_checked()
+        await expect(identity).to_have_value(original)
         await first.press("Enter")
         await expect(choices.first.get_by_label("Incline (%)")).to_have_value("2")
         await expect(choices.last.get_by_label("Rest (s)")).to_have_value("75")
