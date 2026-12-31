@@ -6,7 +6,7 @@ import pytest
 from browser_helpers import confirm_finish, jump_to, signed_in_page, start_workout
 from jinja2 import ChoiceLoader, DictLoader
 from playwright.async_api import expect
-from ui_probe import build_probes
+from ui_probe import MEASUREMENT_SUFFIX, build_probes
 from workout_helpers import prepare_workout
 
 from app.frontend import templates
@@ -109,8 +109,12 @@ async def check_recorded(row, duration, edited):
     await expect(row.get_by_role("term").first).to_be_visible()
     for term in await row.get_by_role("term").all():
         assert ("✦" in await term.inner_text()) == edited
-    await expect(row.get_by_text(duration, exact=True)).to_be_visible()
-    await expect(row.get_by_text("500 m", exact=True)).to_be_visible()
+    mark = "★" if edited else ""
+    values = row.get_by_role("definition")
+    await expect(values.nth(0)).to_have_text(duration + mark)
+    await expect(values.nth(1)).to_have_text("500 m" + mark)
+    for value in await values.all():
+        assert (await value.inner_text()).endswith("★") == edited
     await expect(
         row.get_by_text("Warmup", exact=True).filter(visible=True)
     ).to_be_visible()
@@ -197,6 +201,9 @@ async def test_effort_timer_propagation(
     edited = edited.replace("Duration</legend>", "◆ Duration</legend>")
     edited = edited.replace(" More details ", " ✎ More details ")
     edited = edited.replace('<dt class="text-faint">', '<dt class="text-faint">✦ ')
+    for token, change in MEASUREMENT_SUFFIX.items():
+        assert edited.count(token) == 1
+        edited = edited.replace(token, change)
     with monkeypatch.context() as patch:
         controls = "components/forms.html"
         forms, _, _ = loader.get_source(templates.env, controls)

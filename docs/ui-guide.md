@@ -922,7 +922,7 @@ template loader, script and Tailwind build, then restored sources.
 | Add an inset marker to timer actions | Start, Pause, Resume and Stop change on all three efforts. Keyboard focus follows the available action. Order retains its original screenshot. |
 | Enlarge compact-status from 14 to 20 px | An interrupted Start, an interrupted Finish and a zero duration each show the larger message. Keep training returns to the timer. |
 | Mark the Duration legend and More details separately | Both the active entry and cloned correction change. A separate inset mark on Cardio density reaches the duration, distance, optional fields and notes. |
-| Prefix the term in measurement | The live two-minute result, corrected three minutes and reloaded result share the marker, 500 m and Warmup. The same row serves targets and reports through measurements. Run `test_saved_result_propagation` for the read-only paths. |
+| Prefix the term and append ★ after `{{ row.display }}` in measurement | The live two-minute result, corrected three minutes and reloaded result show marked labels and values, including 500 m. Warmup stays unchanged. Run `test_saved_result_propagation` for the same suffix on legacy results, finished efforts and their targets. |
 | Widen the gap in training-disclosure from 4 to 13 px | Both Review resistance and the unfinished list in Finish change. Notes & discomfort stays at 8 px. |
 
 Restoration removes the marks and restores both sizes. For a negative

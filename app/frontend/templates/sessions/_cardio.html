@@ -142,7 +142,8 @@
         <h3 class="tag text-muted mb-2">Recorded result</h3>
         {{ measurements(cardio.saved_rows) }}
         {% if editable %}
-            <template>{{ measurement(dict(label="",display="")) }}</template>
+            {% set value %}<span data-cardio-value></span>{% endset %}
+            <template>{{ measurement(dict(label="",display=value)) }}</template>
         {% endif %}
         {% if editable or cardio.result.notes %}
             <p

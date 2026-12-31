@@ -18,6 +18,8 @@ result, Show all expands it, and Next targets shows loading, an alert with
 Close focused after failure, then a focused title on retry. Escape restores
 the opener. `test_saved_result_propagation` checks separate 100 m, 200 m and
 1000 m efforts by note and a historical 75 with no invented unit or target.
+The same temporary suffix used in live logging reaches each saved value and
+each two-minute target, then disappears when the template is restored.
 
 ### Collection headings (#455)
 

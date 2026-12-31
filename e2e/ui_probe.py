@@ -1,10 +1,12 @@
-"""Rebuild one shared style rule in a disposable copy for Chromium."""
+"""Apply disposable changes to shared UI for Chromium."""
 
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+
+MEASUREMENT_SUFFIX = {"{{ row.display }}": "{{ row.display }}★"}
 
 
 def build_probe(tmp_path_factory, original, replacement, stylesheet="base.css"):

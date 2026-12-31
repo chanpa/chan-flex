@@ -7,7 +7,8 @@
 `test_effort_timer_propagation` rejects a zero duration, saves two minutes
 and 500 m, opens More details in both entry and correction, retries a failed
 correction and checks the live and reloaded three-minute result with the
-original note.
+original note. A temporary suffix appears on every measurement after Save
+effort, correction and reload. Restoring the template removes the suffix.
 
 `test_use_last_preserves_cardio_timer_and_validates_metres` checks the prior date in New York, hours, minutes, seconds, metres, power, zero calories and notes at 320 px. It retries an invalid minute value and a distance that cannot be recorded exactly. The report shows the new note and 3:06 min/500m. `test_cardio_only_finish_updates_dashboard_and_overview` checks exact rounding ties in live pace and speed.
 

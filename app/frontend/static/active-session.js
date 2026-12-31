@@ -222,7 +222,7 @@ function showCardioResult(form, saved) {
   for (const row of saved.rows) {
     const item = template.content.cloneNode(true);
     item.querySelector("dt span").textContent = row.label;
-    item.querySelector("dd").textContent = row.display;
+    item.querySelector("[data-cardio-value]").textContent = row.display;
     list.append(item);
   }
   recorded.querySelector("[data-cardio-notes]").textContent = saved.notes ?? "";
