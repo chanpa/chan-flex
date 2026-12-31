@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Review and Finish (#446)
+
+`test_finish_refresh_after_another_tab_times_a_different_option` checks focus on
+Refresh session and preserves the 05:15 draft until refresh. A fresh decision
+names Outdoor Walking before discarding the timer.
+`test_mobile_mixed_session_records_repeated_cardio_and_strength` exercises Keep
+training, discard and record.
+
 ### Hold and Cardio timers (#445)
 
 `test_finish_refresh_after_another_tab_times_a_different_option` checks

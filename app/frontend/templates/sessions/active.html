@@ -1,24 +1,9 @@
 {% extends "base.html" %}
 {% import "sessions/_cardio.html" as cardio_ui %}
-{% from "components/icon.html" import icon %}
-{% macro totals() %}
-    <dl class="session-stats">
-        <div>
-            <dt>Duration</dt>
-            <dd data-elapsed>00:00</dd>
-        </div>
-        {% for metric,label in [("total-sets", "Sets"), ("volume", "Volume"), ("holds", "Holds"), ("cardio-time", "Cardio"), ("distance", "Distance"), ("calories", "Calories")] %}
-            <div hidden>
-                <dt>{{ label }}</dt>
-                <dd data-{{ metric }}></dd>
-            </div>
-        {% endfor %}
-    </dl>
-{% endmacro %}
 {% block title %}{{ ws.display_workout_name }} — In Progress{% endblock %}
 
 {% block content %}
-    {% from "sessions/_training.html" import training_heading %}
+    {% from "sessions/_review.html" import logged_review, finish_review, finish_status %}
     {% from "sessions/_navigation.html" import attempt_title, finish_launcher, training_progress, training_symbols, exercise_navigation, training_target, next_exercise, workout_queue %}
     {% from "sessions/_sets.html" import resistance_review, movement_note, set_strip, set_position, rest_marker, set_history, set_fields, effort_notes, discomfort, saved_bar, logging_dock %}
     <div class="session-shell">
@@ -27,41 +12,13 @@
             {{ finish_launcher(ws) }}
             {{ training_progress() }}
         </div>
-        <p id="finish-status" aria-live="polite"></p>
+        {{ finish_status() }}
         {% include "sessions/_options.html" %}
         {{ training_symbols() }}
         <div class="session-layout">
             <div class="session-logger min-w-0">
                 <div class="log-scroll">
-                    <section
-                        id="all-logged"
-                        hidden
-                        tabindex="-1"
-                        aria-labelledby="review-heading"
-                    >
-                        {{ icon("checkCircle",45) }}
-                        <h2 id="review-heading">All exercises logged</h2>
-                        <p class="text-muted">
-                            Review any set before you finish.
-                        </p>
-                        {{ totals() }}
-                        <div id="logged-exercises"></div>
-                        <template id="logged-entry">
-                            <button type="button">
-                                {{ icon("check",18) }}<span
-                                    ><b></b><small></small></span
-                                >{{ icon("pen",17) }}
-                            </button>
-                        </template>
-                    </section>
-                    <button
-                        type="button"
-                        class="btn-ghost-accent mb-3"
-                        hidden
-                        id="return-to-review"
-                    >
-                        {{ icon("back") }} Back to review
-                    </button>
+                    {{ logged_review() }}
                     {{ exercise_navigation() }}
                     <div
                         id="exercise-list"
@@ -143,54 +100,7 @@
 
                     {{ next_exercise() }}
                 </div>
-                <dialog
-                    class="panel training-dialog"
-                    data-training-dialog
-                    id="session-end"
-                    aria-labelledby="finish-heading"
-                >
-                    {{ training_heading("finish-heading", "Finish workout?") }}
-                    <div data-review-summary>
-                        <p class="text-muted">
-                            {{ ws.display_workout_name }} ·
-                            <span data-results></span>
-                        </p>
-                        {{ totals() }}
-                        {% from "sessions/_sets.html" import skipped_efforts %}
-                        {{ skipped_efforts() }}
-                        <p data-unsaved role="alert"></p>
-                    </div>
-                    <label for="session-notes">Session notes · optional</label>
-                    <textarea
-                        name="notes"
-                        form="finish-form"
-                        id="session-notes"
-                        class="input-field"
-                        placeholder="How was today’s workout?"
-                        rows="3"
-                    ></textarea>
-                    <button
-                        type="button"
-                        class="btn-primary w-full"
-                        data-notes-done
-                        data-dismiss
-                        hidden
-                    >
-                        {{ icon("check") }} Done
-                    </button>
-                    <div class="finish-actions" data-review-summary>
-                        <button type="button" class="btn-ghost" data-dismiss>
-                            Keep training
-                        </button>
-                        <button
-                            type="submit"
-                            form="finish-form"
-                            class="btn-primary"
-                        >
-                            {{ icon("check",17) }} Finish workout
-                        </button>
-                    </div>
-                </dialog>
+                {{ finish_review(ws.display_workout_name) }}
                 {{ saved_bar(ws) }}
                 {{ logging_dock() }}
             </div>

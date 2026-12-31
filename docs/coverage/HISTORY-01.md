@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Review and Finish (#446)
+
+`test_dashboard_visit` checks the Sessions breadcrumb on the reloaded Practice
+report and links to both completed attempts from Recent Sessions and the selected
+training day.
+
 ### Session history and reports (#440)
 
 `test_session_filters_and_later_record` combines Independent with a Program

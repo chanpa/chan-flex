@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Review and Finish (#446)
+
+`test_dashboard_visit` retries Practice after discard, then offers Lift on the
+reloaded report and Dashboard. Progress lists each qualifying attempt once and the
+weekly table shows four sessions.
+
 ### Active Session entry and navigation (#443)
 
 `test_dashboard_visit` retries the visit start and Continue after failure,

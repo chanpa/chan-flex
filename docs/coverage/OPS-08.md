@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Review and Finish (#446)
+
+`test_training_review_propagation` checks [shared review controls](../ui-
+guide.md#review-and-end-an-attempt) in both themes at 390 and 1280 px. Edited
+totals, logged entries, notes, counts and actions revert on restoration. Order
+retains its original screenshot.
+
 ### Hold and Cardio timers (#445)
 
 `test_effort_timer_propagation` compares [shared timer

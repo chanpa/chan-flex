@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Review and Finish (#446)
+
+`test_ui_screenshots_finish` compares the logged review, three saved results in
+Finish and the 35:17 report at both widths and themes. `test_finished_report`
+opens saved set results and verifies the 682 kg historical total.
+
 ### Progress charts and attempts (#442)
 
 `test_cardio_exercise_chart_selection_and_drilldown` opens the selected swim

@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Review and Finish (#446)
+
+`test_training_review_propagation` checks one saved result in the warning. Keep
+training restores focus to Workout options. Finish still shows 80 kg and Steady
+tempo. Only the subsequent explicit discard navigates away.
+
 `test_dashboard_visit` discards Practice at placement 4 after resuming, retries it at a different session URL and sees one placement move to Upcoming after a qualifying finish.
 
 `test_set_suggestions_validation_finish_and_abandon_paths` opens Workout options, chooses Discard workout, confirms and returns to Sessions before starting a different Workout. At 390 and 1280 px, `test_dashboard_trains_across_two_programs` checks Dashboard has no active attempt and still suggests the previous Next Workout.

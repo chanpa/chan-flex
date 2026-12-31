@@ -758,8 +758,8 @@ export function initializeTraining({resultReview, lastResultText}) {
   initializeLastResult(undo, jump, reviewResult, lastResultText);
   let correcting = false;
 
-  // Read accepted values only. A draft correction may still be in the editor.
   function refreshTotals() {
+    // Read accepted values only. A draft correction may still be in the editor.
     let count = 0, holds = 0, cardioTime = 0;
     let sets, volume, distance, calories;
     const skipped = [];
@@ -849,12 +849,12 @@ export function initializeTraining({resultReview, lastResultText}) {
     refreshTotals();
   }
 
-  back.onclick = () => {
+  function returnToReview() {
     correcting = false;
     update();
     scrollToStart();
     summary.focus({preventScroll:true});
-  };
+  }
 
   let active;
   const dialog = document.getElementById("order-dialog");
@@ -874,7 +874,12 @@ export function initializeTraining({resultReview, lastResultText}) {
     if (notesOnly) notes.focus();
   }
   const headerFinish = finish.querySelector("[data-review]");
-  headerFinish.onclick = () => openReview();
+  function bindReview() {
+    headerFinish.onclick = () => openReview();
+    back.onclick = () => returnToReview();
+    finish.addEventListener("submit", () => review.close());
+  }
+  bindReview();
   function bindTrainingMenu() {
     for (const button of document.querySelectorAll("[data-training-dialog] [data-dismiss]")) {
       button.onclick = () => button.closest("dialog").close();
@@ -914,7 +919,6 @@ export function initializeTraining({resultReview, lastResultText}) {
     });
   }
   bindTrainingMenu();
-  finish.addEventListener("submit", () => review.close());
   let fromSidebar = false;
   function openOrder(reordering = false) {
     fromSidebar = document.activeElement === reorder;

@@ -1,15 +1,20 @@
 import subprocess
 import sys
+from functools import cache
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def generate():
+def run_generator():
     return subprocess.check_output(
         [sys.executable, "scripts/ui_index.py"], cwd=ROOT, text=True
     )
+
+
+# The registry is read-only throughout these tests. Reuse the generated index.
+generate = cache(run_generator)
 
 
 def test_find_primary_action():
@@ -118,7 +123,7 @@ def test_migration_totals_and_duplicates():
 
 def test_reproduce_component_index():
     first = generate()
-    assert first == generate()
+    assert first == run_generator()
     assert first == (ROOT / "docs/ui.md").read_text()
 
 
@@ -164,7 +169,7 @@ def test_find_styles_by_rollout():
         ("progress.css", "#training-calendar", "[training-calendar]"),
         ("sessions.css", ".history-search", "[history-filters]"),
         ("sessions.css", ".effort-timer", "[effort-timer]"),
-        ("sessions.css", "#all-logged:focus", "#446"),
+        ("sessions.css", "#all-logged:focus", "[logged-review]"),
         ("sessions.css", "#finish-form [aria-disabled=", "[finish-launcher]"),
         ("base.css", ".btn-primary[data-log][aria-disabled=", "[primary-action]"),
     ):
@@ -659,7 +664,7 @@ def test_trace_active_navigation():
         "training-heading": (
             "sessions/_options.html",
             "sessions/_exercise.html",
-            "sessions/active.html",
+            "sessions/_review.html",
         ),
         "theme-switch": ("_account.html", "sessions/_options.html"),
         "exercise-choices": ("sessions/_exercise.html", "Switch"),
@@ -687,7 +692,7 @@ def test_find_training_dialog_styles():
         ("base.css#L1219-L1222", "theme-switch"),
     ):
         assert f"{rules}) [{owner}](#{owner})" in index
-    assert "sessions.css#L547-L557) #446 Discard and Finish" in index
+    assert "sessions.css#L555-L559) [training-decision]" in index
 
 
 def test_find_session_set_controls():
@@ -722,3 +727,26 @@ def test_find_effort_timers_and_recovery():
         for name in names:
             assert name in entry
     assert "#445 " not in index
+
+
+def test_find_training_review_and_decisions():
+    index = generate()
+    for owner, terms in {
+        "review-totals": ("Duration", "sessions/_review.html"),
+        "logged-review": ("correction", "sessions/active.html"),
+        "logged-entry": ("Cardio", "active-session.js"),
+        "review-values": ("pending", "active-session.js"),
+        "finish-review": ("unsaved", "sessions/active.html"),
+        "session-notes": ("Workout notes", "sessions/_review.html"),
+        "training-decision": (
+            "Keep training",
+            "sessions/_review.html",
+            "sessions/_options.html",
+        ),
+        "discard-attempt": ("saved results", "sessions/_options.html"),
+    }.items():
+        entry = index.split(f"### {owner}\n")[1].split("\n###")[0]
+        for term in terms:
+            assert term in entry
+    assert "#446 " not in index
+    assert "| **Total** | **0** |" in index

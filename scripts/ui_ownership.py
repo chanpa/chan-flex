@@ -105,7 +105,42 @@ const speedKmh = new Intl.NumberFormat("en-US", {
   ...rateOptions, minimumFractionDigits: 1, maximumFractionDigits: 1,
 });""",
     },
-    ("static/active-session.js", "training-menu"): {
+    ("static/active-session.js", "training-setup"): {
+        """export function initializeTraining({resultReview, lastResultText}) {
+  const dock = document.querySelector(".session-dock");
+  const next = document.getElementById("up-next");
+  const log = document.getElementById("log-effort");
+  const order = document.getElementById("session-order");
+  const progress = document.getElementById("session-progress");
+  const effortSelector = "[data-set-url], [data-cardio-url], [data-read-only-cardio], [data-pending-choice]";
+  const finish = document.getElementById("finish-form");
+  const timerReview = document.querySelector("[data-unfinished]");
+  initializeSteps();
+  initializeHoldPreferences();
+  initializeRest();
+  let selected;
+
+  const summary = document.getElementById("all-logged");
+  const back = document.getElementById("return-to-review");
+  const reviewResult = resultReview(corrections, card => {
+    if (!summary.hidden) {
+      refreshTotals();
+      updateSummaryItem(card);
+    }
+    updateAction();
+  });
+  const undo = document.getElementById("undo-result");
+  initializeLastResult(undo, jump, reviewResult, lastResultText);
+  let correcting = false;""",
+        "const summaryItems = new WeakMap();",
+        """let active;
+  const dialog = document.getElementById("order-dialog");
+  const lineup = document.getElementById("session-lineup");
+  const reorder = document.getElementById("reorder");
+  const review = document.getElementById("session-end");
+  const notes = document.getElementById("session-notes");""",
+        """const headerFinish = finish.querySelector("[data-review]");""",
+        "let fromSidebar = false;",
         "}",
     },
     ("static/active-session.js", "card-bindings"): {
@@ -127,9 +162,8 @@ const queueCards = new WeakMap();""",
     ("templates/sessions/active.html", "training-frame"): (
         "</div>",  # Scroll area
         "</div>",  # Logger
-        """</div>
-        <p id="finish-status" aria-live="polite"></p>
-        {% include "sessions/_options.html" %}""",
+        "</div>",  # Header
+        """{% include "sessions/_options.html" %}""",
         """</div>
     </div>
     {% if use_timers %}""",
@@ -149,7 +183,12 @@ const queueCards = new WeakMap();""",
         initializeTraining(review);
     </script>
 {% endblock %}""",
-        """{% from "sessions/_training.html" import training_heading %}
+        """{% extends "base.html" %}
+{% import "sessions/_cardio.html" as cardio_ui %}
+{% block title %}{{ ws.display_workout_name }} — In Progress{% endblock %}
+
+{% block content %}
+    {% from "sessions/_review.html" import logged_review, finish_review, finish_status %}
     {% from "sessions/_navigation.html" import attempt_title, finish_launcher, training_progress, training_symbols, exercise_navigation, training_target, next_exercise, workout_queue %}
     {% from "sessions/_sets.html" import resistance_review, movement_note, set_strip, set_position, rest_marker, set_history, set_fields, effort_notes, discomfort, saved_bar, logging_dock %}
     <div class="session-shell">
@@ -217,28 +256,12 @@ const queueCards = new WeakMap();""",
                                     </div>
                                 {% endif %}""",
     },
-    ("templates/sessions/active.html", "training-heading"): {
-        """<dialog
-                    class="panel training-dialog"
-                    data-training-dialog
-                    id="session-end"
-                    aria-labelledby="finish-heading"
-                >
-                    {{ training_heading("finish-heading", "Finish workout?") }}""",
-    },
     ("templates/base.html", "start-request"): {
         """<script src="/static/session-dialogs.js?v={{ asset_versions['session-dialogs.js'] }}"></script>
         {% endif %}""",
     },
     ("templates/sessions/_options.html", "training-heading"): {
         "</dialog>",
-        """<dialog
-    class="panel"
-    data-training-dialog
-    id="discard-workout"
-    aria-labelledby="discard-heading"
->
-    {{ training_heading("discard-heading", "Discard this workout?") }}""",
         """<dialog
     class="panel"
     data-training-dialog
@@ -872,6 +895,18 @@ SET_STYLES = {
 
 
 def component_selectors(regions, path, first, lines, key):
+    if (path, first, key) == ("sessions.css", 475, "training-frame"):
+        # Only the existing all-logged layout can hide the queue and rest actions.
+        for filename, start, label, block in regions:
+            if (
+                filename == path
+                and start == first
+                and label.startswith("#446 ")
+                and len(lines) == 2
+                and lines == block[:2]
+            ):
+                yield from css_selectors("\n".join(lines))
+        return
     if path == "sessions.css" and (first, key) in SET_STYLES:
         # After migration the old resistance lines overlap remaining timer
         # rules. Never transfer those selectors from a later ledger.

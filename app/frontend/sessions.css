@@ -478,11 +478,12 @@ html:has(.session-sheet[open]) { overflow:hidden; }
     border:1px solid var(--panel-border); border-radius:18px; padding:clamp(16px,4vw,25px);
     background:linear-gradient(150deg,light-dark(white,#222627),var(--card));
 }
-#all-logged > svg, #logged-exercises button > svg:first-child { color:var(--accent); }
+#all-logged > svg { color:var(--accent); }
 #all-logged h2 { font-size:clamp(26px,4vw,32px); font-weight:bold; letter-spacing:-.04em; margin-top:7px; }
 .session-stats { display:flex; flex-wrap:wrap; gap:12px 26px; padding:16px 0; border-block:1px solid var(--line); margin-block:18px; }
 .session-stats dt { font-size:14px; color:var(--muted); }
 .session-stats dd { font-weight:bold; font-size:22px; font-variant-numeric:tabular-nums; }
+#logged-exercises button > svg:first-child { color:var(--accent); }
 #logged-exercises button { display:flex; align-items:center; gap:15px; text-align:left; width:100%; padding:13px 0; border-top:1px solid var(--line); }
 #logged-exercises button:hover { color:var(--accent); }
 #logged-exercises button > svg:first-child { background:var(--soft); border-radius:12px; padding:13px; width:46px; height:46px; }
@@ -544,17 +545,18 @@ html:has(.session-sheet[open]) { overflow:hidden; }
 #result-review h2:focus { outline:none; }
 #result-review [hidden] { display:none; }
 #result-review details:not([data-more-measurements]) { margin-top:16px; }
-#discard-workout [type=submit] { color:var(--red); }
-.training-dialog .finish-actions[hidden] { display:none; }
-.training-dialog [data-notes-done][hidden] { display:none; }
-.training-dialog.notes-only label { display:block; margin-top:18px; }
-#session-end label { font-weight:bold; }
+#return-to-review { margin-bottom:.75rem; }
+.finish-actions[hidden] { display:none; }
+.session-note [data-notes-done] { width:100%; }
+.session-note [data-notes-done][hidden] { display:none; }
+.session-note:has([data-notes-done]:not([hidden])) label { display:block; margin-top:18px; }
+.session-note label { font-weight:bold; }
+.session-note textarea { display:block; margin:6px 0 14px; min-height:80px; }
 .finish-actions button { display:flex; align-items:center; justify-content:center; gap:12px; min-height:46px; font-size:16px; }
-#session-end textarea { display:block; margin:6px 0 14px; min-height:80px; }
 .finish-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .finish-actions button { padding-inline:5px; }
 @media (max-width:365px) {
-    #session-end .finish-actions { grid-template-columns: minmax(0,1fr); }
+    .finish-actions[data-review-summary] { grid-template-columns: minmax(0,1fr); }
     .order-link { gap:6px; padding-inline:10px; }
     .history-status button { padding-inline:3px; font-size:12px; }
 }

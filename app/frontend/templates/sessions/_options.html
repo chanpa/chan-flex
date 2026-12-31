@@ -1,4 +1,5 @@
 {% from "sessions/_training.html" import training_heading %}
+{% from "components/icon.html" import icon %}
 {% macro training_option(name, title, action, detail="") %}
     <button type="button" data-option="{{ action }}" aria-haspopup="dialog">
         {{ icon(name) }}
@@ -73,30 +74,27 @@
 {{ order_dialog() }}
 {{ workout_options() }}
 {{ training_preferences() }}
-<dialog
-    class="panel"
-    data-training-dialog
-    id="discard-workout"
-    aria-labelledby="discard-heading"
->
-    {{ training_heading("discard-heading", "Discard this workout?") }}
-    <p>
-        Your <span data-results></span> and notes from this attempt will be
-        removed. Your plan and finished sessions stay as they are.
-    </p>
-    <form
-        class="finish-actions"
-        method="post"
-        action="/sessions/{{ ws.id }}/abandon"
+{% macro discard_attempt(session_id) %}
+    {% from "sessions/_review.html" import training_decision %}
+    {% from "components/forms.html" import feedback %}
+    <dialog
+        class="panel"
+        data-training-dialog
+        id="discard-workout"
+        aria-labelledby="discard-heading"
     >
-        <button type="button" class="btn-ghost" data-dismiss>
-            Keep training
-        </button>
-        <button type="submit" class="btn-ghost">
-            {{ icon("trash",17) }} Discard workout
-        </button>
-    </form>
-</dialog>
+        {{ training_heading("discard-heading", "Discard this workout?") }}
+        <p>
+            Your <span data-results></span> and notes from this attempt will be
+            removed. Your plan and finished sessions stay as they are.
+        </p>
+        <form method="post" action="/sessions/{{ session_id }}/abandon">
+            {{ training_decision(discard=true) }}
+            {{ feedback("",kind="saving") }}
+        </form>
+    </dialog>
+{% endmacro %}
+{{ discard_attempt(ws.id) }}
 
 <dialog
     class="panel"
