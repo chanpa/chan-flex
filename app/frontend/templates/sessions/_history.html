@@ -1,0 +1,92 @@
+{% macro history_filters(resume_sessions, account) %}
+    {% from "components/icon.html" import icon %}
+    <script
+        defer
+        src="/static/history.js?v={{ asset_versions['history.js'] }}"
+    ></script>
+    <label class="relative block">
+        <span class="absolute left-4 top-4 text-muted"
+            >{{ icon("search",20) }}</span
+        >
+        <input
+            type="search"
+            aria-label="Search session history"
+            placeholder="Workout, exercise, date or note…"
+            class="history-search"
+            data-account="{{ account }}"
+        />
+    </label>
+    <div class="history-status" role="group" aria-label="Filter sessions">
+        {% for label in ["All", "Programs", "Independent", "Cardio", "Records"] + (["Active", "Finished"] if resume_sessions else []) %}
+            <button
+                type="button"
+                aria-pressed="{{ 'true' if loop.first else 'false' }}"
+            >
+                {{ label }}
+            </button>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% macro history_empty(filtered) %}
+    {% from "components/icon.html" import icon %}
+    {% if filtered %}
+        <div hidden id="no-matches" class="panel" data-empty="matches">
+            <h2 class="headline text-2xl mb-4" role="status">
+                No matching sessions
+            </h2>
+            <button class="btn-primary" id="clear-history">
+                {{ icon("close",16) }} Clear filters
+            </button>
+        </div>
+    {% else %}
+        <div class="panel" data-empty="history">
+            <div class="mb-4">{{ icon("Sessions",32) }}</div>
+            <h2 class="font-bold text-2xl mb-3">No sessions yet</h2>
+            <p class="text-muted mb-6">
+                Start a workout to build your training history.
+            </p>
+            <a href="/programs" class="btn-ghost" data-history
+                >{{ icon("Library",17) }} Go to Library</a
+            >
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{% macro history_month(month, rows, today) %}
+    <section class="history-month">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-xl">{{ month }}</h2>
+            <small class="text-muted"
+                >{{ rows|length }} session{{ "s" if rows|length != 1 }}</small
+            >
+        </div>
+        <div class="panel" data-attempts>
+            {% for row in rows %}
+                {% with compact=false %}{% include "sessions/_row.html" %}{% endwith %}
+            {% endfor %}
+        </div>
+    </section>
+{% endmacro %}
+
+{% macro history_results(months, today) %}
+    {% from "components/icon.html" import icon %}
+    <div class="session-history">
+        {% for month, rows in months.items() %}
+            {{ history_month(month, rows, today) }}
+        {% endfor %}
+        <button class="btn-ghost" data-more id="more-sessions" hidden>
+            {{ icon("down",16) }}<span
+                >Show more<span class="sr-only"> sessions</span> ·
+                <span data-left></span> left</span
+            >
+        </button>
+    </div>
+{% endmacro %}
+
+{% macro history_photo(cover) %}
+    <span
+        class="history-photo"
+        style="background-image:var(--cover-{{ [5,[0,cover|int]|max]|min }})"
+    ></span>
+{% endmacro %}

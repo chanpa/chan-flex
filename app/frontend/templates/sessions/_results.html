@@ -1,0 +1,215 @@
+{% macro report_dose(target) %}
+    {% from "components/icon.html" import icon %}
+    <p class="report-dose">
+        {{ icon("target",16) }}
+        {{ target.sets }}
+        ×
+        {% from "_strength.html" import target_label %}{{ target_label(target,compact=true) }}
+        {% if target.rest_seconds is not none %}
+            <span>{{ target.rest_seconds }}s rest</span>
+        {% endif %}
+    </p>
+    {% if target.notes %}
+        <p class="text-sm text-muted mb-3">{{ target.notes }}</p>
+    {% endif %}
+{% endmacro %}
+
+{% macro report_sets(card) %}
+    <div class="divide-y divide-[var(--border-subtle)]">
+        {% for s in card.sets %}
+            <div
+                class="flex flex-wrap items-center gap-4 sm:gap-6 py-3 {% if not s.completed and s.set_number not in card.partial %}text-muted{% endif %}"
+            >
+                <span class="text-muted w-12 shrink-0"
+                    >Set {{ s.set_number }}</span
+                >
+                {% if s.side != "together" %}
+                    <span
+                        >{{ s.side | title }}{{ ' · Partial · Missing' if not s.completed and s.set_number in card.partial else '' }}</span
+                    >
+                {% endif %}
+                {% if s.completed or not (card.target and card.target.seconds) %}
+                    <div class="flex-1 flex flex-wrap items-center gap-2">
+                        <b>{{ s.weight_display }} kg</b>
+                        ·
+                        {% if s.duration_seconds %}
+                            <b>{{ s.duration_seconds }} seconds</b>
+                        {% else %}
+                            <b>{{ s.reps_display }} reps</b>
+                        {% endif %}
+                        {% if s.notes %}
+                            <p class="text-muted text-sm basis-full">
+                                {{ s.notes }}
+                            </p>
+                        {% endif %}
+                    </div>
+                {% endif %}{% if not s.completed %}
+                    <span class="text-faint shrink-0">—</span>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% macro report_awards(records) %}
+    {% from "components/icon.html" import icon %}
+    {% import "progress/_record.html" as record_ui %}
+    <ul
+        class="report-awards mt-3 text-sm"
+        aria-label="Personal records earned in this Finished Session"
+    >
+        {% for record in records %}
+            <li class="record-gold">
+                {{ icon("star",15) }} Personal record ·
+                {{ record_ui.summary(record) }}
+            </li>
+        {% endfor %}
+    </ul>
+{% endmacro %}
+
+{% macro report_exercise(card, expanded) %}
+    {% from "components/icon.html" import icon %}
+    {% from "exercises/_source.html" import exercise_label, private_label %}
+    {% import "sessions/_cardio.html" as cardio_ui %}
+    {% set we = card.workout_exercise %}
+    {% set cardio = card.cardio %}
+    <div class="report-exercise">
+        {% set records = card.records %}
+        {% set count = card.sets|selectattr("completed")|list|length %}
+        <details {% if expanded or records %}open{% endif %}>
+            <summary
+                aria-label="{{ 'Cardio results' if cardio else 'Set results' }} for {{ card.prescribed_name or we.prescribed_name if we else 'Removed exercise' }}"
+            >
+                {% set complete = (cardio and cardio.result) or (count and count == card.sets|length) %}
+                {% set state = "complete" if complete else "partial" if count else "skipped" %}
+                <span data-state="{{ state }}" title="{{ state|title }}">
+                    {{ icon("checkCircle",21) if complete else icon("clock",20) if count else icon("minus",18) }}
+                </span>
+                <div>
+                    <div class="report-name" data-name>
+                        {% if we %}
+                            {% set author = card.target.exercise.author if card.target and card.target.exercise else none %}
+                            {{ exercise_label(card.prescribed_name or we.prescribed_name, author) }}
+                            {% if we.exercise.is_shared and we.exercise.is_archived %}
+                                · Unavailable
+                            {% endif %}
+                            {{ private_label(we.exercise) }}
+                        {% else %}
+                            Removed exercise
+                        {% endif %}
+                        {% if records %}
+                            <span class="record-gold" data-record
+                                >{{ icon("star",16) }}</span
+                            >
+                        {% endif %}
+                    </div>
+                    <small class="block text-muted">
+                        {% if cardio %}
+                            {{ cardio.result.actuals.duration|format_duration if cardio.result else 'Skipped' }}
+                        {% elif not count %}
+                            Skipped
+                        {% else %}
+                            {{ count }}/{{ card.sets|length }}
+                            {{ "sides" if card.target and card.target.side=="separate" else "sets" }}
+                        {% endif %}
+                    </small>
+                </div>
+                {{ icon("down",17) }}
+            </summary>
+            {% if we and card.target and card.target.sets %}{{ report_dose(card.target) }}{% endif %}
+            {% set exercise_comparison = card.comparisons|rejectattr("direction","eq","same")|list %}
+            {% if exercise_comparison %}
+                <div
+                    class="flex items-center flex-wrap gap-2 mt-2 text-xs"
+                    data-comparison
+                >
+                    {% for item in exercise_comparison %}
+                        <span
+                            class="tag {{ 'progress-up' if item.direction == 'up' else 'progress-down' if item.direction == 'down' else 'text-faint' }}"
+                            >{{ item.label }}</span
+                        >
+                    {% endfor %}
+                    <span class="tag text-faint">vs prior</span>
+                </div>
+            {% endif %}
+
+            <div>
+                {% if card.workout_exercise_id in (ws.discomfort or {}) %}
+                    <p>
+                        Discomfort
+                        {{ ws.discomfort[card.workout_exercise_id] }}/10
+                    </p>
+                {% endif %}
+            </div>
+            {% if cardio %}
+                {{ cardio_ui.read_only(cardio) }}
+            {% endif %}
+            {% if card.sets %}{{ report_sets(card) }}{% endif %}
+            {% if records %}{{ report_awards(records) }}{% endif %}
+            {% if we %}
+                <div
+                    class="py-3 flex items-center justify-between flex-wrap gap-2"
+                >
+                    <a
+                        class="progress-link"
+                        data-report
+                        aria-label="Open personal Progress for this Exercise"
+                        href="/progress/exercises?exercise_id={{ we.exercise.id }}&amp;return_to=%2Fsessions%2F{{ ws.id }}"
+                        >{{ icon("Progress",17) }} Exercise progress</a
+                    >
+                    {% if not (we.exercise.is_shared and we.exercise.is_archived) %}
+                        <a
+                            class="text-muted"
+                            data-view
+                            href="{{ '/discover' if we.exercise.is_shared else '' }}/exercises/{{ we.exercise.id }}"
+                            aria-label="View {{ card.prescribed_name or we.prescribed_name }}"
+                            title="Exercise details"
+                            >{{ icon("up",17) }}</a
+                        >
+                    {% endif %}
+                </div>
+            {% endif %}
+        </details>
+    </div>
+{% endmacro %}
+
+{% macro report_results() %}
+    {% from "components/icon.html" import icon %}
+    <section class="panel" data-results>
+        <div class="flex justify-between gap-2 items-center mb-3">
+            <h2>
+                Exercises
+                <small class="text-muted"
+                    >{{ report.logged }}/{{ cards|length }}</small
+                >
+            </h2>
+            {% if cards|length>1 %}
+                <button
+                    type="button"
+                    class="progress-link"
+                    data-report
+                    data-show-results
+                >
+                    {{ icon("down",16) }} Show all
+                </button>
+            {% endif %}
+        </div>
+        {% for card in cards %}
+            {{ report_exercise(card, loop.first or cards|length < 3) }}
+        {% endfor %}
+        {% if totals.has_reps %}
+            <div
+                class="report-reps flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-sm"
+            >
+                <p class="text-muted">Total reps</p>
+                <p class="font-bold">{{ totals.total_reps }}</p>
+            </div>
+        {% endif %}
+        {% if not report.logged %}
+            <p>
+                No results recorded. This session stays out of Progress and your
+                weekly goal.
+            </p>
+        {% endif %}
+    </section>
+{% endmacro %}

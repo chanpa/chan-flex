@@ -89,8 +89,8 @@ async def confirm_program_action(page, label):
     )
 
 
-async def submit_once(page, name):
-    button = page.get_by_role("button", name=name, exact=True)
+async def submit_once(page, name, *, scope=None):
+    button = (scope or page).get_by_role("button", name=name, exact=True)
     url = await button.evaluate("button => button.form.action")
     requests = []
     pending = asyncio.get_running_loop().create_future()

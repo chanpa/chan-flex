@@ -101,13 +101,7 @@
                 {% endif %}
             </div>
         {% endif %}
-        <section data-cardio-saved {% if not cardio.result %}hidden{% endif %}>
-            <h3 class="tag text-muted mb-2">Recorded result</h3>
-            {{ measurements(cardio.saved_rows) }}
-            <p data-cardio-notes class="text-sm mt-2">
-                {{ cardio.result.notes or '' if cardio.result else '' }}
-            </p>
-        </section>
+        {{ saved_measurements(cardio, editable=true) }}
         {% if not cardio.result %}
             <section data-cardio-timer hidden aria-label="Cardio timer">
                 <div class="cardio-clock">
@@ -227,19 +221,29 @@
     </div>
 {% endmacro %}
 
+{% macro saved_measurements(cardio, editable=false) %}
+    <section
+        {% if editable %}data-cardio-saved{% endif %}
+        {% if not cardio.result %}hidden{% endif %}
+    >
+        <h3 class="tag text-muted mb-2">Recorded result</h3>
+        {{ measurements(cardio.saved_rows) }}
+        {% if editable or cardio.result.notes %}
+            <p
+                {% if editable %}data-cardio-notes{% endif %}
+                class="text-sm mt-2"
+            >
+                {{ cardio.result.notes or '' if cardio.result else '' }}
+            </p>
+        {% endif %}
+    </section>
+{% endmacro %}
+
 {% macro read_only(cardio) %}
     <div class="p-4 space-y-4">
         {% if cardio.targets or cardio.target_notes %}
             {{ targets(cardio) }}
         {% endif %}
-        {% if cardio.result %}
-            <section>
-                <h3 class="tag text-muted mb-2">Recorded result</h3>
-                {{ measurements(cardio.saved_rows) }}
-                {% if cardio.result.notes %}
-                    <p class="text-sm mt-2">{{ cardio.result.notes }}</p>
-                {% endif %}
-            </section>
-        {% endif %}
+        {% if cardio.result %}{{ saved_measurements(cardio) }}{% endif %}
     </div>
 {% endmacro %}

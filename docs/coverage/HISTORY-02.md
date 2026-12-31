@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Session history and reports (#440)
+
+`test_finished_report` compares the same 682 kg attempt on its direct page,
+through Workout Progress’s selected point and through its history sheet.
+Each report has the same cover and Exercise text. Enter toggles the first
+result, Show all expands it, and Next targets shows loading, an alert with
+Close focused after failure, then a focused title on retry. Escape restores
+the opener. `test_saved_result_propagation` checks separate 100 m, 200 m and
+1000 m efforts by note and a historical 75 with no invented unit or target.
+
 ### Collection headings (#455)
 
 `test_collection_heading_propagation` checks that Sessions remains a
@@ -21,6 +31,10 @@ checks contextual return navigation.
 `test_filter_session_history_and_return` checks 682 kg, a visible total of 11 reps below the Exercises, a +202 kg comparison with the previous attempt, Next time and the Workout progress link at 390 px. Both Exercises in this short Session start expanded. The test hides a visible set note with Enter, restores it with Show all and reopens the individual result by keyboard. `test_session_history_links_summaries_deletion_and_empty_state` checks the 400 kg summary, Workout complete and the Done link to Dashboard. Reopening from the Done row shows 400 kg and 8 reps and omits the Done link.
 
 ## Other evidence and remaining checks
+
+`test_separate_hold_prescription` checks the saved 30-second target, 4.5 kg,
+separate sides and 20-second rest. The left side shows 10 kg for 33 seconds.
+The right side is marked partial and missing.
 
 `test_report_skips_empty_finishes` compares the latest qualifying attempt to the prior one across an empty finish. It verifies a gain of 100 kg and shows 52 minutes 44 seconds less training as −53 min.
 

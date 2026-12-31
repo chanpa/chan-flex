@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Session history and reports (#440)
+
+`test_ui_screenshots_finish` compares the completion report and checks
+35:17 elapsed in both themes and widths. After finishing,
+`test_mobile_mixed_session_records_repeated_cardio_and_strength` expands
+the skipped and recorded results and checks the saved note, 16:00 Cardio
+duration, 1.5 km, 0 kcal and 297.5 kg. `test_finished_report` checks
+Show all after reopening a report from history.
+
 `test_discover_and_train_with_setup` and `test_tendon_health` choose Finish workout in the dialog and check the Finished Session report. The equipment and strength Workouts show “No results logged”. Knee shows “Finished early” after the saved Wall Sit.
 
 `test_review_waits_for_prior_sets` holds the Log response, the correction response or the correction request. In each case Finish stays disabled until the earlier save resolves, then the review counts three saved results. `test_undo_reopens_final_set_and_keeps_sibling_draft` checks the same guard during Undo.

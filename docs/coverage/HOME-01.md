@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Session history and reports (#440)
+
+`test_session_row_propagation` checks the same attempt URL and 682 kg
+total under Recent Sessions and inside Today. Both reflect temporary row
+markup and styling edits while View all keeps its label, address and style.
+Escape returns focus to Today.
+
 ### Schedules and visits (#439)
 
 From Dashboard, `test_schedule_propagation` assigns Lift to Friday and

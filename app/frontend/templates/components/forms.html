@@ -1,4 +1,4 @@
-{% macro action(label, mode="button", href=none, symbol=none, disabled=false, busy=false) %}
+{% macro action(label, mode="button", href=none, symbol=none, disabled=false, busy=false, autofocus=false) %}
     {% from "components/icon.html" import icon %}
     {% if href %}
         <a
@@ -14,6 +14,7 @@
             {% if mode == "cancel" %}formmethod="dialog"{% endif %}
             {% if mode == "destructive" %}data-destructive{% endif %}
             {% if mode in ("submit", "destructive") %}data-save-once{% endif %}
+            {% if autofocus %}autofocus{% endif %}
             {% if disabled or busy %}disabled{% endif %}
             {% if busy %}aria-busy="true"{% endif %}
         >

@@ -75,11 +75,19 @@ async def test_filter_session_history_and_return(browser, browser_app):
     await page.get_by_role("button", name="Records", exact=True).click()
     await expect(row).to_have_count(1)
     await expect(page.get_by_text("1 session", exact=True)).to_be_visible()
+    await expect(row).to_contain_text(re.compile(r"[1-9]\d*\s*personal\s+records?"))
     await page.get_by_role("button", name="Finished", exact=True).click()
     await search.fill("steady tempo")
     await expect(row).to_have_count(1)
     await search.fill("missing workout")
     await expect(page.get_by_text("No matching sessions")).to_be_visible()
+    await page.get_by_role("button", name="Clear filters").press("Enter")
+    await expect(search).to_be_focused()
+    await expect(search).to_have_value("")
+    await expect(page.get_by_role("button", name="All", exact=True)).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    await page.get_by_role("button", name="Finished", exact=True).click()
     await search.fill("Browser Test Workout")
     await expect(row).to_have_count(2)
     date = browser_app["current_session_local_date"]
@@ -193,6 +201,11 @@ async def test_session_filters_and_later_record(browser, browser_app):
                 "href", f"/sessions/{browser_app['active_session_id']}"
             )
         elif label != "Programs":
+            if label == "Independent":
+                query = page.get_by_role("searchbox", name="Search session history")
+                await query.fill("Browser Test Program")
+                await expect(rows).to_have_count(0)
+                await query.fill("Walk and lift")
             await expect(rows).to_have_attribute("href", f"/sessions/{mixed_id}")
             await expect(rows).to_contain_text("1h 12m")
     await rows.click()
@@ -237,12 +250,21 @@ async def test_session_history_shows_more_with_program_search(browser, browser_a
     await expect(matches).to_have_count(20)
     await expect(matches.nth(16)).to_be_focused()
     await expect(more).to_be_hidden()
+    await matches.last.scroll_into_view_if_needed()
+    scroll = await page.evaluate("scrollY")
+    assert scroll > 0
     await matches.last.click()
     await expect(page.locator(".session-report")).to_be_visible()
     await page.get_by_role("link", name="Back to Sessions").click()
     await expect(search).to_have_value("Browser Test Program")
     await expect(matches).to_have_count(20)
     await expect(matches.last).to_be_focused()
+    await expect(
+        page.get_by_role("button", name="Finished", exact=True)
+    ).to_have_attribute("aria-pressed", "true")
+    await page.wait_for_function(
+        "y => Math.abs(scrollY - y) < 3", arg=scroll, timeout=3000
+    )
     await search.fill("Browser Test Workout")
     await expect(matches).to_have_count(16)
     await expect(more).to_be_visible()

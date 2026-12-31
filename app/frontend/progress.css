@@ -99,12 +99,6 @@
 #session-history[open] { display: flex; flex-direction: column; overflow: hidden; }
 #session-history .choice-heading { margin-bottom: 16px; }
 .progress-session-rows { overflow-y: auto; overscroll-behavior: contain; }
-#progress-view .history-attempt { padding-block: 16px; }
-#progress-view .history-attempt h3 { font-size: 17px; letter-spacing: -.02em; }
-#progress-view .history-attempt p { color: var(--muted); line-height: 1.4; }
-.progress-session-rows .history-attempt { outline-offset: -3px; }
-.progress-session-rows .history-attempt + .history-attempt { border-top: 1px solid var(--line); }
-#progress-view .history-attempt:last-child { padding-bottom: 0; }
 #focused-sessions { border-color: var(--accent-border); }
 .period-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .period-heading > div > span {
@@ -420,8 +414,6 @@
     .progress-head .progress-switch button { font-size: 13px; padding: 9px 5px; }
     .progress-head .progress-switch button svg { width: 15px; }
     #progress-view .progress-choice h2 { font-size: 20px; }
-    #progress-view .history-attempt { padding-block: 14px; }
-    #progress-view .history-attempt h3 { font-size: 16px; }
     #progress-view .progress-controls { gap: 10px; }
     #progress-view .scope-toggle {
         display: grid;

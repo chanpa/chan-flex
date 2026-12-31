@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Session history and reports (#440)
+
+`test_session_row_propagation` checks Resume on the Active Session’s own
+link alongside a 682 kg Finished Session. After deleting a different attempt,
+`test_session_history_links_summaries_deletion_and_empty_state` reopens the
+surviving URL and logs 55 kg for seven reps.
+
 ### Dashboard and Current (#438)
 
 `test_training_propagation` follows attempt IDs through the cover,

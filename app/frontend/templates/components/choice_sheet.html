@@ -13,7 +13,7 @@
     </form>
 {% endmacro %}
 
-{% macro confirm_action(id, title, destination, label, description, reset=false) %}
+{% macro confirm_action(id, title, destination, label, description, reset=false, delete_finished=false) %}
     {% from "components/forms.html" import action, feedback %}
     <dialog
         class="{{ 'choice-sheet' if reset else 'choice-sheet run-dialog' }}"
@@ -31,6 +31,13 @@
                 action="{{ destination }}"
                 class="{{ 'schedule-actions' if reset else 'run-actions' }}"
             >
+                {% if delete_finished %}
+                    <input
+                        type="hidden"
+                        name="intent"
+                        value="delete_finished"
+                    />
+                {% endif %}
                 {% if reset %}
                     <button
                         class="btn-ghost"
@@ -49,8 +56,8 @@
                         {{ label }}
                     </button>
                 {% else %}
-                    {{ action("Cancel", "cancel") }}
-                    {{ action(label, "destructive") }}
+                    {{ action("Cancel", "cancel", autofocus=delete_finished) }}
+                    {{ action(label, "destructive", symbol="trash" if delete_finished else none) }}
                 {% endif %}
                 {{ feedback("",kind="saving") }}
             </form>

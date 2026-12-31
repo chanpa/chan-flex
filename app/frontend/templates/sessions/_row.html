@@ -7,7 +7,13 @@
 <a
     href="/sessions/{{ ws.id }}"
     class="history-attempt"
-    {% if finished_local %}data-day-result{% endif %}
+    {% if finished_local %}
+        data-day-result
+    {% elif recent_attempt %}
+        data-recent
+    {% elif compact %}
+        data-period {% if not focused %}data-inset{% endif %}
+    {% endif %}
     {% if focused %}
         aria-label="{{ ws.display_workout_name }}"
         aria-describedby="selected-date-{{ ws.id }}"
@@ -22,10 +28,8 @@
         {{ 'Records' if row.record_count }}"
     {% endif %}
 >
-    <span
-        class="history-photo"
-        style="background-image:var(--cover-{{ ws.workout.cover or 0 }})"
-    ></span>
+    {% from "sessions/_history.html" import history_photo %}
+    {{ history_photo(ws.workout.cover) }}
     <div class="flex-1 min-w-0">
         <h3 class="font-bold">
             {{ ws.display_workout_name }}

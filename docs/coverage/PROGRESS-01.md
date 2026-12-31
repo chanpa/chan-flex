@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Session history and reports (#440)
+
+`test_session_row_propagation` checks the 682 kg attempt link in Overview
+and Program period selections, Workout and Exercise point details, and
+all three Session history sheets after two chart measure replacements per
+tab. Each partial response contains the same URL and expected row title.
+
 ### Dashboard and Current (#438)
 
 `test_dashboard_visit` opens an empty date, checks for no report links and

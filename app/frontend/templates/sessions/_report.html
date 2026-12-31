@@ -1,0 +1,258 @@
+{% macro finish_navigation() %}
+    {% from "components/icon.html" import icon %}
+    <div class="finish-navigation">
+        <nav class="breadcrumbs w-full justify-between" aria-label="Breadcrumb">
+            <a class="text-muted" href="/">{{ icon("back",17) }} Dashboard</a>
+            <a
+                class="progress-link"
+                data-report
+                href="/sessions"
+                aria-label="Sessions"
+                >{{ icon("Sessions",16) }} All sessions</a
+            >
+        </nav>
+    </div>
+{% endmacro %}
+
+{% macro summary_stat(value, label) %}
+    <div>
+        <p class="display" data-size="stat">{{ value }}</p>
+        <p class="tag text-muted" data-label>{{ label }}</p>
+    </div>
+{% endmacro %}
+
+{% macro report_totals() %}
+    <section aria-label="Session totals" class="report-totals">
+        {% if totals.duration_display is not none %}
+            {{ summary_stat(totals.duration_display, 'Duration') }}
+        {% endif %}
+        {% if totals.completed_set_count or totals.has_reps or ws.hold_seconds %}
+            <div
+                role="group"
+                aria-label="Strength totals"
+                class="flex flex-wrap gap-4 sm:gap-8"
+            >
+                {{ summary_stat(totals.completed_set_count, 'Sets') }}
+                {% if ws.hold_seconds %}{{ summary_stat(ws.hold_seconds ~ ' seconds', 'Total hold time') }}{% endif %}
+                {% if totals.volume_display is not none %}
+                    {{ summary_stat(totals.volume_display ~ ' kg', 'Volume') }}
+                {% endif %}
+            </div>
+        {% endif %}
+        {% if totals.cardio_duration_display is not none %}
+            <div
+                role="group"
+                aria-label="Cardio totals"
+                class="flex flex-wrap gap-4 sm:gap-8"
+            >
+                {{ summary_stat(totals.cardio_duration_display, 'Cardio duration') }}
+                {% if totals.cardio_distance_display is not none %}
+                    {{ summary_stat(totals.cardio_distance_display, 'Total distance') }}
+                {% endif %}
+                {% if totals.cardio_calories_display is not none %}
+                    {{ summary_stat(totals.cardio_calories_display, 'Total calories') }}
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+{% endmacro %}
+
+{% macro report_actions() %}
+    {% from "components/icon.html" import icon %}
+    <div class="report-actions">
+        <a
+            class="btn-ghost"
+            data-on-cover="progress"
+            href="/progress/workouts?workout_id={{ ws.workout.id }}&amp;return_to=%2Fsessions%2F{{ ws.id }}"
+            >{{ icon("Progress") }} Workout progress</a
+        >
+        {% if ws.workout.program_id %}
+            <a
+                class="btn-ghost"
+                data-on-cover
+                href="/programs/{{ ws.workout.program_id }}"
+                >{{ icon("book") }} Program</a
+            >
+        {% elif not ws.workout.session_listing %}
+            <a
+                class="btn-ghost"
+                data-on-cover
+                href="/workouts/{{ ws.workout.id }}"
+                >{{ icon("lift") }} Open workout</a
+            >
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro report_cover(date) %}
+    {% from "components/icon.html" import icon %}
+    <div
+        class="report-cover"
+        style="--report-photo:var(--cover-{{ [5,[0,ws.workout.cover|int]|max]|min }})"
+    >
+        <div>
+            <p data-status>
+                {{ icon("checkCircle",17) }}
+                <span>{{ report.status if just_finished else date }}</span>
+            </p>
+            <h1 class="display" data-size="report">
+                {% if ws.workout.session_listing %}
+                    {{ ws.display_workout_name }}
+                {% else %}
+                    <a
+                        href="{% if ws.workout.program_id %}/programs/{{ ws.workout.program_id }}{% endif %}/workouts/{{ ws.workout.id }}"
+                        class="hover:[color:var(--accent)] transition-colors"
+                        >{{ ws.display_workout_name }}</a
+                    >
+                {% endif %}
+            </h1>
+            <p data-source>
+                {% if ws.workout.program %}
+                    {{ ws.workout.program.name }}{% if ws.workout_role == "supplementary" %}
+                        · Supplementary Workout
+                    {% endif %}
+                {% else %}
+                    <span>Standalone Session</span>
+                {% endif %}
+                {% if just_finished %}· {{ date }}{% endif %}
+            </p>
+        </div>
+        {{ report_totals() }}
+        {{ report_actions() }}
+    </div>
+{% endmacro %}
+
+{% macro report_records() %}
+    {% from "components/icon.html" import icon %}
+    <section class="panel" data-records>
+        <div class="report-records">
+            <h2>
+                {{ icon("star",20) }} {{ report.awards|length }} personal
+                record{{ 's' if report.awards|length != 1 }}
+            </h2>
+            {% for card,record in report.awards[:4] %}
+                <a
+                    href="/progress/exercises?exercise_id={{ record.exercise_id }}&amp;metric={{ record.chart_metric|default(record.metric) }}&amp;range=all&amp;return_to=%2Fsessions%2F{{ ws.id }}"
+                >
+                    <span
+                        ><b
+                            >{{ card.prescribed_name or card.workout_exercise.prescribed_name }}</b
+                        >
+                        <small
+                            >{{ record.label }} ·
+                            +{{ record.improvement|format_metric(record.metric) }}
+                            {{ record.unit }}</small
+                        ></span
+                    >
+                    <strong
+                        >{{ record.value|format_metric(record.metric) }}
+                        {{ record.unit }}</strong
+                    >
+                </a>
+            {% endfor %}
+            {% if report.awards|length>4 %}
+                <small
+                    >+{{ report.awards|length - 4 }} more below their
+                    exercises</small
+                >
+            {% endif %}
+        </div>
+    </section>
+{% endmacro %}
+
+{% macro report_next() %}
+    {% from "components/icon.html" import icon %}
+    <section class="panel">
+        <h2 class="flex items-center justify-between">
+            Next time
+            <span class="accent-text">{{ icon("target",20) }}</span>
+        </h2>
+        <p class="text-muted my-3">
+            {% if report.met %}
+                You met every strength target for
+                {% if report.met == report.logged and report.logged > 1 %}{{ "all " }}{% endif %}{{ report.met }}{% if report.met < report.logged %}
+                    of {{ report.logged }}
+                {% endif %}
+                logged exercise{{ 's' if report.logged != 1 }}.
+            {% elif report.logged %}
+                Compare your results with the plan.
+            {% else %}
+                No results logged.
+            {% endif %}
+            Your next workout keeps the same targets unless you change them.
+        </p>
+        <a
+            class="progress-link"
+            data-report
+            href="{% if ws.workout.program_id %}/programs/{{ ws.workout.program_id }}{% endif %}/workouts/{{ ws.workout.id }}/targets"
+            >{{ icon("arrow",17) }} Review next targets</a
+        >
+    </section>
+{% endmacro %}
+
+{% macro report_notes() %}
+    <section class="panel" data-session-notes>
+        <h2 class="headline text-xl mb-2">Session notes</h2>
+        <p class="whitespace-pre-wrap">{{ ws.notes }}</p>
+    </section>
+{% endmacro %}
+
+{% macro report_comparison() %}
+    {% from "components/icon.html" import icon %}
+    {% set previous = report.comparison.previous %}
+    <section class="panel">
+        <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+            <h2>Previous attempt</h2>
+            <a
+                class="progress-link"
+                data-report
+                href="/sessions/{{ previous.id }}"
+                >{{ local_datetime(previous.finished_at, current_user.timezone).strftime('%-d %b') }}
+                {{ icon('arrow',16) }}</a
+            >
+        </div>
+        {% for change in report.comparison.prescription %}
+            <p class="history-star">{{ change }}</p>
+        {% endfor %}
+        {% set changes = report.comparison.changes %}
+        {% set labels = {"Duration":"Training time", "Completed sets":"Completed sets", "Training volume":"Volume", "Total reps":"Total reps"} %}
+        {% for name in labels|list + changes.keys()|reject("in",labels)|list if name in changes %}
+            <p class="flex items-center justify-between gap-2 py-2">
+                <span class="text-muted">{{ labels.get(name,name) }}</span
+                ><b>{{ changes[name] }}</b>
+            </p>
+        {% endfor %}
+    </section>
+{% endmacro %}
+
+{% macro report_grid() %}
+    {% from "sessions/_results.html" import report_results with context %}
+    <div class="report-grid">
+        {% if report.awards or can_review_targets or ws.notes or report.comparison %}
+            <aside>
+                {% if report.awards %}{{ report_records() }}{% endif %}
+                {% if can_review_targets %}{{ report_next() }}{% endif %}
+                {% if ws.notes %}{{ report_notes() }}{% endif %}
+                {% if report.comparison %}{{ report_comparison() }}{% endif %}
+            </aside>
+        {% endif %}
+        {{ report_results() }}
+    </div>
+{% endmacro %}
+
+{% macro finish_done() %}
+    {% from "components/icon.html" import icon %}
+    <a href="/" class="btn-primary" data-done>{{ icon("check",17) }} Done</a>
+{% endmacro %}
+
+{% macro delete_link() %}
+    {% from "components/icon.html" import icon %}
+    <button
+        type="button"
+        class="delete-link"
+        aria-haspopup="dialog"
+        aria-controls="delete-session"
+    >
+        {{ icon("trash",16) }} Delete session
+    </button>
+{% endmacro %}
