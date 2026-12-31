@@ -2,8 +2,10 @@ function progressNavigation() {
   // Save just the filter URL. HTMX's page snapshots would persist private
   // training history in localStorage and replay an already-open account menu.
   let filters = location.search;
+  let scopeFocused = false;
   document.addEventListener("htmx:beforeSwap", ({ detail }) => {
     if (detail.target.id !== "progress-view" || !detail.shouldSwap) return;
+    scopeFocused = document.activeElement.matches("select[data-scope]");
     const url = new URL(detail.xhr.responseURL);
     if (url.href !== location.href) history.pushState(null, "", url);
     filters = url.search;
@@ -34,8 +36,11 @@ function progressNavigation() {
   addEventListener("pageshow", syncProgressHistory);
 
   document.addEventListener("htmx:afterSwap", ({ detail }) => {
-    if (detail.elt.id === "progress-view")
-      setupProgress(detail.elt, syncProgressHistory);
+    if (detail.elt.id !== "progress-view") return;
+    setupProgress(detail.elt, syncProgressHistory);
+    // HTMX restores selects by ID unless clearing the last scope hides them.
+    if (scopeFocused && document.activeElement === document.body)
+      detail.elt.querySelector(".scope-toggle")?.focus();
   });
   setupProgress(document.getElementById("progress-view"), syncProgressHistory);
 }
@@ -142,7 +147,12 @@ function bindProgressFilters(view) {
     form.addEventListener("htmx:afterRequest", ({ detail }) => {
       if (!form.isConnected) return;
       setSaving(apply, false);
-      if (!detail.failed) return;
+      if (detail.failed) restoreFilters();
+    });
+    form.addEventListener("htmx:sendError", restoreFilters);
+    form.addEventListener("htmx:timeout", restoreFilters);
+    function restoreFilters() {
+      if (!form.isConnected) return;
       form.reset();
       if (fields.exercise_id) fields.exercise_id.value = subject;
       if (fields.q) fields.q.value = query;
@@ -152,7 +162,7 @@ function bindProgressFilters(view) {
       error.textContent = "Could not update Progress. Please try again.";
       error.hidden = false;
       error.scrollIntoView({ block: "nearest" });
-    });
+    }
     // Keep the trend visible when a metric is changed from a card
     // below the chart on phones or above it on shorter desktops.
     form.elements.metric?.addEventListener("change", () => {

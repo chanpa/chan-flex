@@ -105,7 +105,12 @@
             <div id="progress-scope">
                 <label class="field-label" data-scope>
                     <span>Program run</span>
-                    <select class="input-field" data-scope name="run_id">
+                    <select
+                        id="progress-run"
+                        class="input-field"
+                        data-scope
+                        name="run_id"
+                    >
                         <option value="">All runs</option>
                         {% for run in runs %}
                             <option
@@ -194,7 +199,12 @@
 {% macro scope_field(label,items,selected) %}
     <label class="field-label" data-scope>
         <span>{{ label }}</span>
-        <select class="input-field" data-scope name="{{ label|lower }}_id">
+        <select
+            id="progress-{{ label|lower }}"
+            class="input-field"
+            data-scope
+            name="{{ label|lower }}_id"
+        >
             <option value="">All {{ label }}s</option>
             {% for option in items %}
                 <option

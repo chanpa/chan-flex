@@ -12,6 +12,11 @@ and monthly URLs, controls and charts through Back and Forward. The
 account menu stays closed. Browser storage contains neither an HTMX
 snapshot nor the sample Workout name or session identifier.
 
+`test_past_programs` opens a previous Run from a Program, clears it with
+Home and selects a Run with ArrowDown. The URL follows both changes.
+At 390 px focus returns to Filter when the Run selector collapses.
+At both widths the replacement Run selector keeps focus after selection.
+
 ### Session history and reports (#440)
 
 `test_finished_report` follows a selected Workout attempt to its report,

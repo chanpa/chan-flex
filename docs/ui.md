@@ -652,7 +652,7 @@ Encode daily activity in a calendar square
 - **Alternatives** Legend shows the scale.
 - **Example** [progress/_calendar.html:87](../app/frontend/templates/progress/_calendar.html#L87)
 - No live example
-- **Consumers** [progress/_calendar.html:87](../app/frontend/templates/progress/_calendar.html#L87), [static/progress.js:377](../app/frontend/static/progress.js#L377)
+- **Consumers** [progress/_calendar.html:87](../app/frontend/templates/progress/_calendar.html#L87), [static/progress.js:387](../app/frontend/static/progress.js#L387)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_visuals`
 
 ### activity-legend
@@ -1447,7 +1447,7 @@ Apply a custom training period in a dialog
 - **Alternatives** Recovery asks for one scalar.
 - **Example** [progress/_controls_script.html:3](../app/frontend/templates/progress/_controls_script.html#L3)
 - No live example
-- **Consumers** [progress/_controls_script.html:3](../app/frontend/templates/progress/_controls_script.html#L3), [static/progress.js:184](../app/frontend/static/progress.js#L184)
+- **Consumers** [progress/_controls_script.html:3](../app/frontend/templates/progress/_controls_script.html#L3), [static/progress.js:194](../app/frontend/static/progress.js#L194)
 - **Verify** `e2e/test_progress_propagation.py::test_progress_propagation`
 
 ### dashboard-columns
@@ -2564,15 +2564,15 @@ Show selected criteria and remove one without losing others
 
 Apply selection changes and recover from failed requests
 
-- Progress · current · [static/progress.js:106](../app/frontend/static/progress.js#L106)
+- Progress · current · [static/progress.js:111](../app/frontend/static/progress.js#L111)
 - **Inputs** Current filter form and period switch
 - **Variants** HTMX or native GET
 - **States** Ready, pending, failed or retried
 - **Constraints** Restore the applied values on failure.
 - **Alternatives** History behavior restores local Sessions searches.
-- **Example** [static/progress.js:77](../app/frontend/static/progress.js#L77)
+- **Example** [static/progress.js:82](../app/frontend/static/progress.js#L82)
 - No live example
-- **Consumers** [static/progress.js:77](../app/frontend/static/progress.js#L77)
+- **Consumers** [static/progress.js:82](../app/frontend/static/progress.js#L82)
 - **Verify** `e2e/test_progress_visuals.py::test_retry_chart_measure_after_failed_response`
 
 ### finish-done
@@ -2902,7 +2902,7 @@ Style a native text, numeric, date, multiline or select field
 - **Alternatives** Use entry-field for linked validation or select-field for a described choice.
 - **Example** [components/forms.html:54](../app/frontend/templates/components/forms.html#L54)
 - [Local gallery](http://127.0.0.1:8023/#input-field) · [Scenario](gallery/input-field.html) · Date, Text, Draft, Target, Fitted, Choice
-- **Consumers** [components/editor_fields.html:5](../app/frontend/templates/components/editor_fields.html#L5), [components/exercise_editor.html:56](../app/frontend/templates/components/exercise_editor.html#L56), [components/forms.html:54](../app/frontend/templates/components/forms.html#L54), [components/publication.html:44](../app/frontend/templates/components/publication.html#L44), [exercises/_management.html:29](../app/frontend/templates/exercises/_management.html#L29), [home/_arrange.html:13](../app/frontend/templates/home/_arrange.html#L13), [home/_reminders.html:72](../app/frontend/templates/home/_reminders.html#L72), [home/_schedule.html:27](../app/frontend/templates/home/_schedule.html#L27), [home/_workout_row.html:98](../app/frontend/templates/home/_workout_row.html#L98), [programs/_preferences.html:35](../app/frontend/templates/programs/_preferences.html#L35), [programs/_publication.html:94](../app/frontend/templates/programs/_publication.html#L94), [programs/_routine_selection.html:35](../app/frontend/templates/programs/_routine_selection.html#L35), [progress/_controls.html:94](../app/frontend/templates/progress/_controls.html#L94), [progress/_filters.html:108](../app/frontend/templates/progress/_filters.html#L108), [sessions/_cardio.html:32](../app/frontend/templates/sessions/_cardio.html#L32), [sessions/active.html:196](../app/frontend/templates/sessions/active.html#L196), [workouts/_prescribe.html:7](../app/frontend/templates/workouts/_prescribe.html#L7), [workouts/_publication.html:20](../app/frontend/templates/workouts/_publication.html#L20), [workouts/_reminder.html:59](../app/frontend/templates/workouts/_reminder.html#L59), [workouts/_settings.html:38](../app/frontend/templates/workouts/_settings.html#L38), [workouts/next_targets.html:58](../app/frontend/templates/workouts/next_targets.html#L58), [static/workout-draft.js:123](../app/frontend/static/workout-draft.js#L123)
+- **Consumers** [components/editor_fields.html:5](../app/frontend/templates/components/editor_fields.html#L5), [components/exercise_editor.html:56](../app/frontend/templates/components/exercise_editor.html#L56), [components/forms.html:54](../app/frontend/templates/components/forms.html#L54), [components/publication.html:44](../app/frontend/templates/components/publication.html#L44), [exercises/_management.html:29](../app/frontend/templates/exercises/_management.html#L29), [home/_arrange.html:13](../app/frontend/templates/home/_arrange.html#L13), [home/_reminders.html:72](../app/frontend/templates/home/_reminders.html#L72), [home/_schedule.html:27](../app/frontend/templates/home/_schedule.html#L27), [home/_workout_row.html:98](../app/frontend/templates/home/_workout_row.html#L98), [programs/_preferences.html:35](../app/frontend/templates/programs/_preferences.html#L35), [programs/_publication.html:94](../app/frontend/templates/programs/_publication.html#L94), [programs/_routine_selection.html:35](../app/frontend/templates/programs/_routine_selection.html#L35), [progress/_controls.html:94](../app/frontend/templates/progress/_controls.html#L94), [progress/_filters.html:110](../app/frontend/templates/progress/_filters.html#L110), [sessions/_cardio.html:32](../app/frontend/templates/sessions/_cardio.html#L32), [sessions/active.html:196](../app/frontend/templates/sessions/active.html#L196), [workouts/_prescribe.html:7](../app/frontend/templates/workouts/_prescribe.html#L7), [workouts/_publication.html:20](../app/frontend/templates/workouts/_publication.html#L20), [workouts/_reminder.html:59](../app/frontend/templates/workouts/_reminder.html#L59), [workouts/_settings.html:38](../app/frontend/templates/workouts/_settings.html#L38), [workouts/next_targets.html:58](../app/frontend/templates/workouts/next_targets.html#L58), [static/workout-draft.js:123](../app/frontend/static/workout-draft.js#L123)
 - **Verify** `e2e/test_ui_regressions.py::test_shared_field_spacing`
 
 ### keyboard-focus
@@ -4409,15 +4409,15 @@ Compose the Programs results fragment
 
 Initialize a replacement view and return focus
 
-- Progress · current · [static/progress.js:44](../app/frontend/static/progress.js#L44)
+- Progress · current · [static/progress.js:49](../app/frontend/static/progress.js#L49)
 - **Inputs** View and history synchronizer
 - **Variants** Period, dialog or session selection
 - **States** Replaced, opened, closed or restored
 - **Constraints** Bind once per response.
 - **Alternatives** History behavior restores local Sessions searches.
-- **Example** [static/progress.js:38](../app/frontend/static/progress.js#L38)
+- **Example** [static/progress.js:40](../app/frontend/static/progress.js#L40)
 - No live example
-- **Consumers** [static/progress.js:38](../app/frontend/static/progress.js#L38)
+- **Consumers** [static/progress.js:40](../app/frontend/static/progress.js#L40)
 - **Verify** `e2e/test_progress_visuals.py::test_calendar_returns_to_chosen_finish`
 
 ### progress-cardio
@@ -4469,7 +4469,7 @@ Attach result inspection to a filtered view
 
 Search completed Exercises or narrow an Exercise history
 
-- Progress · current · [progress/_filters.html:159](../app/frontend/templates/progress/_filters.html#L159)
+- Progress · current · [progress/_filters.html:164](../app/frontend/templates/progress/_filters.html#L164)
 - **Inputs** Exercise, query, choices and plan scope
 - **Variants** Search, change or filter by plan
 - **States** Unselected, selected or scoped
@@ -4567,7 +4567,7 @@ Choose an Exercise from full-page search results
 - **Alternatives** Progress picker selects in place.
 - **Example** [progress/_exercise.html:54](../app/frontend/templates/progress/_exercise.html#L54)
 - No live example
-- **Consumers** [progress/_exercise.html:54](../app/frontend/templates/progress/_exercise.html#L54), [progress/_filters.html:164](../app/frontend/templates/progress/_filters.html#L164)
+- **Consumers** [progress/_exercise.html:54](../app/frontend/templates/progress/_exercise.html#L54), [progress/_filters.html:169](../app/frontend/templates/progress/_filters.html#L169)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_controls_and_scoped_records`
 
 ### progress-measures
@@ -4595,9 +4595,9 @@ Restore Progress filters and session history
 - **States** Initial, swapped, Back or Forward
 - **Constraints** Never cache private HTML or replay the account menu.
 - **Alternatives** History behavior restores local Sessions searches.
-- **Example** [static/progress.js:42](../app/frontend/static/progress.js#L42)
+- **Example** [static/progress.js:47](../app/frontend/static/progress.js#L47)
 - No live example
-- **Consumers** [static/progress.js:42](../app/frontend/static/progress.js#L42)
+- **Consumers** [static/progress.js:47](../app/frontend/static/progress.js#L47)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_session_history_dialog`
 
 ### progress-picker
@@ -4619,15 +4619,15 @@ Search and select a history subject
 
 Navigate chart and calendar dates with arrow keys
 
-- Progress · current · [static/progress.js:265](../app/frontend/static/progress.js#L265)
+- Progress · current · [static/progress.js:275](../app/frontend/static/progress.js#L275)
 - **Inputs** Responsive SVG, labels and tooltip
 - **Variants** Calendar week or chart point
 - **States** Selected, hovered, focused or resized
 - **Constraints** Make one date tabbable and keep the latest label.
 - **Alternatives** History behavior restores local Sessions searches.
-- **Example** [static/progress.js:78](../app/frontend/static/progress.js#L78)
+- **Example** [static/progress.js:83](../app/frontend/static/progress.js#L83)
 - No live example
-- **Consumers** [static/progress.js:78](../app/frontend/static/progress.js#L78)
+- **Consumers** [static/progress.js:83](../app/frontend/static/progress.js#L83)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_steps_through_chart_and_calendar_dates`
 
 ### progress-program
@@ -4664,7 +4664,7 @@ Select a training interval or chart measure
 
 Select a Workout in the native form
 
-- Progress · current · [progress/_filters.html:139](../app/frontend/templates/progress/_filters.html#L139)
+- Progress · current · [progress/_filters.html:144](../app/frontend/templates/progress/_filters.html#L144)
 - **Inputs** Workout choices and selection
 - **Variants** Personal, catalog or Program placement
 - **States** Current or archived
@@ -5872,7 +5872,7 @@ Mark an action as saving without changing its name
 - **Alternatives** native-save for ordinary POST
 - **Example** [static/program-draft.js:317](../app/frontend/static/program-draft.js#L317)
 - No live example
-- **Consumers** [static/account.js:125](../app/frontend/static/account.js#L125), [static/private-editor.js:30](../app/frontend/static/private-editor.js#L30), [static/program-draft.js:317](../app/frontend/static/program-draft.js#L317), [static/progress.js:144](../app/frontend/static/progress.js#L144), [static/session-dialogs.js:235](../app/frontend/static/session-dialogs.js#L235), [static/workout-draft.js:569](../app/frontend/static/workout-draft.js#L569)
+- **Consumers** [static/account.js:125](../app/frontend/static/account.js#L125), [static/private-editor.js:30](../app/frontend/static/private-editor.js#L30), [static/program-draft.js:317](../app/frontend/static/program-draft.js#L317), [static/progress.js:149](../app/frontend/static/progress.js#L149), [static/session-dialogs.js:235](../app/frontend/static/session-dialogs.js#L235), [static/workout-draft.js:569](../app/frontend/static/workout-draft.js#L569)
 - **Verify** `e2e/test_ui_regressions.py::test_busy_submit_once`
 
 ### schedule-actions
@@ -5969,15 +5969,15 @@ Start a scheduled copy from its Library source
 
 Restrict Exercise history by plan
 
-- Progress · current · [progress/_filters.html:194](../app/frontend/templates/progress/_filters.html#L194)
+- Progress · current · [progress/_filters.html:199](../app/frontend/templates/progress/_filters.html#L199)
 - **Inputs** Label, choices and selected ID
 - **Variants** Program or Workout
 - **States** All, selected or archived
 - **Constraints** Clear dependent values when changing the parent choice.
 - **Alternatives** Workout field selects the primary subject.
-- **Example** [progress/_filters.html:185](../app/frontend/templates/progress/_filters.html#L185)
+- **Example** [progress/_filters.html:190](../app/frontend/templates/progress/_filters.html#L190)
 - [Local gallery](http://127.0.0.1:8023/#scope-field) · [Scenario](gallery/scope-field.html) · All, Filtered
-- **Consumers** [progress/_filters.html:185](../app/frontend/templates/progress/_filters.html#L185)
+- **Consumers** [progress/_filters.html:190](../app/frontend/templates/progress/_filters.html#L190)
 - **Verify** `e2e/test_progress_visuals.py::test_progress_controls_and_scoped_records`
 
 ### scope-toggle
@@ -8302,69 +8302,69 @@ Legacy ranges marked with issue numbers have no live example.
 - [132-136](../app/frontend/progress.css#L132-L136) [overview-response](#overview-response)
 - [137-138](../app/frontend/progress.css#L137-L138) [custom-dates](#custom-dates)
 - [139-140](../app/frontend/progress.css#L139-L140) [progress-switch](#progress-switch)
-- [141-141](../app/frontend/progress.css#L141-L141) [overview-response](#overview-response)
-- [142-144](../app/frontend/progress.css#L142-L144) [scope-toggle](#scope-toggle)
-- [145-209](../app/frontend/progress.css#L145-L209) #442 Metric cards and sparklines
-- [210-224](../app/frontend/progress.css#L210-L224) #442 Chart headers and actions
-- [225-229](../app/frontend/progress.css#L225-L229) [overview-response](#overview-response)
-- [230-259](../app/frontend/progress.css#L230-L259) #442 Chart headers and actions
-- [260-261](../app/frontend/progress.css#L260-L261) [progress-switch](#progress-switch)
-- [262-265](../app/frontend/progress.css#L262-L265) #442 Chart headers and actions
-- [266-309](../app/frontend/progress.css#L266-L309) #442 Plot labels, targets, hints and table
-- [310-322](../app/frontend/progress.css#L310-L322) [progress-empty](#progress-empty)
-- [323-345](../app/frontend/progress.css#L323-L345) #442 Awards and records
-- [346-349](../app/frontend/progress.css#L346-L349) [activity-day](#activity-day)
-- [350-353](../app/frontend/progress.css#L350-L353) [activity-legend](#activity-legend)
-- [354-364](../app/frontend/progress.css#L354-L364) [training-calendar](#training-calendar)
-- [365-365](../app/frontend/progress.css#L365-L365) [calendar-grid](#calendar-grid)
-- [366-366](../app/frontend/progress.css#L366-L366) [activity-day](#activity-day)
-- [367-368](../app/frontend/progress.css#L367-L368) [activity-date](#activity-date)
-- [369-369](../app/frontend/progress.css#L369-L369) [calendar-grid](#calendar-grid)
-- [370-379](../app/frontend/progress.css#L370-L379) [activity-scale](#activity-scale)
-- [380-380](../app/frontend/progress.css#L380-L380) [activity-legend](#activity-legend)
-- [381-392](../app/frontend/progress.css#L381-L392) [streak-summaries](#streak-summaries)
-- [393-394](../app/frontend/progress.css#L393-L394) [progress-cardio](#progress-cardio)
-- [395-402](../app/frontend/progress.css#L395-L402) #442 Cardio overview, responsive metrics and awards
-- [403-404](../app/frontend/progress.css#L403-L404) [activity-scale](#activity-scale)
-- [405-406](../app/frontend/progress.css#L405-L406) [overview-response](#overview-response)
-- [407-409](../app/frontend/progress.css#L407-L409) [progress-switch](#progress-switch)
-- [410-410](../app/frontend/progress.css#L410-L410) [progress-picker](#progress-picker)
-- [411-411](../app/frontend/progress.css#L411-L411) [progress-filters](#progress-filters)
-- [412-425](../app/frontend/progress.css#L412-L425) [scope-toggle](#scope-toggle)
-- [426-426](../app/frontend/progress.css#L426-L426) [progress-filters](#progress-filters)
-- [427-429](../app/frontend/progress.css#L427-L429) [overview-response](#overview-response)
-- [430-430](../app/frontend/progress.css#L430-L430) [progress-picker](#progress-picker)
-- [431-431](../app/frontend/progress.css#L431-L431) [subject-picture](#subject-picture)
-- [432-432](../app/frontend/progress.css#L432-L432) [overview-response](#overview-response)
-- [433-433](../app/frontend/progress.css#L433-L433) [progress-switch](#progress-switch)
-- [434-434](../app/frontend/progress.css#L434-L434) [scope-toggle](#scope-toggle)
-- [435-436](../app/frontend/progress.css#L435-L436) #442 Responsive chart layout, table and metrics
-- [437-437](../app/frontend/progress.css#L437-L437) [overview-response](#overview-response)
-- [438-440](../app/frontend/progress.css#L438-L440) [progress-switch](#progress-switch)
-- [441-442](../app/frontend/progress.css#L441-L442) #442 Responsive chart layout, table and metrics
-- [443-444](../app/frontend/progress.css#L443-L444) [progress-switch](#progress-switch)
-- [445-450](../app/frontend/progress.css#L445-L450) #442 Responsive chart layout, table and metrics
-- [451-451](../app/frontend/progress.css#L451-L451) [training-calendar](#training-calendar)
-- [452-452](../app/frontend/progress.css#L452-L452) [progress-cardio](#progress-cardio)
-- [453-453](../app/frontend/progress.css#L453-L453) [overview-response](#overview-response)
-- [454-460](../app/frontend/progress.css#L454-L460) #442 Responsive comparison and awards
-- [461-461](../app/frontend/progress.css#L461-L461) [training-calendar](#training-calendar)
-- [462-462](../app/frontend/progress.css#L462-L462) [activity-scale](#activity-scale)
-- [463-468](../app/frontend/progress.css#L463-L468) [streak-summaries](#streak-summaries)
-- [469-480](../app/frontend/progress.css#L469-L480) #442 Compact records and metric labels
-- [481-483](../app/frontend/progress.css#L481-L483) [progress-picker](#progress-picker)
-- [484-485](../app/frontend/progress.css#L484-L485) [scope-toggle](#scope-toggle)
-- [486-487](../app/frontend/progress.css#L486-L487) [subject-picture](#subject-picture)
-- [488-489](../app/frontend/progress.css#L488-L489) #442 Narrow trend and metric switch
-- [490-491](../app/frontend/progress.css#L490-L491) [progress-switch](#progress-switch)
-- [492-525](../app/frontend/progress.css#L492-L525) #442 Compact metrics, award links and selected points
-- [526-560](../app/frontend/progress.css#L526-L560) #442 Plan totals, Hold review and tables
-- [561-567](../app/frontend/progress.css#L561-L567) #442 Measures and Hold records
-- [568-570](../app/frontend/progress.css#L568-L570) [calendar-grid](#calendar-grid)
-- [571-573](../app/frontend/progress.css#L571-L573) #442 Mobile charts, plan history and history disclosures
-- [574-574](../app/frontend/progress.css#L574-L574) [progress-switch](#progress-switch)
-- [575-610](../app/frontend/progress.css#L575-L610) #442 Mobile charts, plan history and history disclosures
-- [611-642](../app/frontend/progress.css#L611-L642) #442 Attempt details
+- [141-143](../app/frontend/progress.css#L141-L143) [overview-response](#overview-response)
+- [144-208](../app/frontend/progress.css#L144-L208) #442 Metric cards and sparklines
+- [209-223](../app/frontend/progress.css#L209-L223) #442 Chart headers and actions
+- [224-228](../app/frontend/progress.css#L224-L228) [overview-response](#overview-response)
+- [229-258](../app/frontend/progress.css#L229-L258) #442 Chart headers and actions
+- [259-260](../app/frontend/progress.css#L259-L260) [progress-switch](#progress-switch)
+- [261-264](../app/frontend/progress.css#L261-L264) #442 Chart headers and actions
+- [265-308](../app/frontend/progress.css#L265-L308) #442 Plot labels, targets, hints and table
+- [309-321](../app/frontend/progress.css#L309-L321) [progress-empty](#progress-empty)
+- [322-344](../app/frontend/progress.css#L322-L344) #442 Awards and records
+- [345-348](../app/frontend/progress.css#L345-L348) [activity-day](#activity-day)
+- [349-352](../app/frontend/progress.css#L349-L352) [activity-legend](#activity-legend)
+- [353-363](../app/frontend/progress.css#L353-L363) [training-calendar](#training-calendar)
+- [364-364](../app/frontend/progress.css#L364-L364) [calendar-grid](#calendar-grid)
+- [365-365](../app/frontend/progress.css#L365-L365) [activity-day](#activity-day)
+- [366-367](../app/frontend/progress.css#L366-L367) [activity-date](#activity-date)
+- [368-368](../app/frontend/progress.css#L368-L368) [calendar-grid](#calendar-grid)
+- [369-378](../app/frontend/progress.css#L369-L378) [activity-scale](#activity-scale)
+- [379-379](../app/frontend/progress.css#L379-L379) [activity-legend](#activity-legend)
+- [380-391](../app/frontend/progress.css#L380-L391) [streak-summaries](#streak-summaries)
+- [392-393](../app/frontend/progress.css#L392-L393) [progress-cardio](#progress-cardio)
+- [394-401](../app/frontend/progress.css#L394-L401) #442 Cardio overview, responsive metrics and awards
+- [402-403](../app/frontend/progress.css#L402-L403) [activity-scale](#activity-scale)
+- [404-405](../app/frontend/progress.css#L404-L405) [overview-response](#overview-response)
+- [406-408](../app/frontend/progress.css#L406-L408) [progress-switch](#progress-switch)
+- [409-409](../app/frontend/progress.css#L409-L409) [progress-picker](#progress-picker)
+- [410-410](../app/frontend/progress.css#L410-L410) [progress-filters](#progress-filters)
+- [411-423](../app/frontend/progress.css#L411-L423) [scope-toggle](#scope-toggle)
+- [424-424](../app/frontend/progress.css#L424-L424) [progress-filters](#progress-filters)
+- [425-426](../app/frontend/progress.css#L425-L426) [scope-toggle](#scope-toggle)
+- [427-428](../app/frontend/progress.css#L427-L428) [overview-response](#overview-response)
+- [429-429](../app/frontend/progress.css#L429-L429) [progress-picker](#progress-picker)
+- [430-430](../app/frontend/progress.css#L430-L430) [subject-picture](#subject-picture)
+- [431-431](../app/frontend/progress.css#L431-L431) [overview-response](#overview-response)
+- [432-432](../app/frontend/progress.css#L432-L432) [progress-switch](#progress-switch)
+- [433-433](../app/frontend/progress.css#L433-L433) [scope-toggle](#scope-toggle)
+- [434-435](../app/frontend/progress.css#L434-L435) #442 Responsive chart layout, table and metrics
+- [436-436](../app/frontend/progress.css#L436-L436) [overview-response](#overview-response)
+- [437-439](../app/frontend/progress.css#L437-L439) [progress-switch](#progress-switch)
+- [440-441](../app/frontend/progress.css#L440-L441) #442 Responsive chart layout, table and metrics
+- [442-443](../app/frontend/progress.css#L442-L443) [progress-switch](#progress-switch)
+- [444-449](../app/frontend/progress.css#L444-L449) #442 Responsive chart layout, table and metrics
+- [450-450](../app/frontend/progress.css#L450-L450) [training-calendar](#training-calendar)
+- [451-451](../app/frontend/progress.css#L451-L451) [progress-cardio](#progress-cardio)
+- [452-452](../app/frontend/progress.css#L452-L452) [overview-response](#overview-response)
+- [453-459](../app/frontend/progress.css#L453-L459) #442 Responsive comparison and awards
+- [460-460](../app/frontend/progress.css#L460-L460) [training-calendar](#training-calendar)
+- [461-461](../app/frontend/progress.css#L461-L461) [activity-scale](#activity-scale)
+- [462-467](../app/frontend/progress.css#L462-L467) [streak-summaries](#streak-summaries)
+- [468-479](../app/frontend/progress.css#L468-L479) #442 Compact records and metric labels
+- [480-482](../app/frontend/progress.css#L480-L482) [progress-picker](#progress-picker)
+- [483-484](../app/frontend/progress.css#L483-L484) [scope-toggle](#scope-toggle)
+- [485-486](../app/frontend/progress.css#L485-L486) [subject-picture](#subject-picture)
+- [487-488](../app/frontend/progress.css#L487-L488) #442 Narrow trend and metric switch
+- [489-490](../app/frontend/progress.css#L489-L490) [progress-switch](#progress-switch)
+- [491-524](../app/frontend/progress.css#L491-L524) #442 Compact metrics, award links and selected points
+- [525-559](../app/frontend/progress.css#L525-L559) #442 Plan totals, Hold review and tables
+- [560-566](../app/frontend/progress.css#L560-L566) #442 Measures and Hold records
+- [567-569](../app/frontend/progress.css#L567-L569) [calendar-grid](#calendar-grid)
+- [570-572](../app/frontend/progress.css#L570-L572) #442 Mobile charts, plan history and history disclosures
+- [573-573](../app/frontend/progress.css#L573-L573) [progress-switch](#progress-switch)
+- [574-609](../app/frontend/progress.css#L574-L609) #442 Mobile charts, plan history and history disclosures
+- [610-641](../app/frontend/progress.css#L610-L641) #442 Attempt details
 
 ### `resume.css`
 
@@ -8569,10 +8569,10 @@ Legacy ranges marked with issue numbers have no live example.
 
 ### `static/progress.js`
 
-- [1-43](../app/frontend/static/progress.js#L1-L43) [progress-navigation](#progress-navigation)
-- [44-105](../app/frontend/static/progress.js#L44-L105) [progress-behavior](#progress-behavior)
-- [106-264](../app/frontend/static/progress.js#L106-L264) [filter-updates](#filter-updates)
-- [265-407](../app/frontend/static/progress.js#L265-L407) [progress-plots](#progress-plots)
+- [1-48](../app/frontend/static/progress.js#L1-L48) [progress-navigation](#progress-navigation)
+- [49-110](../app/frontend/static/progress.js#L49-L110) [progress-behavior](#progress-behavior)
+- [111-274](../app/frontend/static/progress.js#L111-L274) [filter-updates](#filter-updates)
+- [275-417](../app/frontend/static/progress.js#L275-L417) [progress-plots](#progress-plots)
 
 ### `static/results.js`
 
@@ -9550,7 +9550,7 @@ Referenced by [progress/_overview.html:121](../app/frontend/templates/progress/_
 
 ### `templates/progress/_controls.html`
 
-Referenced by [progress/_exercise.html:3](../app/frontend/templates/progress/_exercise.html#L3), [progress/_filters.html:2](../app/frontend/templates/progress/_filters.html#L2), [progress/_filters.html:85](../app/frontend/templates/progress/_filters.html#L85), [progress/_filters.html:160](../app/frontend/templates/progress/_filters.html#L160), [progress/_header.html:2](../app/frontend/templates/progress/_header.html#L2), [progress/_overview.html:1](../app/frontend/templates/progress/_overview.html#L1), [progress/_programs.html:3](../app/frontend/templates/progress/_programs.html#L3), [progress/_workouts.html:3](../app/frontend/templates/progress/_workouts.html#L3)
+Referenced by [progress/_exercise.html:3](../app/frontend/templates/progress/_exercise.html#L3), [progress/_filters.html:2](../app/frontend/templates/progress/_filters.html#L2), [progress/_filters.html:85](../app/frontend/templates/progress/_filters.html#L85), [progress/_filters.html:165](../app/frontend/templates/progress/_filters.html#L165), [progress/_header.html:2](../app/frontend/templates/progress/_header.html#L2), [progress/_overview.html:1](../app/frontend/templates/progress/_overview.html#L1), [progress/_programs.html:3](../app/frontend/templates/progress/_programs.html#L3), [progress/_workouts.html:3](../app/frontend/templates/progress/_workouts.html#L3)
 
 - [1-7](../app/frontend/templates/progress/_controls.html#L1-L7) [progress-labels](#progress-labels)
 - [8-29](../app/frontend/templates/progress/_controls.html#L8-L29) [progress-switch](#progress-switch)
@@ -9610,10 +9610,10 @@ Referenced by [routes/progress.py:75](../app/routes/progress.py#L75), [progress/
 Referenced by [progress/_exercise.html:50](../app/frontend/templates/progress/_exercise.html#L50), [progress/_overview.html:7](../app/frontend/templates/progress/_overview.html#L7), [progress/_programs.html:29](../app/frontend/templates/progress/_programs.html#L29), [progress/_workouts.html:12](../app/frontend/templates/progress/_workouts.html#L12)
 
 - [1-83](../app/frontend/templates/progress/_filters.html#L1-L83) [progress-filters](#progress-filters)
-- [84-138](../app/frontend/templates/progress/_filters.html#L84-L138) [progress-program](#progress-program)
-- [139-158](../app/frontend/templates/progress/_filters.html#L139-L158) [progress-workout](#progress-workout)
-- [159-193](../app/frontend/templates/progress/_filters.html#L159-L193) [progress-exercise](#progress-exercise)
-- [194-209](../app/frontend/templates/progress/_filters.html#L194-L209) [scope-field](#scope-field)
+- [84-143](../app/frontend/templates/progress/_filters.html#L84-L143) [progress-program](#progress-program)
+- [144-163](../app/frontend/templates/progress/_filters.html#L144-L163) [progress-workout](#progress-workout)
+- [164-198](../app/frontend/templates/progress/_filters.html#L164-L198) [progress-exercise](#progress-exercise)
+- [199-219](../app/frontend/templates/progress/_filters.html#L199-L219) [scope-field](#scope-field)
 
 ### `templates/progress/_focused.html`
 

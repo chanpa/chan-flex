@@ -11,6 +11,15 @@ checks an empty picker search and switches to Back Squat.
 `test_retry_chart_measure_after_failed_response` checks rollback to Sessions,
 visible feedback and retry after a failed Volume request.
 
+`test_retry_exercise_after_network_failure` drops a Back Squat request in
+Chromium. It checks the original Bench Press URL and heading, Exercise,
+Program and Workout values, enabled metric and error feedback. Retrying
+selects Back Squat and clears both scopes.
+
+`test_exercise_scope_focus_after_swap` selects Program and Workout by
+keyboard at 390 and 1280 px. Each replacement retains focus. Clearing
+Program returns focus to Filter on phones and keeps it on Program on desktop.
+
 ### One-line input dialog (#427)
 
 `test_shared_input_dialog_change` opens Choose exercise on Exercise

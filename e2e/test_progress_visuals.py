@@ -523,6 +523,65 @@ async def test_progress_controls_and_scoped_records(browser, browser_app, width)
     await page.close()
 
 
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_exercise_scope_focus_after_swap(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.goto(
+        f"{browser_app['base_url']}/progress/exercises?exercise_id={browser_app['exercise_id']}"
+    )
+    toggle = page.get_by_role("button", name="Filter", exact=True)
+    if width == 390:
+        await toggle.click()
+    program = page.get_by_role("combobox", name="Program", exact=True)
+    workout = page.get_by_role("combobox", name="Workout", exact=True)
+    for field, key in [(program, "program_id"), (workout, "workout_id")]:
+        await field.press("ArrowDown")
+        await expect(page).to_have_url(re.compile(f"{key}={browser_app[key]}"))
+        await expect(field).to_be_focused()
+    await program.press("Home")
+    await expect(page).not_to_have_url(re.compile(browser_app["program_id"]))
+    await expect(toggle if width == 390 else program).to_be_focused()
+    await page.close()
+
+
+async def test_retry_exercise_after_network_failure(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    url = (
+        f"{browser_app['base_url']}/progress/exercises"
+        f"?exercise_id={browser_app['exercise_id']}"
+        f"&program_id={browser_app['program_id']}&workout_id={browser_app['workout_id']}"
+    )
+    await page.goto(url)
+    picker = page.get_by_role("button", name="Choose exercise")
+    squat = page.get_by_role("dialog").get_by_role(
+        "button", name=re.compile("Playwright Back Squat")
+    )
+    await page.route(
+        "**/progress/exercises?*", lambda route: route.abort("failed"), times=1
+    )
+    await picker.click()
+    squat_id = await squat.get_attribute("value")
+    await squat.click()
+    await expect(page.get_by_role("alert")).to_contain_text("Could not update")
+    await expect(page).to_have_url(url)
+    await expect(
+        page.get_by_role("heading", name="Playwright Bench Press")
+    ).to_be_visible()
+    for field in ("exercise_id", "program_id", "workout_id"):
+        await expect(page.locator(f"[name={field}]")).to_have_value(browser_app[field])
+    await expect(page.locator("select[name=metric]")).to_be_enabled()
+    await picker.click()
+    await squat.click()
+    await expect(
+        page.get_by_role("heading", name="Playwright Back Squat")
+    ).to_be_visible()
+    await expect(page.get_by_role("alert")).to_be_hidden()
+    assert f"exercise_id={squat_id}" in page.url
+    for field in ("program_id", "workout_id"):
+        await expect(page.locator(f"[name={field}]")).to_have_value("")
+    await page.close()
+
+
 async def test_retry_chart_measure_after_failed_response(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     await page.goto(browser_app["base_url"] + "/progress")
@@ -749,6 +808,14 @@ async def test_progress_native_dates(browser, browser_app):
             kind = tab[1:-1] + "_id"
             path += f"?{kind}={browser_app[kind]}"
         await page.goto(path)
+        if tab in ("/programs", "/exercises"):
+            await expect(
+                page.get_by_role("button", name="Filter", exact=True)
+            ).to_be_hidden()
+            scope = "Program run" if tab == "/programs" else "Program"
+            await expect(
+                page.get_by_role("combobox", name=scope, exact=True)
+            ).to_be_visible()
         await page.get_by_label("Date range").select_option("custom")
         await expect(page.get_by_label("From", exact=True).first).to_be_enabled()
         await page.get_by_label("From", exact=True).first.fill("2000-01-03")

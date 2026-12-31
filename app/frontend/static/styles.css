@@ -8004,9 +8004,6 @@ body > main:has(#program-draft) {
   #progress-view [data-subject-row]:has([data-progress-dialog]) {
     display: none;
   }
-  .scope-toggle {
-    display: none;
-  }
 }
 .metric-grid {
   display: grid;
@@ -8545,7 +8542,6 @@ body > main:has(#program-draft) {
     gap: 10px;
   }
   .scope-toggle {
-    display: grid;
     place-items: center;
     flex: none;
     font-size: 13px;
@@ -8562,6 +8558,9 @@ body > main:has(#program-draft) {
     flex-basis: 100%;
   }
   @media (scripting: enabled) {
+    .scope-toggle {
+      display: grid;
+    }
     #progress-view form:has([aria-expanded=false]) [id=progress-scope] {
       display: none;
     }

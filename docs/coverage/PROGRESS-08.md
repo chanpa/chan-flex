@@ -5,7 +5,8 @@
 ### Progress filters and calendar (#441)
 
 `test_progress_native_dates` submits a custom range on all four tabs with
-JavaScript disabled. `test_custom_range_retry` holds a request open, checks
+JavaScript disabled. At 390 px Programs and Exercises expose their native
+scope selects and hide Filter. `test_custom_range_retry` holds a request open, checks
 the disabled busy action and verifies 503 recovery with the original
 four-week selection before retrying. `test_progress_propagation` reopens
 the applied dates after replacement and checks Escape returns focus.

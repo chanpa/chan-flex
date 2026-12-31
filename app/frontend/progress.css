@@ -139,7 +139,6 @@
 @media (scripting: none) {
     .progress-switch:not([hidden]) { display:none; }
     #progress-view [data-subject-row]:has([data-progress-dialog]) { display:none; }
-    .scope-toggle { display:none; }
 }
 /* A card selects a chart measure or takes the reader to the relevant history. */
 .metric-grid {
@@ -410,7 +409,6 @@
     .progress-choice[data-subject-row] h2 { font-size: 20px; }
     .progress-controls { gap: 10px; }
     .scope-toggle {
-        display: grid;
         place-items: center;
         flex: none;
         font-size: 13px;
@@ -425,6 +423,7 @@
     }
     .progress-controls [id=progress-scope] { flex-basis: 100%; }
     @media (scripting: enabled) {
+        .scope-toggle { display: grid; }
         #progress-view form:has([aria-expanded=false]) [id=progress-scope] { display: none; }
     }
     .progress-choice { max-width: none; --subject-gap: 12px; padding: 9px 13px; }
