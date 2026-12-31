@@ -1127,7 +1127,7 @@ verify = "e2e/test_ui_regressions.py::test_shared_input_dialog_change"
 "400-466" = "@workout-position"
 "467-487" = "@workout-list"
 "488-531" = "@workout-recovery"
-"532-608" = "@workout-save"
+"532-611" = "@workout-save"
 
 [ledger."input_styles.css"]
 "1-15" = "@theme"

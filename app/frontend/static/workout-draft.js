@@ -554,13 +554,17 @@ function bindWorkoutSave(state) {
       state.groups.map((group) => group.map((choice) => choice.fields)),
     );
   }
+  function draftData() {
+    const data = new FormData(form);
+    for (const [k, v] of Object.entries(state.origin)) data.set(k, v);
+    data.set("positions", positions());
+    return data;
+  }
   form.onsubmit = async (event) => {
     event.preventDefault();
     const save = document.querySelector('[form="workout-draft"]');
     if (save.disabled) return;
-    const data = new FormData(form);
-    for (const [k, v] of Object.entries(state.origin)) data.set(k, v);
-    data.set("positions", positions());
+    const data = draftData();
     let accepted = false;
     setSaving(save, true);
     clearError();
@@ -588,9 +592,8 @@ function bindWorkoutSave(state) {
           }
         }
       } else if (cancel && !res.redirected) {
-        if (data.get("positions") !== positions()) {
-          error.textContent =
-            "Your choices changed. Review them and save again.";
+        if (JSON.stringify([...data]) !== JSON.stringify([...draftData()])) {
+          error.textContent = "Your workout changed. Review it and save again.";
           return;
         }
         finish({ ...Object.fromEntries(data), choices: state.groups });

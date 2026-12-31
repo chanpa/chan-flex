@@ -87,6 +87,52 @@ async def test_workout_save_retry(browser, browser_app, nested):
     assert identity and all(identity in body for body in attempts)
 
 
+async def test_nested_edits_during_validation(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    base = browser_app["base_url"]
+    draft = await open_draft(page, base, nested=True)
+    await draft.get_by_label("Workout name").fill("Evening training")
+    await draft.get_by_role("button", name="Add exercises").click()
+    await draft.get_by_role("button", name="Playwright Bench Press").click()
+    await draft.get_by_role("button", name="Add 1 exercise").click()
+    await draft.get_by_label("Reps", exact=True).fill("12")
+    identity = draft.locator('[name="draft_id"]')
+    original = await identity.input_value()
+    save = draft.get_by_role("button", name="Add to program")
+    role = draft.get_by_role("radio", name="Supplementary")
+    notes = draft.get_by_label("Notes · optional")
+    url = base + "/workouts/validate-draft"
+    release = asyncio.Event()
+
+    async def hold(route):
+        response = await route.fetch()
+        await release.wait()
+        await route.fulfill(response=response)
+
+    await page.route(url, hold, times=1)
+    async with page.expect_response(url) as validation:
+        try:
+            async with page.expect_request(url):
+                await save.click()
+            await role.check()
+            await notes.fill("Warm up first")
+        finally:
+            release.set()
+    assert (await validation.value).ok
+    await expect(save).to_be_enabled()
+    await expect(draft.get_by_text("save again.", exact=False)).to_be_visible()
+    placement = page.locator("#placements summary")
+    await expect(placement).to_have_count(0)
+    await save.click()
+    await expect(placement).to_have_count(1)
+    await expect(placement).to_contain_text("Supplementary")
+    await placement.click()
+    await page.get_by_role("button", name="Edit workout").click()
+    await expect(identity).to_have_value(original)
+    await expect(role).to_be_checked()
+    await expect(notes).to_have_value("Warm up first")
+
+
 def editor_markup():
     loader = templates.env.loader
     changed = {}

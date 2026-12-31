@@ -2842,7 +2842,7 @@ Mark an action as saving without changing its name
 - **Alternatives** native-save for ordinary POST
 - **Example** [static/program-draft.js:283](../app/frontend/static/program-draft.js#L283)
 - No live example
-- **Consumers** [static/account.js:125](../app/frontend/static/account.js#L125), [static/private-editor.js:30](../app/frontend/static/private-editor.js#L30), [static/program-draft.js:283](../app/frontend/static/program-draft.js#L283), [static/workout-draft.js:565](../app/frontend/static/workout-draft.js#L565)
+- **Consumers** [static/account.js:125](../app/frontend/static/account.js#L125), [static/private-editor.js:30](../app/frontend/static/private-editor.js#L30), [static/program-draft.js:283](../app/frontend/static/program-draft.js#L283), [static/workout-draft.js:569](../app/frontend/static/workout-draft.js#L569)
 - **Verify** `e2e/test_ui_regressions.py::test_busy_submit_once`
 
 ### secondary-action
@@ -4292,7 +4292,7 @@ Legacy ranges marked with issue numbers have no live example.
 - [400-466](../app/frontend/static/workout-draft.js#L400-L466) [workout-position](#workout-position)
 - [467-487](../app/frontend/static/workout-draft.js#L467-L487) [workout-list](#workout-list)
 - [488-531](../app/frontend/static/workout-draft.js#L488-L531) [workout-recovery](#workout-recovery)
-- [532-608](../app/frontend/static/workout-draft.js#L532-L608) [workout-save](#workout-save)
+- [532-611](../app/frontend/static/workout-draft.js#L532-L611) [workout-save](#workout-save)
 
 ### `templates/_account.html`
 
