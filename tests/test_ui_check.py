@@ -1214,6 +1214,8 @@ def test_workout_targets_inherit_only_their_retired_styles():
         ("attempt-selection", "progress.js", "bindAttempts"),
         ("visit-preview", "schedule.js", "previewVisit"),
         ("elapsed-clock", "session-dialogs.js", "elapsedClock"),
+        ("set-save", "active-session.js", "initializeSetRow"),
+        ("correction-dialog", "session-review.js", "resultReview"),
         ("queue-row", "active-session.js", "queueItem"),
         ("start-request", "session-dialogs.js", "listenForStarts"),
         ("workout-position", "workout-draft.js", "position"),
@@ -1400,14 +1402,33 @@ def test_metric_card_rejects_plan_specific_styles():
     )
 
 
-def test_training_frame_cannot_add_controls():
+@pytest.mark.parametrize(
+    ("owner", "root"), [("training-frame", "session-shell"), ("set-row", "set-row")]
+)
+def test_training_frame_cannot_add_controls(owner, root):
     page = "sessions/active.html"
     (PAGE.parent / "sessions").mkdir()
-    register("training-frame", page + ":1", page + ":1", "session-shell")
-    add_source(
-        "templates/" + page, '<div class="session-shell"><button>Log</button></div>'
-    )
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@training-frame"')
+    register(owner, page + ":1", page + ":1", root)
+    add_source("templates/" + page, f'<div class="{root}"><button>Log</button></div>')
+    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "@{owner}"')
     generate()
     result = check()
-    assert result.returncode and "training-frame" in result.stderr
+    assert result.returncode and owner in result.stderr
+
+
+def test_set_stepper_rejects_local_field_override():
+    register("effort-stepper", "sessions.css:1", "page.html:1", "step-controls")
+    replace(PAGE, "<p>Old</p>", '<div class="step-controls">Reps</div>')
+    replace(REGISTRY, "#428 Heading", "@effort-stepper")
+    rule = ".step-controls { display:grid }"
+    add_source("sessions.css", rule)
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@effort-stepper"')
+    generate()
+    assert check().returncode == 0
+    git("add", ".")
+    git("commit", "-qm", "register stepper")
+    mask = ".step-controls .input-field"
+    Path("app/frontend/sessions.css").write_text(rule + mask + " { padding:0 }")
+    result = check()
+    assert result.returncode and "sessions.css:1" in result.stderr
+    assert mask in result.stderr

@@ -1141,47 +1141,51 @@ export function initializeTraining({resultReview, lastResultText}) {
     else log.removeAttribute("aria-disabled");
   }
 
-  exerciseList.addEventListener("click", event => {
-    const link = event.target.closest(".set-strip button");
-    if (!link) return;
-    selected = document.getElementById(link.getAttribute("aria-controls"));
-    update();
-  });
-  exerciseList.addEventListener("hold-state", event => {
-    // A paused hold may follow the running cardio timer in the same snapshot.
-    // Cardio controls are outside the selected form.
-    if (event.detail === "running" || (event.detail === "paused" && !runningTimer())) {
-      active = event.target.closest("[data-exercise-card]");
-      selected = event.target;
-    }
-    update();
-  });
-  exerciseList.addEventListener("cardio-running", event => {
-    active = event.target;
-    selected = active.querySelector(cardioFormSelector);
-    update();
-  });
-  log.addEventListener("click", event => {
-    if (event.detail > 1) return;
-    const button = selected?.querySelector("[data-set-action], [data-cardio-action]");
-    if (log.hasAttribute("aria-disabled")) return;
-    if (!summary.hidden || !selected || button?.hidden) return openReview();
-    if (selected.hasAttribute("data-read-only-cardio")) return openReview();
-    if (!button && !next.hidden) return next.click();
-    if (!button) return selected.querySelector("button")?.focus();
-    if (button.disabled) {
-      const stop = selected.querySelector("[data-state=running] [data-timer-action=stop]");
-      if (stop) {
-        stop.focus();
-        stop.click();
-      } else {
-        selected.querySelector("[data-timer-action]:not([hidden])")?.focus();
+  function bindLoggingDock() {
+    exerciseList.addEventListener("click", event => {
+      const link = event.target.closest(".set-strip button");
+      if (!link) return;
+      selected = document.getElementById(link.getAttribute("aria-controls"));
+      update();
+    });
+    exerciseList.addEventListener("hold-state", event => {
+      // A paused hold may follow the running cardio timer in the same snapshot.
+      // Cardio controls are outside the selected form.
+      if (event.detail === "running" || (event.detail === "paused" && !runningTimer())) {
+        active = event.target.closest("[data-exercise-card]");
+        selected = event.target;
       }
-      return;
-    }
-    button.click();
-    updateAction();
-  });
+      update();
+    });
+    exerciseList.addEventListener("cardio-running", event => {
+      active = event.target;
+      selected = active.querySelector(cardioFormSelector);
+      update();
+    });
+    log.addEventListener("click", event => {
+      if (event.detail > 1) return;
+      const button = selected?.querySelector("[data-set-action], [data-cardio-action]");
+      if (log.hasAttribute("aria-disabled")) return;
+      if (!summary.hidden || !selected || button?.hidden) return openReview();
+      if (selected.hasAttribute("data-read-only-cardio")) return openReview();
+      if (!button && !next.hidden) return next.click();
+      if (!button) return selected.querySelector("button")?.focus();
+      if (button.disabled) {
+        const stop = selected.querySelector("[data-state=running] [data-timer-action=stop]");
+        if (stop) {
+          stop.focus();
+          stop.click();
+        } else {
+          selected.querySelector("[data-timer-action]:not([hidden])")?.focus();
+        }
+        return;
+      }
+      button.click();
+      updateAction();
+    });
+  }
+  bindLoggingDock();
+
   function followActiveExercise() {
     order.addEventListener("reordered", update);
     new MutationObserver(update).observe(exerciseList, {childList: true});

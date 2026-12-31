@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Session Set controls (#444)
+
+`test_retry_last_result_correction` aborts a dialog edit, checks all
+three fields remain editable and presses Enter on focused Retry changes.
+After reload the editor shows 70 kg, 9 reps and Slow descent.
+`test_active_workout_logs_set_and_finishes_session` covers both an abort
+and HTTP 500 inline, keeping 65 kg × 9 and Slow descent, then 67 kg × 8
+and Paused through keyboard retry.
+
 `test_review_all_logged` minimizes and resumes from Dashboard, checks the same saved result and Undo, then opens the correction. `test_undo_reopens_final_set_and_keeps_sibling_draft` undoes the last set after reload. `test_separate_plank_correction` checks the saved side after reload. That test and `test_mobile_mixed_session_records_repeated_cardio_and_strength` verify a correction still cancels Undo on the next visit.
 
 `test_undo_rejects_late_rating_after_logging_again` holds a rating request until after Undo and a replacement set, then verifies that a reload keeps the new result clear of the stale rating.
@@ -21,6 +30,10 @@
 `test_mobile_hold_and_cardio` corrects a saved side from 8 to 9 seconds and reloads with the original rest countdown still in progress.
 
 ## Other evidence and remaining checks
+
+`test_edit_preserves_completion_time_and_survives_log_retry` repeats the
+original 42.5 kg × 8 submission after a correction. The HTTP response
+keeps both corrected zeros, Corrected and the original completion time.
 
 The [rollback rehearsal](../night-shift/rollback.md#recovery-after-388) checks legacy and replacement sets across the schema change with both SQLite and PostgreSQL. Only a new log qualifies for Undo.
 

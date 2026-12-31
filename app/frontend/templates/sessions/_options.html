@@ -105,26 +105,6 @@
     aria-labelledby="result-heading"
 >
     {{ training_heading("result-heading", "") }}
-    <p data-result-description></p>
-    <div data-result-list></div>
-    <form id="correct-result" hidden></form>
-    <label data-result-rating>Discomfort · optional</label>
-    <button class="btn-ghost" data-save-rating type="button" hidden>
-        Save rating
-    </button>
-    <span class="sr-only" aria-live="polite"></span>
-    <p role="alert"></p>
-    <button class="btn-primary w-full" type="submit" form="correct-result">
-        Save changes
-    </button>
-    <button class="btn-primary w-full" data-dismiss type="button">
-        {{ icon("check",17) }} Done
-    </button>
-    <template id="result-line">
-        <button type="button">
-            <span></span>
-            <div><b></b><small></small></div>
-            {{ icon("pen",16) }}
-        </button>
-    </template>
+    {% from "sessions/_sets.html" import result_editor %}
+    {{ result_editor() }}
 </dialog>

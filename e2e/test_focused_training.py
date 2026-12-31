@@ -502,3 +502,40 @@ async def test_review_rating_keyboard_and_retry(browser, browser_app):
     )
     await expect(picker).to_have_value("5")
     await page.close()
+
+
+async def test_retry_last_result_correction(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(
+        f"{browser_app['base_url']}/sessions/{browser_app['active_session_id']}"
+    )
+    await page.get_by_role("button", name="Log set 1").click()
+    await page.get_by_title("Edit last result").click()
+    dialog = page.get_by_role("dialog", name="Edit set 1")
+    await dialog.get_by_text("Notes & discomfort").click()
+    fields = [
+        ("Weight · kg", "70"),
+        ("Reps", "9"),
+        ("Notes / RPE for set 1", "Slow descent"),
+    ]
+    for label, value in fields:
+        await dialog.get_by_label(label, exact=True).fill(value)
+    await page.route("**/sets/*/edit", lambda route: route.abort(), times=1)
+    await dialog.get_by_role("button", name="Save changes").press("Enter")
+    await expect(dialog.get_by_role("alert")).to_contain_text("Could not save")
+    for label, value in fields:
+        field = dialog.get_by_label(label, exact=True)
+        await expect(field).to_be_editable()
+        await expect(field).to_have_value(value)
+    await expect(dialog.get_by_role("button", name="Retry changes")).to_be_focused()
+    await page.keyboard.press("Enter")
+    await expect(dialog).to_be_hidden()
+    await page.reload()
+    await page.get_by_role("button", name="Order", exact=True).click()
+    await page.get_by_role("link", name="Jump to Playwright Bench Press").click()
+    await page.get_by_text("Notes & discomfort").filter(visible=True).click()
+    for label, value in fields:
+        await expect(
+            page.get_by_label(label, exact=True).filter(visible=True)
+        ).to_have_value(value)
+    await page.close()

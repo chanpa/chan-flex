@@ -143,6 +143,10 @@ export function resultReview(corrections, updated) {
         }
       } finally {
         busy(false);
+        if (!saved && row.dataset.setNumber && dialog.open) {
+          save.textContent = "Retry changes";
+          save.focus();
+        }
         if (saved && dialog.open) {
           // A separate rating write failed. The saved fields are read-only,
           // but Notes can still be opened and the rating can be retried.

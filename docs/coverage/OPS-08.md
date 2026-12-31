@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Session Set controls (#444)
+
+`test_set_control_propagation` passed at 390 and 1280 px in light and
+dark themes. The [temporary edits](../ui-guide.md#session-set-controls)
+reached live fields, cloned corrections, rating choices, the saved message
+and review buttons. Restoring the sources cleared every marker and
+the Order screenshot stayed identical throughout.
+`test_ui_screenshots_training` and `test_ui_screenshots_finish` passed with
+baseline updates disabled.
+
 ### Active Session entry and navigation (#443)
 
 `test_active_navigation_propagation` compares the [shared training
@@ -541,6 +551,13 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+`test_find_session_set_controls` resolves the editor and renderer owners
+with no #444 migration work. `test_set_stepper_rejects_local_field_override`
+rejects a local padding mask. The training frame and renderer checks reject
+an extra Log button and copied save and correction functions.
+`test_user_cannot_read_or_change_another_users_session` covers HTTP access
+control. Local runs used SQLite. PostgreSQL verification remains in CI.
 
 `test_find_progress_results` follows the index. The ownership fixtures reject a
 copied metric card, a local card override and a duplicate attempt renderer.

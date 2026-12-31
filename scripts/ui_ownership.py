@@ -101,8 +101,9 @@ const queueCards = new WeakMap();""",
   const runningTimer = () => exerciseList.querySelector('[data-state=running]:not([hidden])');
   const number = value => String(value).padStart(2, "0");""",
     },
-    ("templates/sessions/active.html", "training-frame"): {
-        "</div>",
+    ("templates/sessions/active.html", "training-frame"): (
+        "</div>",  # Scroll area
+        "</div>",  # Logger
         """</div>
         <p id="finish-status" aria-live="polite"></p>
         {% include "sessions/_options.html" %}""",
@@ -126,10 +127,11 @@ const queueCards = new WeakMap();""",
     </script>
 {% endblock %}""",
         """{% from "sessions/_training.html" import training_heading %}
-    {% from "sessions/_navigation.html" import attempt_title, finish_launcher, training_progress, training_symbols, exercise_navigation, training_target, next_exercise, order_link, workout_queue %}
+    {% from "sessions/_navigation.html" import attempt_title, finish_launcher, training_progress, training_symbols, exercise_navigation, training_target, next_exercise, workout_queue %}
+    {% from "sessions/_sets.html" import resistance_review, movement_note, set_strip, set_position, rest_marker, set_history, set_fields, effort_notes, discomfort, saved_bar, logging_dock %}
     <div class="session-shell">
         <div class="session-bar">""",
-    },
+    ),
     ("templates/sessions/active.html", "exercise-card"): {
         """</div>
                         {% endfor %}
@@ -158,6 +160,39 @@ const queueCards = new WeakMap();""",
                                 {% if target and card.sets %}
                                     <div class="target-line">""",
         "{% if card.review_resistance %}",
+        """{% endif %}
+                                    </div>
+                                {% endif %}""",
+        """{% if cardio and cardio.editable %}
+                                    {{ cardio_ui.active(cardio, ws.id, card.workout_exercise_id) }}
+                                {% elif cardio %}
+                                    <div
+                                        data-read-only-cardio
+                                        data-completed
+                                        data-saved-measurements="{{ cardio.result.actuals|tojson|forceescape }}"
+                                    >
+                                        {{ cardio_ui.read_only(cardio) }}
+                                    </div>
+                                {% endif %}""",
+    },
+    ("templates/sessions/active.html", "set-row"): {
+        """<div class="set-editors">
+                                        {% for row in card.sets %}
+                                            {% set s = row.set %}
+                                            {% set timed = target and target.seconds %}
+                                            <div
+                                                class="set-row"
+                                                id="set-{{ s.id }}"
+                                                data-set-url="/sessions/{{ ws.id }}/sets/{{ s.id }}"
+                                                data-set-number="{{ s.set_number }}"
+                                                data-side="{{ s.side if s.side != 'together' else '' }}"
+                                                {% if s.completed %}data-completed{% endif %}
+                                            >""",
+        "{% if timed and not s.completed %}",
+        """</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}""",
     },
     ("templates/sessions/active.html", "training-heading"): {
         """<dialog
@@ -173,6 +208,7 @@ const queueCards = new WeakMap();""",
         {% endif %}""",
     },
     ("templates/sessions/_options.html", "training-heading"): {
+        "</dialog>",
         """<dialog
     class="panel"
     data-training-dialog
@@ -194,6 +230,7 @@ const queueCards = new WeakMap();""",
 def template(path, key, entry, text, source, components):
     if path in {
         "templates/sessions/_exercise.html",
+        "templates/sessions/_sets.html",
         "templates/sessions/_options.html",
     }:
         text = re.sub(r'^({% from "[\w./]+" import [\w, ]+ %}\n)+', "", text)
@@ -483,9 +520,10 @@ def owns_renderer(entry, text):
         .removeprefix("function ")
         .removesuffix("(")
     )
+    text = re.sub(r"^(?://[^\n]*\n)+", "", text)
     header = re.match(
         r"\s*(?:const \w+ = document\.querySelector\([^()]+\);\s*)?"
-        + r"(?:async\s+)?function\s+"
+        + r"(?:export\s+)?(?:async\s+)?function\s+"
         + re.escape(name)
         + r"\s*\([^()]*\)\s*\{",
         text,
@@ -790,7 +828,59 @@ TRAINING_STYLES = {
 }
 
 
+# Only these existing combinations of private and shared selectors may
+# transfer from the original Session Set ranges. Match the complete source
+# slices once, including the two removed correction action rules.
+SET_STYLES = {
+    (59, "set-position"): (59, 62),
+    (65, "set-comparison"): (65, 72),
+    (80, "set-notes"): (83, 87),
+    (85, "discomfort"): (88, 89),
+    (94, "rest-actions"): (99, 109),
+    (180, "set-fields"): (186, 187),
+    (408, "resistance-review"): (418, 426),
+    (433, "discomfort"): (444, 446),
+    (493, "saved-bar"): (504, 511),
+    (506, "saved-bar"): (517, 518),
+    (511, "saved-bar"): (522, 524),
+    (531, "result-line"): (542, 550),
+    (540, "result-editor"): (551, 561),
+}
+
+
 def component_selectors(regions, path, first, lines, key):
+    if path == "sessions.css" and (first, key) in SET_STYLES:
+        # After migration the old resistance lines overlap remaining timer
+        # rules. Never transfer those selectors from a later ledger.
+        if not any(
+            filename == path
+            and start == 47
+            and label == "#444 Targets, Set strip and comparisons"
+            for filename, start, label, _ in regions
+        ):
+            return
+        low, high = SET_STYLES[first, key]
+        expected = [
+            line.replace("padding-block:14px", "padding-block:13px")
+            if index == 544
+            else line
+            for filename, start, label, block in regions
+            if filename == path
+            and (
+                label.startswith("#444 ")
+                or (
+                    key == "resistance-review"
+                    and start == 401
+                    and label == "#445 Hold timer, resistance and compact clocks"
+                )
+            )
+            for index, line in enumerate(block, start)
+            if low <= index <= high and index not in (557, 558, 559)
+        ]
+        size = high - low + 1 - (3 if key == "result-editor" else 0)
+        if len(expected) == size and lines == expected:
+            yield from css_selectors("\n".join(lines))
+        return
     if (path, first, key) == ("base.css", 1219, "theme-switch"):
         for filename, start, label, block in regions:
             if (
@@ -948,7 +1038,7 @@ def validate_regions(registry, files, regions, original_regions):
         entry["selector"] for entry in components.values() if "selector" in entry
     }
     stylesheets = {}
-    boundaries = {key: set(values) for key, values in TRAINING_BOUNDARIES.items()}
+    boundaries = {key: list(values) for key, values in TRAINING_BOUNDARIES.items()}
     renderer_definitions = set()
     macro_definitions = set()
     for path, first, label, lines in regions:
