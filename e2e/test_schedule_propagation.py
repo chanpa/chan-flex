@@ -271,6 +271,7 @@ async def test_schedule_propagation(
                     options = row.get_by_label("Reminder options")
                     await outlined(options, 10)
                     await options.press("Enter")
+                    await expect(sheet).to_have_accessible_name(name)
                     await marked(sheet, "dialog")
                     await marked(sheet, "hint", count)
                     await description(sheet)
@@ -280,6 +281,9 @@ async def test_schedule_propagation(
                             sheet.get_by_role("button", name="Defer reminder"), 4
                         )
                     await page.keyboard.press("Escape")
+                    # The native dialog restores focus before its close event
+                    # collapses the disclosure and explicitly refocuses the opener.
+                    await expect(row.locator("details[open]")).to_have_count(0)
                     await expect(options).to_be_focused()
                 else:
                     await outlined(
