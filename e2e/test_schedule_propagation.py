@@ -92,7 +92,12 @@ def schedule_styles(tmp_path_factory):
                 ".schedule-actions",
                 ".schedule-link",
                 ".reminder-option",
+                ".reminder-date",
             ),
+        ),
+        (
+            "dashboard.css",
+            (".training-title:not([data-featured]):focus-visible",),
         ),
     ]:
         for selector in selectors:
@@ -262,9 +267,21 @@ async def test_schedule_propagation(
                 toggle = page.locator("summary").filter(has_text=name)
                 await marked(toggle, "toggle")
                 await toggle.press("Enter")
+            # Exercise each shared hover rule through the visible link, including
+            # a Program heading, a Regular suggestion and all reminder states.
+            for link in (
+                page.locator(".dashboard-program-header a:visible").first,
+                page.locator(
+                    ".training-row:not(.training-lead) .training-title:visible"
+                ).first,
+            ):
+                await link.hover()
+                await outlined(link, 12)
             for name, count in (("Practice", 4), ("Stretch", 2), ("Walk", 0)):
                 link = page.get_by_role("link", name=f"Rotation · {name}")
                 await marked(link, "row")
+                await link.hover()
+                await outlined(link, 12)
                 row = page.get_by_role("article").filter(has=link)
                 await outlined(
                     row.get_by_role("button", name=f"Start {name} in Rotation"), 5
@@ -278,6 +295,7 @@ async def test_schedule_propagation(
                     await marked(sheet, "hint", count)
                     await description(sheet)
                     if count == 4:
+                        await outlined(sheet.locator(".reminder-date"), 11)
                         await outlined(sheet.get_by_label("Defer to a date"), 3)
                         await outlined(
                             sheet.get_by_role("button", name="Defer reminder"), 4

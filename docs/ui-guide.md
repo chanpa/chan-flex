@@ -639,6 +639,7 @@ no gallery examples.
 | Mark the row, disclosure counts and dialog description | Due, upcoming and manual entries on both lists. Menus and My schedule move the original controls into the dialog. Manual entries open the placement directly. |
 | Mark summaries, cadence labels and weekday choices | My schedule and Suggested schedule, including all seven choices after changing frequency. The confirmation heading also changes on reset and the existing archive, removal and Run decisions. |
 | Add dotted outlines at the field, primary action, compact start, weekday, description, action row, reset link and options owners | Assigned weekdays, private reminder fields, deferral date, visit picker and their actions change. Check the manual edit link and all three start states. Main navigation and the suggested frequency and Save controls keep their baseline. |
+| Outline the defer form and change the training title hover outline | The form appears for a due placement. On Dashboard and Current, hovering the Program header, Regular suggestion and all three reminder states shows the same 12 px dotted outline during the edit. |
 | Mark the shared Regular name, Before, After, Omit, Start visit, order and next Workout | Dashboard, Current and Workout details, including no-script pairing on both lists and the handoff on the report and both lists. Change the generated Program separator to a star and the preview arrow to a double arrow. Omit and restore an item to recompute the order. |
 
 A regular start alone cannot express the ordering or individual destinations
