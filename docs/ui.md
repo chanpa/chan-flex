@@ -1791,7 +1791,7 @@ Return a newly created Exercise to its caller
 
 Reconcile Exercise progress and selection
 
-- static/active-session.js · current · [static/active-session.js:1037](../app/frontend/static/active-session.js#L1037)
+- static/active-session.js · current · [static/active-session.js:1039](../app/frontend/static/active-session.js#L1039)
 - **Inputs** Active card and accepted effort states
 - **Variants** Strength, Cardio or choice
 - **States** Pending, active or reviewing
@@ -3306,15 +3306,15 @@ Leave the completion report
 
 Follow the next Exercise on completion
 
-- static/active-session.js · current · [static/active-session.js:1183](../app/frontend/static/active-session.js#L1183)
+- static/active-session.js · current · [static/active-session.js:1185](../app/frontend/static/active-session.js#L1185)
 - **Inputs** Current selection and focus
 - **Variants** Reorder or save
 - **States** Moved or retained
 - **Constraints** Leave focus alone when the user has moved on.
 - **Alternatives** Exercise jump follows an explicit action.
-- **Example** [static/active-session.js:1210](../app/frontend/static/active-session.js#L1210)
+- **Example** [static/active-session.js:1212](../app/frontend/static/active-session.js#L1212)
 - No live example
-- **Consumers** [static/active-session.js:1210](../app/frontend/static/active-session.js#L1210)
+- **Consumers** [static/active-session.js:1212](../app/frontend/static/active-session.js#L1212)
 - **Verify** `e2e/test_workout_order.py::test_late_log_preserves_focus`
 
 ### focused-sessions
@@ -6177,7 +6177,7 @@ Refresh the queue and preserve keyboard focus
 - **States** Dragging, moving or settled
 - **Constraints** Do not replace a dragged row.
 - **Alternatives** Queue row creates one item.
-- **Example** [static/active-session.js:1077](../app/frontend/static/active-session.js#L1077)
+- **Example** [static/active-session.js:1079](../app/frontend/static/active-session.js#L1079)
 - No live example
 - **Consumers** [static/active-session.js:933](../app/frontend/static/active-session.js#L933)
 - **Verify** `e2e/test_workout_order.py::test_active_session_saves_rapid_moves_in_order`
@@ -8631,15 +8631,15 @@ Remove withdrawn Programs from Saved
 
 Generate next Exercise and return to timer actions
 
-- static/active-session.js · current · [static/active-session.js:1092](../app/frontend/static/active-session.js#L1092)
+- static/active-session.js · current · [static/active-session.js:1094](../app/frontend/static/active-session.js#L1094)
 - **Inputs** Current cards and running effort
 - **Variants** Up next or timer
 - **States** Available or hidden
 - **Constraints** Skip completed occurrences.
 - **Alternatives** Queue lists every occurrence.
-- **Example** [static/active-session.js:1087](../app/frontend/static/active-session.js#L1087)
+- **Example** [static/active-session.js:1089](../app/frontend/static/active-session.js#L1089)
 - No live example
-- **Consumers** [static/active-session.js:1087](../app/frontend/static/active-session.js#L1087)
+- **Consumers** [static/active-session.js:1089](../app/frontend/static/active-session.js#L1089)
 - **Verify** `e2e/test_active_session_js.py::test_move_unfinished_by_keyboard`
 
 ### variation-credit
@@ -9529,8 +9529,8 @@ Count one numbered source range per gap, including repeated uses. Each issue is 
 | #425 | 0 | Actions, native fields, validation and feedback |
 | #444 | 46 | Session Set entry, correction, notes and retry |
 | #445 | 24 | Hold and Cardio timers and results |
-| #446 | 18 | Finish, review and discard |
-| **Total** | **88** | 593 registrations |
+| #446 | 17 | Finish, review and discard |
+| **Total** | **87** | 593 registrations |
 
 176 templates · 14 stylesheets · 21 scripts. Inline script and SVG stay in template ranges. Tailwind builds static/styles.css from input_styles.css and frontend utilities. Vendor HTMX and Sortable are covered at their Progress and Exercise order integrations. Fonts, covers, gym and recovery photos, favicon and anatomy assets belong to their consuming rules or templates.
 
@@ -9665,6 +9665,7 @@ Legacy ranges marked with issue numbers have no live example.
 - [1208-1208](../app/frontend/base.css#L1208-L1208) [typography](#typography)
 - [1209-1213](../app/frontend/base.css#L1209-L1213) [secondary-action](#secondary-action)
 - [1214-1218](../app/frontend/base.css#L1214-L1218) [surfaces](#surfaces)
+- [1219-1222](../app/frontend/base.css#L1219-L1222) [theme-switch](#theme-switch)
 
 ### `catalog.css`
 
@@ -10251,7 +10252,9 @@ Legacy ranges marked with issue numbers have no live example.
 - [20-29](../app/frontend/session-guide.css#L20-L29) [exercise-artwork](#exercise-artwork)
 - [30-30](../app/frontend/session-guide.css#L30-L30) [current-exercise](#current-exercise)
 - [31-64](../app/frontend/session-guide.css#L31-L64) [exercise-choices](#exercise-choices)
-- [65-74](../app/frontend/session-guide.css#L65-L74) [exercise-switch](#exercise-switch)
+- [65-70](../app/frontend/session-guide.css#L65-L70) [exercise-switch](#exercise-switch)
+- [71-71](../app/frontend/session-guide.css#L71-L71) [exercise-instructions](#exercise-instructions)
+- [72-74](../app/frontend/session-guide.css#L72-L74) [training-heading](#training-heading)
 - [75-88](../app/frontend/session-guide.css#L75-L88) [exercise-instructions](#exercise-instructions)
 - [89-94](../app/frontend/session-guide.css#L89-L94) [guide-source](#guide-source)
 - [95-97](../app/frontend/session-guide.css#L95-L97) [exercise-instructions](#exercise-instructions)
@@ -10327,16 +10330,13 @@ Legacy ranges marked with issue numbers have no live example.
 - [525-527](../app/frontend/sessions.css#L525-L527) [training-heading](#training-heading)
 - [528-529](../app/frontend/sessions.css#L528-L529) [training-preferences](#training-preferences)
 - [530-541](../app/frontend/sessions.css#L530-L541) [training-option](#training-option)
-- [542-545](../app/frontend/sessions.css#L542-L545) [workout-options](#workout-options)
-- [546-565](../app/frontend/sessions.css#L546-L565) #444 Result review and correction
-- [566-566](../app/frontend/sessions.css#L566-L566) #446 Discard and Finish actions, notes and compact layout
-- [567-569](../app/frontend/sessions.css#L567-L569) [training-heading](#training-heading)
-- [570-576](../app/frontend/sessions.css#L570-L576) #446 Discard and Finish actions, notes and compact layout
-- [577-577](../app/frontend/sessions.css#L577-L577) #444 Narrow Log action
-- [578-578](../app/frontend/sessions.css#L578-L578) [order-link](#order-link)
-- [579-580](../app/frontend/sessions.css#L579-L580) [history-status](#history-status)
-- [581-582](../app/frontend/sessions.css#L581-L582) #446 All logged focus
-- [583-583](../app/frontend/sessions.css#L583-L583) #446 Pending Finish and Log #444 disabled presentation
+- [542-561](../app/frontend/sessions.css#L542-L561) #444 Result review and correction
+- [562-572](../app/frontend/sessions.css#L562-L572) #446 Discard and Finish actions, notes and compact layout
+- [573-573](../app/frontend/sessions.css#L573-L573) #444 Narrow Log action
+- [574-574](../app/frontend/sessions.css#L574-L574) [order-link](#order-link)
+- [575-576](../app/frontend/sessions.css#L575-L576) [history-status](#history-status)
+- [577-578](../app/frontend/sessions.css#L577-L578) #446 All logged focus
+- [579-579](../app/frontend/sessions.css#L579-L579) #446 Pending Finish and Log #444 disabled presentation
 
 ### `static/account.js`
 
@@ -10386,15 +10386,15 @@ Legacy ranges marked with issue numbers have no live example.
 - [945-955](../app/frontend/static/active-session.js#L945-L955) [exercise-jump](#exercise-jump)
 - [956-964](../app/frontend/static/active-session.js#L956-L964) [set-completion](#set-completion)
 - [965-1023](../app/frontend/static/active-session.js#L965-L1023) [queue-row](#queue-row)
-- [1024-1036](../app/frontend/static/active-session.js#L1024-L1036) [queue-refresh](#queue-refresh)
-- [1037-1091](../app/frontend/static/active-session.js#L1037-L1091) [current-effort](#current-effort)
-- [1092-1116](../app/frontend/static/active-session.js#L1092-L1116) [upcoming-action](#upcoming-action)
-- [1117-1182](../app/frontend/static/active-session.js#L1117-L1182) #444 Sticky Log action and field validity
-- [1183-1210](../app/frontend/static/active-session.js#L1183-L1210) [focus-follow](#focus-follow)
-- [1211-1213](../app/frontend/static/active-session.js#L1211-L1213) [training-menu](#training-menu)
-- [1214-1252](../app/frontend/static/active-session.js#L1214-L1252) #444 Weight step update and failure
-- [1253-1310](../app/frontend/static/active-session.js#L1253-L1310) #444 Rest clock, adjust and end
-- [1311-1374](../app/frontend/static/active-session.js#L1311-L1374) #445 Hold preparation and cue feedback
+- [1024-1038](../app/frontend/static/active-session.js#L1024-L1038) [queue-refresh](#queue-refresh)
+- [1039-1093](../app/frontend/static/active-session.js#L1039-L1093) [current-effort](#current-effort)
+- [1094-1118](../app/frontend/static/active-session.js#L1094-L1118) [upcoming-action](#upcoming-action)
+- [1119-1184](../app/frontend/static/active-session.js#L1119-L1184) #444 Sticky Log action and field validity
+- [1185-1212](../app/frontend/static/active-session.js#L1185-L1212) [focus-follow](#focus-follow)
+- [1213-1215](../app/frontend/static/active-session.js#L1213-L1215) [training-menu](#training-menu)
+- [1216-1254](../app/frontend/static/active-session.js#L1216-L1254) #444 Weight step update and failure
+- [1255-1312](../app/frontend/static/active-session.js#L1255-L1312) #444 Rest clock, adjust and end
+- [1313-1376](../app/frontend/static/active-session.js#L1313-L1376) #445 Hold preparation and cue feedback
 
 ### `static/cardio-timers.js`
 

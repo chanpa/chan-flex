@@ -13,7 +13,7 @@ SQUAT, ROW, DONE = "Goblet Squat", "Barbell Row", "Deadlift"
 
 
 @asynccontextmanager
-async def session_to_reorder(browser, browser_app, name, *, row_sets=1):
+async def session_to_reorder(browser, browser_app, name, *, row_sets=1, extra_rows=0):
     base = browser_app["base_url"]
     # Drag and response ordering tests start from the same five prescriptions.
     # The follow journey in test_exercise_alternatives exercises the editor.
@@ -22,6 +22,7 @@ async def session_to_reorder(browser, browser_app, name, *, row_sets=1):
         {PRESS: strength, CHOICE: dict(strength, reps=8)},
         {SQUAT: strength},
         {ROW: dict(strength, sets=row_sets)},
+        *({"Lat Pulldown": strength} for _ in range(extra_rows)),
         {DONE: strength},
     )
     program, workout, cookie = prepare_workout(
@@ -72,6 +73,24 @@ async def resolve_order(page, route, status):
         else:
             await route.fulfill(status=status)
     assert (await response.value).status == status
+
+
+async def test_keyboard_moves_stay_in_view(browser, browser_app):
+    async with session_to_reorder(browser, browser_app, "Long queue", extra_rows=9) as (
+        page,
+        _,
+        orders,
+        _,
+    ):
+        await page.set_viewport_size({"width": 390, "height": 450})
+        await reorder_workout(page)
+        down = page.get_by_role("button", name=f"Move {SQUAT} down")
+        await down.focus()
+        for _ in range(6):
+            await page.keyboard.press("Enter")
+            await resolve_order(page, await asyncio.wait_for(orders.get(), 5), 200)
+            await expect(down).to_be_focused()
+            await expect(down).to_be_in_viewport(ratio=1)
 
 
 async def test_drag_unfinished_exercise_shows_drop_position(browser, browser_app):

@@ -3315,6 +3315,28 @@ body.training {
     padding-inline: 18px;
   }
 }
+html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-child {
+  display: none;
+}
+.theme-sample {
+  height: 28px;
+  width: 38px;
+  border-radius: 8px;
+  background: light-dark(#111,var(--ink));
+  padding: 8px;
+}
+.theme-sample::before, .theme-sample::after {
+  content: "";
+  display: block;
+  height: 3px;
+  background: var(--bg);
+  border-radius: 4px;
+}
+.theme-sample::after {
+  width: 60%;
+  background: light-dark(#caff42,#3c771f);
+  margin-top: 5px;
+}
 .home-heading, .home-counts, .home-links > a, .training-totals {
   display: flex;
   align-items: center;
@@ -5891,28 +5913,6 @@ html:has(.session-sheet[open]) {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-child {
-  display: none;
-}
-.theme-sample {
-  height: 28px;
-  width: 38px;
-  border-radius: 8px;
-  background: light-dark(#111,var(--ink));
-  padding: 8px;
-}
-.theme-sample::before, .theme-sample::after {
-  content: "";
-  display: block;
-  height: 3px;
-  background: var(--bg);
-  border-radius: 4px;
-}
-.theme-sample::after {
-  width: 60%;
-  background: light-dark(#caff42,#3c771f);
-  margin-top: 5px;
-}
 #result-review [data-result-list] button {
   display: flex;
   gap: 14px;
@@ -5988,13 +5988,13 @@ html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-ch
 #discard-workout [type=submit] {
   color: var(--red);
 }
-[data-training-dialog] .finish-actions[hidden] {
+.training-dialog .finish-actions[hidden] {
   display: none;
 }
-[data-training-dialog] [data-notes-done][hidden] {
+.training-dialog [data-notes-done][hidden] {
   display: none;
 }
-[data-training-dialog].notes-only label {
+.training-dialog.notes-only label {
   display: block;
   margin-top: 18px;
 }

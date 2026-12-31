@@ -1031,7 +1031,9 @@ export function initializeTraining({resultReview, lastResultText}) {
     const item = items[cards.indexOf(card)];
     const direction = focused.dataset.move;
     const move = direction && (item.querySelector(`[data-move="${direction}"]`) || item.querySelector("[data-move]"));
-    (move || item.querySelector("a")).focus({preventScroll: true});
+    const target = move || item.querySelector("a");
+    target.focus({preventScroll: true});
+    target.scrollIntoView({block: "nearest", inline: "nearest"});
   }
 
   function update() {

@@ -1216,3 +1216,7 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
 @media (max-width:600px) {
     .panel[data-review-panel=sheet], .panel[data-start-conflict=sheet] { padding-inline:18px; }
 }
+html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-child { display:none; }
+.theme-sample { height:28px; width:38px; border-radius:8px; background:light-dark(#111,var(--ink)); padding:8px; }
+.theme-sample::before, .theme-sample::after { content:""; display:block; height:3px; background:var(--bg); border-radius:4px; }
+.theme-sample::after { width:60%; background:light-dark(#caff42,#3c771f); margin-top:5px; }

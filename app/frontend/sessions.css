@@ -539,10 +539,6 @@ html:has(.session-sheet[open]) { overflow:hidden; }
 }
 .training-options button > :nth-child(2) { flex:1; min-width:0; }
 .training-options small { display:block; font-size:14px; color:var(--muted); overflow-wrap:anywhere; }
-html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-child { display:none; }
-.theme-sample { height:28px; width:38px; border-radius:8px; background:light-dark(#111,var(--ink)); padding:8px; }
-.theme-sample::before, .theme-sample::after { content:""; display:block; height:3px; background:var(--bg); border-radius:4px; }
-.theme-sample::after { width:60%; background:light-dark(#caff42,#3c771f); margin-top:5px; }
 #result-review [data-result-list] button {
     display:flex; gap:14px; align-items:center; width:100%; text-align:left;
     border-top:1px solid var(--line); padding-block:14px;
@@ -564,9 +560,9 @@ html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-ch
 #result-review [hidden] { display:none; }
 #result-review .effort-notes { margin-top:16px; }
 #discard-workout [type=submit] { color:var(--red); }
-[data-training-dialog] .finish-actions[hidden] { display:none; }
-[data-training-dialog] [data-notes-done][hidden] { display:none; }
-[data-training-dialog].notes-only label { display:block; margin-top:18px; }
+.training-dialog .finish-actions[hidden] { display:none; }
+.training-dialog [data-notes-done][hidden] { display:none; }
+.training-dialog.notes-only label { display:block; margin-top:18px; }
 #session-end label { font-weight:bold; }
 .finish-actions button { display:flex; align-items:center; justify-content:center; gap:12px; min-height:46px; font-size:16px; }
 #session-end textarea { display:block; margin:6px 0 14px; min-height:80px; }

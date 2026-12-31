@@ -677,3 +677,14 @@ def test_trace_active_navigation():
     ):
         assert token in index.split(f"### {owner}\n")[1].split("\n###")[0]
     assert "#443 " not in index
+
+
+def test_find_training_dialog_styles():
+    index = generate()
+    for rules, owner in (
+        ("session-guide.css#L71-L71", "exercise-instructions"),
+        ("session-guide.css#L72-L74", "training-heading"),
+        ("base.css#L1219-L1222", "theme-switch"),
+    ):
+        assert f"{rules}) [{owner}](#{owner})" in index
+    assert "sessions.css#L562-L572) #446 Discard and Finish" in index

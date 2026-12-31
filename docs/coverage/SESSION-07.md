@@ -6,6 +6,9 @@
 
 `test_move_unfinished_by_keyboard` moves the squat to the top, checks
 focus on the remaining Down action and reloads the saved order.
+`test_keyboard_moves_stay_in_view` moves Goblet Squat down six times
+with Enter at 390 × 450. The Down button keeps focus and stays fully
+visible after every move.
 `test_rejection_during_drag_keeps_preview_until_drop` checks rejection
 during a later drag. `test_active_navigation_propagation` checks that all
 three jump links redraw while only two move actions remain.

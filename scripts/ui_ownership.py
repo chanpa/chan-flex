@@ -161,7 +161,7 @@ const queueCards = new WeakMap();""",
     },
     ("templates/sessions/active.html", "training-heading"): {
         """<dialog
-                    class="panel"
+                    class="panel training-dialog"
                     data-training-dialog
                     id="session-end"
                     aria-labelledby="finish-heading"
@@ -771,14 +771,14 @@ TRAINING_STYLES = {
     ("sessions.css", 525): ("training-heading", 527),
     ("sessions.css", 528): ("training-preferences", 529),
     ("sessions.css", 530): ("training-option", 541),
-    ("sessions.css", 542): ("workout-options", 545),
-    ("sessions.css", 567): ("training-heading", 569),
     ("sessions.css", 578): ("order-link", 578),
     ("session-guide.css", 1): ("current-exercise", 19),
     ("session-guide.css", 20): ("exercise-artwork", 29),
     ("session-guide.css", 30): ("current-exercise", 30),
     ("session-guide.css", 31): ("exercise-choices", 64),
-    ("session-guide.css", 65): ("exercise-switch", 74),
+    ("session-guide.css", 65): ("exercise-switch", 70),
+    ("session-guide.css", 71): ("exercise-instructions", 71),
+    ("session-guide.css", 72): ("training-heading", 74),
     ("session-guide.css", 75): ("exercise-instructions", 88),
     ("session-guide.css", 89): ("guide-source", 94),
     ("session-guide.css", 95): ("exercise-instructions", 97),
@@ -791,17 +791,26 @@ TRAINING_STYLES = {
 
 
 def component_selectors(regions, path, first, lines, key):
+    if (path, first, key) == ("base.css", 1219, "theme-switch"):
+        for filename, start, label, block in regions:
+            if (
+                filename == "sessions.css"
+                and start == 528
+                and label == "#443 Training preferences and theme options"
+                and lines == block[14:18]
+            ):
+                yield from css_selectors("\n".join(lines))
+        return
     if path in {"sessions.css", "session-guide.css"}:
+        if path == "sessions.css" and first >= 542:
+            # The four theme rules moved to base.css.
+            first += 4
         if TRAINING_STYLES.get((path, first)) != (key, first + len(lines) - 1):
             return
         original = {
             start + offset: line
             for filename, start, label, block in regions
-            if filename == path
-            and (
-                label.startswith("#443 ")
-                or label == "#446 Discard and Finish actions, notes and compact layout"
-            )
+            if filename == path and label.startswith("#443 ")
             for offset, line in enumerate(block)
         }
         for index, line in enumerate(lines, first):
