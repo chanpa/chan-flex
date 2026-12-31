@@ -142,11 +142,18 @@ def workout_styles(tmp_path_factory):
             ("base.css", ".workout-action {"),
             ("catalog.css", ".personal-movement {"),
             ("plans.css", ".exercise-measurements span {"),
-            ("base.css", '.input-field[data-density="review"] {'),
         ),
         3,
     ):
         edits.append((file, token, token + f" outline:{width}px dotted magenta;"))
+    edits.append(
+        (
+            "base.css",
+            "calc(0.625rem + var(--field-extra",
+            "calc(1.375rem + var(--field-extra",
+        )
+    )
+    edits.append(("base.css", "background: var(--field);", "background: magenta;"))
     return build_probes(tmp_path_factory, edits)
 
 
@@ -216,6 +223,29 @@ async def test_workout_propagation(
                 else:
                     assert style != "dotted"
 
+        async def target_spacing():
+            fields = page.locator(".targets-fields input:visible")
+            await expect(fields.first).to_be_visible()
+            spacing = await fields.evaluate_all("""nodes => nodes.map(n => {
+                const s = getComputedStyle(n)
+                return [s.paddingTop, s.paddingBottom, s.paddingInlineStart]
+            })""")
+            vertical = "22px" if changed else "10px"
+            assert spacing == [[vertical, vertical, "12px"]] * len(spacing)
+
+        async def field_backgrounds():
+            fields = page.locator(
+                ".workout-fields :is(input, select, textarea):visible"
+            )
+            await expect(fields.first).to_be_visible()
+            styles = await fields.evaluate_all("""nodes => nodes.map(n => {
+                const s = getComputedStyle(n)
+                return [s.backgroundColor, s.minHeight, s.fontWeight]
+            })""")
+            normal = "rgb(255, 255, 255)" if theme == "light" else "rgb(13, 16, 17)"
+            color = "rgb(255, 0, 255)" if changed else normal
+            assert styles == [[color, "44px", "400"]] * len(styles)
+
         async def marks(scope, *expected):
             text = (await scope.inner_text()).lower()
             actual = sorted(re.findall("★([a-z]+)", text))
@@ -283,7 +313,15 @@ async def test_workout_propagation(
             )
             await marks(settings, "settings", "metadata")
             await outlines(".workout-fields", 3)
+            await field_backgrounds()
             if url == copied.url:
+                suggested = settings.locator("summary").filter(
+                    has_text="Suggested schedule"
+                )
+                await suggested.press("Enter")
+                await expect(settings.get_by_label("Frequency")).to_be_visible()
+                await field_backgrounds()
+                await suggested.press("Enter")
                 await (
                     settings.locator("summary")
                     .filter(has_text="My schedule")
@@ -331,7 +369,7 @@ async def test_workout_propagation(
                 "step",
             )
             reps = dialog.get_by_label("Playwright Bench Press Reps")
-            await outlines(".targets-fields input", 7)
+            await target_spacing()
             await reps.fill("9")
             await dialog.get_by_role("button", name="Review 1 change").press("Enter")
             confirmation = page.get_by_role("dialog", name="Apply next targets?")
@@ -341,6 +379,7 @@ async def test_workout_propagation(
             await expect(link).to_be_focused()
             await expect(progress).to_have_attribute("href", href)
             await page.goto(url + "/targets")
+            await target_spacing()
             await expect(
                 page.get_by_label("Playwright Bench Press Reps")
             ).to_have_value("8")

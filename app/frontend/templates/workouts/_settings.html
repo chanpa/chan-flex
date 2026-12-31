@@ -36,6 +36,7 @@
                     >Workout Name
                     <input
                         class="input-field"
+                        data-aligned
                         required
                         maxlength="100"
                         name="name"
@@ -45,7 +46,7 @@
                 {% if program %}
                     <label
                         >Program role
-                        <select class="select-field" name="role">
+                        <select class="input-field" data-aligned name="role">
                             <option
                                 value="regular"
                                 {% if workout.role == "regular" %}selected{% endif %}
@@ -63,7 +64,12 @@
                 {% endif %}
                 <label class="full-row"
                     >Workout notes
-                    <textarea class="input-field" name="notes" rows="3">
+                    <textarea
+                        class="input-field"
+                        data-aligned
+                        name="notes"
+                        rows="3"
+                    >
 {{ workout.notes or '' }}</textarea
                     >
                 </label>

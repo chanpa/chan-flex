@@ -1684,12 +1684,10 @@ main:focus {
   --tw-font-weight: var(--font-weight-semibold);
   font-weight: var(--font-weight-semibold);
 }
-.workout-fields :is(.input-field, .select-field) {
+.input-field[data-aligned] {
   min-height: calc(var(--spacing) * 11);
   min-width: calc(var(--spacing) * 0);
-  --tw-font-weight: var(--font-weight-normal);
-  font-weight: var(--font-weight-normal);
-  background: var(--bg);
+  font-weight: normal;
 }
 @media (width >= 40rem) {
   .workout-fields > label {
@@ -2831,7 +2829,7 @@ body.training {
 }
 .input-field[data-density="review"] {
   margin-top: 6px;
-  padding: 10px 12px;
+  padding-inline: 12px;
   min-height: 46px;
   font: 700 20px Barlow, sans-serif;
   scroll-margin-bottom: 125px;

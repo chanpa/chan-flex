@@ -568,7 +568,14 @@ template loader and dotted outlines in a disposable Tailwind build. Compare
 the Library source, its Supplementary copy, source review, personal settings,
 direct and fetched previews, a template, Active and Finished Sessions and
 Progress. Search buttons appear after typing. Check both the returned form
-and its rendered confirmation. Main navigation must keep its text, font,
+and its rendered confirmation. The shared field spacing change from 10 to
+22 px reaches direct and fetched target inputs. Review density keeps 12 px
+at the sides for the narrow columns. Set the shared field background to
+magenta and check Edit Workout and Suggested schedule. Both use
+`data-aligned` for regular text under bold labels and a 44 px minimum
+height across mixed controls. Fitted selects have a fixed height that
+would prevent notes from growing. My schedule uses the separate reminder
+sheet styles tracked in #439. Main navigation must keep its text, font,
 color, outline and width. Repeat with the original loader and CSS.
 These are production routes with synthetic records and no gallery examples.
 To rehearse a copied renderer, have only the placement import an unmodified

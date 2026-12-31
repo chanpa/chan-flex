@@ -518,6 +518,10 @@ def component_selectors(regions, path, first, lines, key):
             offset = first - start
             if lines == block[offset : offset + len(lines)]:
                 for selector in css_selectors("\n".join(lines)):
+                    # A layout may inherit its old structure, never a mask
+                    # on shared fields, even inside :is().
+                    if re.search(r"\.(?:input|select)-field\b", selector):
+                        continue
                     if path == "program-editor.css":
                         # Only the viewport clearance belongs to the form.
                         # The tablet artwork and title stay with the hero.
