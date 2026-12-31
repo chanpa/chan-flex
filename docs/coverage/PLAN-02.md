@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Workout editor (#434)
+
+`test_mixed_draft` returns a Supplementary placement to a Program,
+reopens it with the original draft ID and checks the reordered alternatives,
+incline, rest and coaching note before Update. `test_nested_program_builder`
+cancels a removal and rep edit, reopens both original prescriptions and
+keeps the unsaved Program description. `test_edit_independent_draft`
+checks that only the placed copy offers a role.
+
 ### Editor field spacing (#454)
 
 `test_shared_field_spacing` checks the cloned role, Supplementary interval,

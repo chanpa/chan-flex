@@ -2,6 +2,18 @@
 
 ## Current browser evidence
 
+### Workout editor (#434)
+
+`test_workout_editor_propagates_shared_designs` checks the [production
+paths](../ui-guide.md#edit-a-workout) at 390 and 1280 px in both themes.
+Temporary markup, symbols, outlines and generated labels reach saved,
+new and reordered rows while the primary submit stays unchanged. Restoring
+the source restores the original result. In a separate rehearsal an unchanged
+copy imported only by New and Edit Program failed the Edit Program hero
+marker at 390 px in light mode, even with the same CSS.
+`test_ui_screenshots_training` retains the four editor baselines.
+`test_workout_save_retry` checks narrow sticky actions during recovery.
+
 ### Private Exercise editor (#433)
 
 `test_exercise_editor_propagates_shared_designs` checks [the editor
@@ -427,11 +439,20 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ## Other evidence and remaining checks
 
+### Workout editor (#434)
+
+The index lists the shared header, cover and ordering controls and links
+the generated positions, recovery and save handlers to browser checks.
+`test_workout_targets_inherit_only_their_retired_styles` rejects a repeated
+rule or local override. `test_workout_renderer_cannot_be_duplicated` rejects
+a second registered definition. Program scheduling and placement details
+remain in #435.
+
 ### Private Exercise editor (#433)
 
 `test_find_private_exercise_creation` checks the generated index and retirement of
 the editor ranges.
-`test_private_editor_loads_only_its_registered_renderer_inside_its_macro` rejects
+`test_editor_loads_only_its_registered_renderer_inside_its_macro` rejects
 moved, duplicate, inline or substituted scripts.
 `test_only_retired_layout_selectors_transfer_once_to_their_owner` and
 `test_retired_viewport_selector_cannot_be_claimed_through_metadata` check scroll

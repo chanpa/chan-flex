@@ -300,8 +300,9 @@ visibility as rows change. Library empty states offer different navigation
 and search actions. Use [draft-actions](ui.md#draft-actions) for the sticky
 footer with Undo, validation feedback, a save label and a Cancel destination
 or embedded dismissal. Exercise creation shares the footer without Undo.
-See [draft pickers](#choose-draft-items) for selection. Editor layout and ordering
-continue in #434 and #435.
+See [draft pickers](#choose-draft-items) for selection and the
+[Workout editor](#edit-a-workout) for targets and ordering.
+Program placement details and scheduling continue in #435.
 
 Run `test_shared_empty_draft_change` in `e2e/test_ui_regressions.py` to
 rebuild with a larger title, check both editors and a Library no-match
@@ -431,8 +432,32 @@ at 390 and 1280 px in both themes with synthetic data and no gallery callers.
 Escape returns focus to the opener. Correcting the errors appends the new
 choice without losing earlier order, notes or load. Workout detail retains its
 duration and notes. Run the separate [spacing check](#change-field-spacing)
-for base density changes. The remaining shared disclosure and Workout layout
-rules belong to the Program and Workout migrations.
+for base density changes. Program disclosure styles continue in #435.
+
+## Edit a Workout
+
+[Workout layout](ui.md#workout-layout) places the form and shared sticky
+actions together. The only other form, [assignment sources](ui.md#assignment-sources),
+adds a Library copy directly to an existing Program. It stays outside the draft
+because the two actions submit different data. Use the picker to add a placement
+to an unsaved Program.
+
+| Production path | Inputs and behavior |
+| --- | --- |
+| New and Edit Program, New and Edit Workout | [Draft heading](ui.md#draft-heading) adds a template action to the plan breadcrumb except on Edit Program. [Draft hero](ui.md#draft-hero) presents the name, counts and [cover choices](ui.md#draft-covers). The same six radios also serve both Workout settings views. |
+| Library, Add Workout in an existing Program, placement edit and embedded creation or update | [Workout form](ui.md#workout-form) keeps the draft identity and edit revision. Only placements have a role. Embedded validation returns the unsaved choices to the parent. Final submission belongs to the Program. |
+| Initial, restored and browser-created rows | [Workout position](ui.md#workout-position) groups [targets](ui.md#draft-targets), coaching notes and the replacement action by occurrence. The read-only preview cannot edit or reorder choices. [Draft order](ui.md#draft-order) serves Program placements and the cloned position and choice controls. Moving an option keeps its fields. Moving a position carries every option. |
+| Rejection, retry, template replacement and Undo | [Workout save](ui.md#workout-save) uses shared saving and draft feedback. A rejected option opens for correction. [Workout recovery](ui.md#workout-recovery) restores draft data and template origin together. |
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_workout_editor.py e2e/test_workout_creation.py e2e/test_ui_regressions.py::test_ui_screenshots_training`.
+The propagation test adds visible ◆ markers to shared content, changes
+the cloned symbols and outlines the hero, cover choices, rows and target
+labels in a disposable build. It checks all four theme and width combinations
+before, during and after the edit, including saved and freshly added positions.
+Submit labels and styling stay unchanged. These are production paths with
+synthetic data. To rehearse a copy, import an unchanged copy of
+`components/workout_editor.html` in `programs/new.html` only. The Program hero
+must fail its marker check even with shared CSS.
 
 ## Ask for one value
 
@@ -466,7 +491,7 @@ git diff -- docs/ui.toml docs/ui.md
 The tests regenerate twice and compare the checked-in output, reconcile
 every source line, and compare issue counts with the registry. To check a
 single area independently, count matching records, for example
-`grep -c '= "#434 ' docs/ui.toml` for Workout editor ranges. Direct consumer links show
+`grep -c '= "#435 ' docs/ui.toml` for Program editor ranges. Direct consumer links show
 the first matching line per template or script. Template references also
 trace literal route names, imports, inheritance and includes. Follow those
 links through the shared templates to find indirect consumers.

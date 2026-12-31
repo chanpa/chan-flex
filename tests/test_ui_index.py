@@ -159,7 +159,7 @@ def test_find_styles_by_rollout():
         ("dashboard.css", ".reminder-row", "#439"),
         ("dashboard.css", "details[open] > .reminder-toggle svg", "#439"),
         ("editors.css", ".draft-picker::backdrop", "[draft-picker]"),
-        ("plans.css", ".workout-builder .draft-hero .tag", "#434"),
+        ("plans.css", ".workout-builder .draft-hero .tag", "[draft-hero]"),
         ("base.css", ".publication-panel", "[publication-panel]"),
         ("progress.css", ".training-calendar", "#441"),
         ("sessions.css", ".history-search", "#440"),
@@ -263,7 +263,9 @@ def test_find_shared_draft_components():
     assert "components/draft_actions.html" in empty and "draft-items" in empty
     for component in ("draft-items", "draft-actions"):
         entry = index.split(f"### {component}\n")[1].split("\n###")[0]
-        assert "programs/new.html" in entry and "workouts/new.html" in entry
+        assert (
+            "programs/new.html" in entry and "components/workout_editor.html" in entry
+        )
         assert "e2e/" in entry
 
 
@@ -426,3 +428,22 @@ def test_find_private_exercise_creation():
     ):
         assert f"### {purpose}\n" in index
     assert "#433 " not in index
+
+
+def test_find_workout_editor_and_recovery():
+    index = generate()
+    for component in ("draft-heading", "draft-hero", "draft-order"):
+        entry = index.split(f"### {component}\n")[1].split("\n###")[0]
+        assert (
+            "programs/new.html" in entry and "components/workout_editor.html" in entry
+        )
+    for component in (
+        "workout-position",
+        "choice-order",
+        "workout-save",
+        "workout-recovery",
+    ):
+        entry = index.split(f"### {component}\n")[1].split("\n###")[0]
+        assert "static/workout-draft.js" in entry
+        assert "e2e/" in entry
+    assert "#434 " not in index

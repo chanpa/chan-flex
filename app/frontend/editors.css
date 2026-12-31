@@ -222,7 +222,7 @@ html:has(.draft-picker[open]) { overflow:hidden; }
 body > main:has(.workout-builder) { padding-top:24px; }
 .workout-builder .breadcrumbs { @apply text-xs sm:text-sm lg:text-base; }
 .workout-builder .panel h2 { font-weight:700; letter-spacing:-.03em; }
-.workout-builder .panel h2 span { font-size:16px; }
+.workout-builder h2 span { font-size:16px; color:var(--muted); margin-left:5px; }
 .workout-builder .draft-hero .tag { font-size:13px; letter-spacing:.12em; }
 .workout-builder .draft-hero h1.display { text-transform:uppercase; }
 .draft-hero p:not(.tag) { color:#ccd0ce; }
@@ -340,8 +340,8 @@ body > main:has(#workout-draft) { padding-bottom:20px; }
     scroll-margin-block:22px 110px;
 }
 #positions .draft-row > * { grid-area:1/1; }
-#positions .draft-position-actions { z-index:1; place-self:start end; gap:4px; padding-block:2px; }
-#positions .draft-position-actions button { min-height:36px; width:36px; border-radius:9px; }
+.draft-tools[data-order=position] { z-index:1; place-self:start end; gap:4px; padding-block:2px; }
+.draft-tools[data-order=position] button { min-height:36px; width:36px; border-radius:9px; }
 #positions .draft-order:disabled { color:var(--muted); cursor:default; }
 #positions summary { display:block; padding:0; list-style:none; }
 #positions summary::-webkit-details-marker { display:none; }
@@ -390,7 +390,7 @@ body > main:has(#workout-draft) { padding-bottom:20px; }
     .workout-editor .draft-hero { background-image:linear-gradient(90deg,#090b0bf5,#090b0b7a 65%,#090b0b22),linear-gradient(0deg,#000b,transparent 85%),var(--art); }
     #workout-draft .panel.grid { gap:12px; }
     #positions summary .tag { letter-spacing:.065em; }
-    #positions .draft-position-actions button { min-height:38px; }
+    .draft-tools[data-order=position] button { min-height:38px; }
     #positions .draft-choice .draft-order { width:40px; }
 }
 @media (min-width:601px) and (max-width:780px) {
@@ -419,3 +419,14 @@ html:has(#child-editor[open]) { overflow:hidden; }
 .template-picker [data-template-results] { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; margin-top:12px; max-height:min(40dvh,410px); min-height:65px; }
 #template-undo:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-block:12px; background:var(--card); padding:10px 16px; border:1px solid var(--border); border-radius:14px; }
 #template-undo button { margin-left:12px; padding-block:6px; }
+
+@media (max-width:600px) {
+    .exercise-builder form [class~=tag], .exercise-builder legend { font-size:14px; }
+    .workout-builder label { font-size:14px; }
+}
+
+.draft-covers label { transition: transform .18s; }
+.draft-covers label:hover { transform: translateY(-2px); }
+
+.assignment-sources h2 { @apply font-bold text-xl mb-2; }
+.assignment-sources section:first-child h2 { @apply mb-4; }

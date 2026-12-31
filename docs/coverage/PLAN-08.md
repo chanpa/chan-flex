@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Workout editor (#434)
+
+`test_mixed_draft` applies a template and undoes it in a personal and
+a nested draft. It checks the original draft ID, load and coaching note.
+`test_personal_template_undo` returns from a nested Exercise by Back,
+restores focus, undoes replacement and later saves a separate copy with
+the two original rep targets.
+
 ### Draft pickers (#432)
 
 `test_picker_propagation` searches for Beginner and Full Body, previews

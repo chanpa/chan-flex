@@ -2,6 +2,18 @@
 
 ## Current browser evidence
 
+### Workout editor (#434)
+
+`test_mixed_draft` exercises both editor contexts. It applies and undoes a
+template, focuses the rejected Cardio choice, restores a removed option and
+moves an option up and down by keyboard with its load and note intact. It
+also moves a whole group, undoes its removal and checks the saved order.
+`test_workout_save_retry` blocks a second submit during a held request and
+retries a failed save with the same draft ID and reps. At 320 × 568 with
+150% text, the focused field remains above the sticky actions.
+`test_empty_workout_recovery` retains the cover and identity on rejection.
+`test_back_after_saving_populated_draft` checks history after saving.
+
 ### Private Exercise editor (#433)
 
 `test_exercise_editor_propagates_shared_designs` cancels with Escape, returns
@@ -66,6 +78,13 @@ For #373, `test_reuse_workout_and_review_library_changes` changes the placement 
 `test_empty_workout_recovery` corrects a blank name at 390 px, checks Cover 6 and the original draft token, opens template previews, enters duration and incline with units and verifies the saved cover.
 
 ## Other evidence and remaining checks
+
+### Workout editor (#434)
+
+`test_draft_retries_are_atomic` rejects invalid values without creating
+a Workout and returns the same saved URL on retry. `test_edit_prescription_draft`
+rejects a repeated source and a stale revision. `test_workout_save_announces_progress`
+checks both forms expose a live status for their external save action.
 
 `test_back_restored_draft_accepts_changes_once` submits a changed name with the original Program or Workout token and verifies both copies and the stable retry URL.
 
