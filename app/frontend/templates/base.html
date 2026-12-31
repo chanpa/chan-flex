@@ -41,6 +41,8 @@
         {% macro library_return(identity) -%}
             {{ library_suffix ~ "#item-" ~ identity if library_suffix else "" }}
         {%- endmacro %}
+        {% from "components/resume.html" import resume_links, availability with context %}
+        {% if resume_sessions %}{{ resume_links(resume_sessions) }}{% endif %}
         {% if current_user %}
             <template id="session-sheet">
                 <dialog class="session-sheet">
@@ -56,8 +58,6 @@
             </template>
             <script src="/static/session-dialogs.js?v={{ asset_versions['session-dialogs.js'] }}"></script>
         {% endif %}
-        {% from "components/resume.html" import resume_links, availability with context %}
-        {% if resume_sessions %}{{ resume_links(resume_sessions) }}{% endif %}
         <main id="content" tabindex="-1" class="py-6 sm:py-10">
             {% block content %}{% endblock %}
         </main>

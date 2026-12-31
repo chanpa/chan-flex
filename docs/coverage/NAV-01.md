@@ -9,6 +9,9 @@
 and Progress. At 390 and 1280 px it verifies the New Program and New Workout
 breadcrumbs and the Exercise editor’s My exercise heading before checking
 that each omits the strip.
+`test_library_tabs_stay_put_with_long_names` checks that the shell shows
+01:00:00 while results.js is delayed. Programs, Workouts and Exercises keep
+the same tab position through script completion at 320, 390 and 1280 px.
 `test_training_propagation` dismisses Create by keyboard on Dashboard and
 Current and verifies that focus returns to its trigger.
 

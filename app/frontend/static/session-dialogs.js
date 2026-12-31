@@ -294,8 +294,24 @@ function guardAvailability() {
 guardAvailability();
 
 function elapsedClock() {
-  document.addEventListener("DOMContentLoaded", () => {
-    const clocks = Array.from(
+  let clocks = [];
+  function tick() {
+    const now = Date.now();
+    for (const { clock, start } of clocks) {
+      const seconds = Math.max(0, Math.floor((now - start) / 1000));
+      clock.textContent = [
+        ...(seconds >= 3600 ? [Math.floor(seconds / 3600)] : []),
+        Math.floor(seconds / 60) % 60,
+        seconds % 60,
+      ]
+        .map((value) => String(value).padStart(2, "0"))
+        .join(":");
+    }
+  }
+
+  function discover() {
+    const running = clocks.length > 0;
+    clocks = Array.from(
       document.querySelectorAll("time[data-started]"),
       (clock) => ({
         clock,
@@ -303,23 +319,15 @@ function elapsedClock() {
       }),
     );
     if (!clocks.length) return;
-    function tick() {
-      const now = Date.now();
-      for (const { clock, start } of clocks) {
-        const seconds = Math.max(0, Math.floor((now - start) / 1000));
-        clock.textContent = [
-          ...(seconds >= 3600 ? [Math.floor(seconds / 3600)] : []),
-          Math.floor(seconds / 60) % 60,
-          seconds % 60,
-        ]
-          .map((value) => String(value).padStart(2, "0"))
-          .join(":");
-      }
-    }
     tick();
+    if (running) return;
     setInterval(tick, 1000);
     window.addEventListener("pageshow", tick);
-  });
+  }
+
+  // Size the shell before Library tabs render, then include clocks in main.
+  discover();
+  document.addEventListener("DOMContentLoaded", discover);
 }
 elapsedClock();
 

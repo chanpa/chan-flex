@@ -542,3 +542,25 @@ async def test_retry_training_start(browser, browser_app, path):
     await expect(
         page.get_by_role("heading", name="Browser Test Workout")
     ).to_be_visible()
+
+
+@pytest.mark.parametrize("path", ["/", "/programs"])
+async def test_create_stays_open_when_training_script_arrives(
+    browser, browser_app, path
+):
+    page = await signed_in_page(browser, browser_app, 1280)
+    pending = asyncio.Queue()
+    await page.route("**/static/training.js?*", pending.put_nowait)
+    await page.goto(browser_app["base_url"] + path, wait_until="commit")
+    script = await asyncio.wait_for(pending.get(), timeout=10)
+    create = page.locator("summary").filter(has_text="Create")
+    try:
+        await create.click()
+        await expect(page.get_by_role("link", name="New Program")).to_be_visible()
+    finally:
+        await script.continue_()
+    dialog = page.get_by_role("dialog", name="Create")
+    await expect(dialog).to_be_in_viewport(ratio=1)
+    await expect(dialog.get_by_role("link", name="New Program")).to_be_visible()
+    await page.keyboard.press("Escape")
+    await expect(create).to_be_focused()

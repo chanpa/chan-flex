@@ -9,11 +9,14 @@ function enhanceCreate() {
       dialog.firstElementChild.append(...links.children);
       links.remove();
       trigger.setAttribute("aria-haspopup", "dialog");
-      trigger.addEventListener("click", (event) => {
-        event.preventDefault();
+      function openCreate() {
         menu.open = true;
         document.body.append(dialog);
         dialog.showModal();
+      }
+      trigger.addEventListener("click", (event) => {
+        event.preventDefault();
+        openCreate();
       });
       dialog.addEventListener("click", (event) => {
         if (event.target === dialog) dialog.close();
@@ -23,6 +26,7 @@ function enhanceCreate() {
         dialog.remove();
         menu.open = false;
       });
+      if (menu.open) openCreate();
     }
   }
 }
