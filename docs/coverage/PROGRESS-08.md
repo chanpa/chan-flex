@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Progress charts and attempts (#442)
+
+`test_progress_steps_through_filtered_attempts` checks keyboard movement, disabled
+limits, restore on reload and Back, and return focus on close.
+`test_attempt_without_javascript` uses Enter on Workout and Exercise points to
+reach the table row, open its report and return.
+`test_retry_exercise_metric_with_attempt_selected` retries the same failed volume
+change from a selected weight point.
+
 ### Progress filters and calendar (#441)
 
 `test_progress_native_dates` submits a custom range on all four tabs with

@@ -139,7 +139,7 @@ async def test_progress_back_restores_selection_and_keeps_account_controls(
         f"{subject}_id={browser_app[subject + '_id']}&metric=volume&range=all"
     )
     panel = page.locator("#attempt-details")
-    await page.locator(".trend-panel svg a").last.press("Enter")
+    await page.locator("[data-trend-panel] svg a").last.press("Enter")
     await expect(panel).to_be_focused()
     selected = page.url
     await page.locator("select[name=metric]").select_option("reps")

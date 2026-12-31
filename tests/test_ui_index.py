@@ -147,7 +147,7 @@ def test_find_styles_by_rollout():
     for filename, selector, issue in (
         ("base.css", ".exercise-search-wrapper", "[exercise-search]"),
         ("base.css", ".exercise-results-dropdown", "[exercise-search]"),
-        ("base.css", ".progress-stat", "#442"),
+        ("base.css", ".progress-stat", "[hold-metrics]"),
         ("base.css", ".workout-badge", "[workout-badge]"),
         ("base.css", ".dashboard-program-header", "[program-header]"),
         ("base.css", ".ui-icon", "[icon]"),
@@ -602,7 +602,7 @@ def test_find_session_history_and_report():
         ),
         "report-grid": ("sessions/detail.html",),
         "cardio-outcome": ("sessions/active.html", "sessions/_results.html"),
-        "record-summary": ("progress/_exercise.html", "sessions/_results.html"),
+        "record-summary": ("progress/_exercise_points.html", "sessions/_results.html"),
     }.items():
         entry = index.split(f"### {owner}\n")[1].split("\n###")[0]
         consumers = entry.split("**Consumers**")[1]
@@ -623,3 +623,23 @@ def test_find_progress_replacements():
     )
     tabs = index.split("### collection-tabs\n")[1].split("\n###")[0]
     assert "progress/_header.html" in tabs
+
+
+def test_find_progress_results():
+    index = generate()
+    for owner, callers in {
+        "metric-card": ("_metrics", "_exercise", "_plan_totals"),
+        "chart-action": (
+            "_controls",
+            "_overview",
+            "_exercise",
+            "_workouts",
+            "_programs",
+        ),
+        "attempt-details": ("_exercise", "_workouts"),
+        "period-plot": ("_overview", "_programs"),
+    }.items():
+        entry = index.split(f"### {owner}\n")[1].split("\n###")[0]
+        for caller in callers:
+            assert f"progress/{caller}.html" in entry
+    assert "#442 " not in index

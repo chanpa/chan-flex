@@ -694,7 +694,13 @@ async def test_progress_all_history_preserves_subject(browser, browser_app, widt
 
 
 @pytest.mark.parametrize("browser_app", ["fresh"], indirect=True)
-async def test_phone_workout_chart_with_eleven_attempts(browser, browser_app):
+@pytest.mark.parametrize(
+    "width,theme",
+    [(320, "dark"), (390, "light"), (390, "dark"), (1280, "light"), (1280, "dark")],
+)
+async def test_phone_workout_chart_with_eleven_attempts(
+    browser, browser_app, width, theme
+):
     engine = create_engine(browser_app["database_url"])
     with Session(engine) as db:
         program = db.get(Program, browser_app["program_id"])
@@ -724,24 +730,27 @@ async def test_phone_workout_chart_with_eleven_attempts(browser, browser_app):
             )
         db.commit()
     engine.dispose()
-    page = await signed_in_page(browser, browser_app, 320, height=568)
+    page = await signed_in_page(browser, browser_app, width, height=568)
+    await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
     base = browser_app["base_url"] + "/progress/"
-    await page.goto(base + f"programs?program_id={browser_app['program_id']}")
-    await page.evaluate("document.fonts.ready")
-    title = page.get_by_role("heading", name="Strength 4×")
-    assert await title.evaluate(
-        "el => el.offsetHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)"
-    )
-    filters = page.get_by_role("button", name="Filter", exact=True)
-    await expect(filters.locator("svg")).to_be_visible()
-    await expect(filters.locator("span")).to_be_hidden()
-    await filters.click()
-    await expect(page.locator("#progress-scope")).to_be_visible()
+    if width == 320:
+        await page.goto(base + f"programs?program_id={browser_app['program_id']}")
+        await page.evaluate("document.fonts.ready")
+        title = page.get_by_role("heading", name="Strength 4×")
+        assert await title.evaluate(
+            "el => el.offsetHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)"
+        )
+        filters = page.get_by_role("button", name="Filter", exact=True)
+        await expect(filters.locator("svg")).to_be_visible()
+        await expect(filters.locator("span")).to_be_hidden()
+        await filters.click()
+        await expect(page.locator("#progress-scope")).to_be_visible()
     await page.goto(
         base
         + f"workouts?workout_id={browser_app['workout_id']}&range=custom&start=2025-01-01&end=2025-01-11&metric=volume"
     )
     chart = page.locator(".workout-chart")
+    await expect(page.locator("html")).to_have_css("color-scheme", theme)
     await expect(chart.locator("a")).to_have_count(11)
     await assert_chart_labels_fit(chart)
     measures = page.get_by_role("group", name="Chart measure")

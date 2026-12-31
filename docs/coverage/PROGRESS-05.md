@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Progress charts and attempts (#442)
+
+`test_metric_propagation` matches a 682 kg Workout point to the anchored row and
+its report while the summary includes the earlier 480 kg.
+`test_phone_workout_chart_with_eleven_attempts` checks tick placement and keyboard
+focus at 320 px and in both themes at 390 and 1280 px.
+
 `test_phone_workout_chart_with_eleven_attempts` checks an eleven-attempt plot at 320 px. Every scale label fits beside its grid line, visible dates fit inside the chart and selecting the last measure with Enter keeps the chart in view and focus on that button. The Program filter retains its accessible name in the compact layout.
 
 `test_progress_steps_through_filtered_attempts` checks both ends of a custom range and the link to the exact Finished Session at 390 and 1280 px. Keyboard selection, reload, Close selection and browser Back preserve the filtered history.

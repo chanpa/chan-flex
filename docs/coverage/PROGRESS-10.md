@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Progress charts and attempts (#442)
+
+`test_cardio_exercise_chart_selection_and_drilldown` checks the 2:40 min/100m
+point, attempt and table after choosing a swim, switching distance and pace, and
+filtering to one Workout. The row date matches the accessible point and the report
+link leads to the selected swim. The subsequent rower uses min/500m.
+
 `e2e/test_cardio_exercise_progress.py::test_cardio_exercise_chart_selection_and_drilldown` verifies the metric list, metres, swimming pace per 100 m and rowing pace per 500 m on mobile and desktop Chromium. It applies Program and Workout filters, opens the selected session’s efforts by touch or keyboard, and follows the Finished Session link. This also covers the cardio Exercise portions of PROGRESS-03, PROGRESS-04, PROGRESS-08 and PROGRESS-09. The PROGRESS-11 journey checks that a 2-minute milestone effort remains distinct from its 8-minute aggregate chart point.
 
 `test_cardio_exercise_chart_selection_and_drilldown` also verifies the lower-is-faster pace cue and the selected swimming efforts after browser Back on touch and desktop.

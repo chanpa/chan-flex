@@ -1,4 +1,3 @@
-{# Reserve space on the right so the most recent session always has a label. #}
 {% macro session_dates(rows, date_field) %}
     {% set axis = namespace(right=720) %}
     {% for row in rows|reverse %}

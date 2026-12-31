@@ -1,7 +1,7 @@
 {% from "components/icon.html" import icon %}
 {% import "progress/_metrics.html" as metric_ui with context %}
 {% import "progress/_controls.html" as controls with context %}
-{% import "progress/_dates.html" as axis %}
+
 <div id="progress-view" class="card-stack plan-progress">
     <section
         class="plan-report"
@@ -33,7 +33,9 @@
                 {% include "progress/_plan_totals.html" %}
                 <div class="progress-analysis">
                     <div
-                        class="panel trend-panel"
+                        class="panel"
+                        data-progress-panel
+                        data-trend-panel
                         id="chart-view"
                         tabindex="-1"
                     >
@@ -43,68 +45,7 @@
                                 role="group"
                                 aria-label="{{ metric_label }} by Workout attempt"
                             >
-                                <svg
-                                    class="w-full workout-chart"
-                                    style="min-width:{{ attempts|length * 24 }}px"
-                                    viewBox="0 0 720 240"
-                                    role="group"
-                                    aria-labelledby="workout-chart-title workout-chart-description"
-                                    preserveAspectRatio="none"
-                                >
-                                    <title id="workout-chart-title">
-                                        {{- metric_label ~ ' for ' ~ workout.name -}}
-                                    </title>
-                                    <desc id="workout-chart-description">
-                                        Each point represents one qualifying
-                                        Finished Session. Select a point to open
-                                        its details. Missing measurements appear
-                                        as gaps.
-                                    </desc>
-                                    {{ controls.series("minutes" if metric=="cardio_duration" else metric_ui.units[metric]) }}
-                                    {% for attempt in attempts %}
-                                        {% if attempt.value is not none %}
-                                            <a
-                                                href="#attempt-{{ attempt.id }}"
-                                                aria-label="{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}. Inspect attempt"
-                                            >
-                                                {% set tooltip %}
-                                                    {{ attempt.local_date.strftime('%b %-d, %Y') }}:
-                                                    {{ attempt.value_display }}
-                                                {% endset %}
-                                                <title>
-                                                    {{- tooltip.split()|join(" ") -}}
-                                                </title>
-                                                {{ controls.attempt_target(attempt, attempts|length) }}
-                                                <circle
-                                                    cx="{{ attempt.chart_x }}"
-                                                    cy="{{ attempt.chart_y }}"
-                                                    r="13"
-                                                    fill="transparent"
-                                                />
-                                                {% if attempt.prescription_change %}
-                                                    <rect
-                                                        class="change-mark"
-                                                        x="{{ attempt.chart_x-5 }}"
-                                                        y="{{ attempt.chart_y-5 }}"
-                                                        width="10"
-                                                        height="10"
-                                                        fill="var(--gold)"
-                                                    />
-                                                {% else %}
-                                                    <circle
-                                                        cx="{{ attempt.chart_x }}"
-                                                        cy="{{ attempt.chart_y }}"
-                                                        r="7"
-                                                        fill="var(--accent)"
-                                                        stroke="var(--card)"
-                                                        stroke-width="3"
-                                                    />
-                                                {% endif %}
-                                            </a>
-                                        {% endif %}
-                                    {% endfor %}
-                                    {{ axis.session_dates(attempts, "local_date") }}
-                                </svg>
+                                {% include "progress/_series.html" %}
                             </div>
                             {% include "progress/_plan_chart.html" %}
                         {% endif %}
@@ -116,16 +57,17 @@
             {% if has_matches %}
                 {% include "progress/_attempt.html" %}
                 {% include "progress/_history.html" %}
-                <div class="panel plan-history history-details overflow-x-auto">
+                <div
+                    class="panel"
+                    data-progress-panel
+                    data-plan-history
+                    data-history-details
+                >
                     <div class="chart-heading">
                         <h2>Session history</h2>
                         {{ controls.table_link("chart-view","Show chart","Progress") }}
                     </div>
-                    <table
-                        id="plan-table"
-                        tabindex="-1"
-                        class="progress-table w-full"
-                    >
+                    <table id="plan-table" tabindex="-1" class="progress-table">
                         <caption class="sr-only">
                             {{ metric_label }} and details for each qualifying
                             Workout attempt

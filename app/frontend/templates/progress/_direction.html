@@ -1,0 +1,6 @@
+{% macro comparison_tag(item) %}
+    <span
+        class="tag {{ 'progress-up' if item.direction == 'up' else 'progress-down' if item.direction == 'down' else 'text-faint' }}"
+        >{{ item.label }}</span
+    >
+{% endmacro %}

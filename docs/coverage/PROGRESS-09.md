@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Progress charts and attempts (#442)
+
+`test_cardio_exercise_chart_selection_and_drilldown` checks the selected pace,
+filters, marker and two saved notes after Back. `test_progress_filter_history`
+checks that browser storage omits session identifiers and training content.
+
 ### Progress filters and calendar (#441)
 
 `test_progress_subject_picker_updates_results` selects a different Program
@@ -53,6 +59,11 @@ the same name and privacy label.
 `test_cardio_exercise_chart_selection_and_drilldown` verifies that Back restores the Exercise URL with Program, Workout, metric and selected efforts after a session visit.
 
 ## Other evidence and remaining checks
+
+HTTP cases `test_program_progress_rejects_another_persons_program`,
+`test_workout_progress_rejects_another_persons_workout` and
+`test_shared_exercise_progress_shows_only_current_users_history` check account
+boundaries.
 
 `test_progress_ignores_return_urls_outside_detail_pages` also checks the saved and published Workout and Exercise collections and the older addresses for private Exercises and Discover Workouts.
 

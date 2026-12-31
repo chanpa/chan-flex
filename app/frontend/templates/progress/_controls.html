@@ -195,7 +195,7 @@
                 data-measure="{{ key }}"
                 aria-pressed="{{ 'true' if key==metric else 'false' }}"
             >
-                {{ metric_ui.glyph(key) }}{{ label }}{{ icon('check' if key==metric else 'next',17) }}
+                {{ metric_ui.metric_glyph(key) }}{{ label }}{{ icon('check' if key==metric else 'next',17) }}
             </button>
         {% endfor %}
     </dialog>
@@ -243,7 +243,7 @@
     {{ plot.target(point.chart_x, 646 / count) }}
 {% endmacro %}
 
-{% macro series(unit) %}
+{% macro series(unit, chart_ticks, chart_segments) %}
     <text x="0" y="18" class="chart-axis chart-unit">{{ unit }}</text>
     {{ gradient() }}
     {{ plot.guides(chart_ticks, 646, 58) }}

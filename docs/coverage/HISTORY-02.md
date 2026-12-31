@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Progress charts and attempts (#442)
+
+`test_cardio_exercise_chart_selection_and_drilldown` opens the selected swim
+report and checks Back restores its two notes, selected marker and filtered URL.
+`test_metric_propagation` changes comparison tags on both Workout details and the
+report without changing their headings.
+
 ### Session history and reports (#440)
 
 `test_finished_report` compares the same 682 kg attempt on its direct page,

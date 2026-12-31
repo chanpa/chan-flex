@@ -13,19 +13,28 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 
 
 def edited_templates(env):
-    edits = {}
     switch = '{{ short_labels.get(label,label) if name=="metric" else label }}'
-    for path, changes in {
-        "progress/_controls_script.html": {"Apply range": "Apply dates"},
-        "progress/_controls.html": {
-            '"Choose " ~': '"Pick " ~',
-            '"From",start_date': '"Starts on",start_date',
-            "<span>Filter</span>": "<span>Scope</span>",
-            switch: f"<u>{switch}</u>",
-            "No results in this range": "•No results in this range",
+    return overlay(
+        env,
+        {
+            "progress/_controls_script.html": {"Apply range": "Apply dates"},
+            "progress/_controls.html": {
+                '"Choose " ~': '"Pick " ~',
+                '"From",start_date': '"Starts on",start_date',
+                "<span>Filter</span>": "<span>Scope</span>",
+                switch: f"<u>{switch}</u>",
+                "No results in this range": "•No results in this range",
+            },
+            "progress/_focused.html": {
+                "{% if first != last %}": "•{% if first != last %}"
+            },
         },
-        "progress/_focused.html": {"{% if first != last %}": "•{% if first != last %}"},
-    }.items():
+    )
+
+
+def overlay(env, replacements):
+    edits = {}
+    for path, changes in replacements.items():
         source, _, _ = env.loader.get_source(env, path)
         for token, replacement in changes.items():
             assert source.count(token) == 1, (path, token)
@@ -151,3 +160,208 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
                 ) as swap:
                     await action.click()
                 response = await swap.value
+
+
+def result_templates(env, phase):
+    if phase == "edit":
+        return overlay(
+            env,
+            {
+                "progress/_metrics.html": {
+                    "{{ metric_glyph(key) }}{{ label }}": "{{ metric_glyph(key) }}<u>•{{ label }}</u>"
+                }
+            },
+        )
+    if phase == "details":
+        return overlay(
+            env,
+            {
+                "progress/_frequency_chart.html": {
+                    "{{ tick }}": "{{ tick }}·",
+                    'stroke-width="1"': 'stroke-width="3"',
+                },
+                "progress/_plan_chart.html": {"Select a {{": "Choose a {{"},
+                "progress/_efforts.html": {
+                    ">+{{ record.improvement": ">↑{{ record.improvement"
+                },
+                "progress/_history.html": {"<b>{{ value }}</b>": "<b>●{{ value }}</b>"},
+                "progress/_attempt.html": {"<span></span": "◆<span></span"},
+                "progress/_controls.html": {"{{ icon(glyph) }}": "{{ icon(glyph) }}•"},
+                "progress/_direction.html": {"{{ item.label }}": "★{{ item.label }}"},
+            },
+        )
+    return env
+
+
+async def check_result_edits(page, kind, body, changed):
+    chart = page.locator("[data-trend-panel]")
+    guide = chart.locator("svg line").first
+    await expect(guide).to_have_css("stroke-width", "3px" if changed else "1px")
+    ticks = chart.locator(".chart-axis[text-anchor=end]")
+    assert all(t.endswith("·") == changed for t in await ticks.all_text_contents())
+    assert ("Choose a " if changed else "Select a ") in await chart.locator(
+        ".plot-hint"
+    ).inner_text()
+    for selector, mark in [
+        ("a.chart-action", "•"),
+        (".award-value small", "↑"),
+        (".history-entry > b", "●"),
+        ("#attempt-result", "◆"),
+    ]:
+        texts = await page.locator(selector).all_text_contents()
+        if selector.startswith(".history") and kind == "overview":
+            assert not texts
+        elif selector.startswith("#attempt") and kind in ("overview", "program"):
+            assert not texts
+        else:
+            assert texts and all((mark in text) == changed for text in texts)
+        if mark != "•":
+            assert body.count(mark) == (len(texts) if changed else 0)
+
+
+async def check_metric_result(page, kind, session):
+    exercise = kind == "exercise"
+    series = page.locator("[data-trend-panel] svg a").last
+    value = "62 kg" if exercise else "682 kg"
+    await expect(series).to_have_accessible_name(re.compile(value))
+    selected = page.locator(".progress-metric button[aria-pressed=true]")
+    await expect(selected).to_have_text("62 kg" if exercise else "1,162 kg")
+    table = "Show frequency table" if kind == "overview" else "Show table"
+    await page.get_by_role("link", name=table, exact=True).click()
+    row = page.get_by_role("table").get_by_role("row").filter(has_text=value)
+    await expect(row).to_be_visible()
+    if kind in ("exercise", "workout"):
+        await expect(row.locator(f'a[href="{session}"]')).to_be_visible()
+        assert await series.get_attribute("href") == "#" + await row.get_attribute("id")
+    else:
+        href = await row.get_by_role("link").get_attribute("href")
+        assert href.split("#")[0] == await series.get_attribute("href")
+    await page.get_by_role("link", name="Show chart", exact=True).click()
+    await expect(series).to_be_visible()
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_metric_propagation(browser, browser_app, theme, width, monkeypatch):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
+    original = templates.env
+    base = browser_app["base_url"] + "/progress"
+    session = f"/sessions/{browser_app['current_session_id']}"
+    baseline = {}
+    for phase in ("baseline", "edit", "details", "restore"):
+        edited = phase == "edit"
+        monkeypatch.setattr(templates, "env", result_templates(original, phase))
+        for kind in ("overview", "exercise", "workout", "program"):
+            path = (
+                "?"
+                if kind == "overview"
+                else f"/{kind}s?{kind}_id={browser_app[kind + '_id']}&"
+            )
+            metric = "weight" if kind == "exercise" else "volume"
+            periods = page.get_by_role("group", name="Period")
+            for period in ("1Y", "4W", "3M"):
+                if period == "1Y":
+                    response = await page.goto(
+                        base + path + f"metric={metric}&range=1y"
+                    )
+                    await expect(page.locator("html")).to_have_css(
+                        "color-scheme", theme
+                    )
+                else:
+                    async with page.expect_response(
+                        lambda r: r.request.headers.get("hx-request") == "true"
+                    ) as request:
+                        await periods.get_by_role("button", name=period).click()
+                    response = await request.value
+                assert response.ok
+                body = await response.text()
+                assert ("<h1" in body) == (period == "1Y")
+                await expect(periods.get_by_role("button", pressed=True)).to_have_text(
+                    period
+                )
+                more = page.get_by_text("More totals", exact=True)
+                if await more.count():
+                    await more.click()
+                labels = page.locator(".metric-label")
+                count = await labels.count()
+                assert count >= 4
+                assert body.count("<u>•") == (count if edited else 0)
+                heading = await page.get_by_role("heading", level=1).screenshot()
+                text = await labels.all_inner_texts()
+                if phase == "baseline":
+                    baseline[kind, period] = heading, text
+                expected_heading, names = baseline[kind, period]
+                assert heading == expected_heading
+                assert text == [("•" if edited else "") + name for name in names]
+                if edited:
+                    await expect(labels.locator("u")).to_have_count(count)
+                    assert await labels.locator("u").evaluate_all(
+                        """items => items.every(item => item.offsetWidth &&
+                           getComputedStyle(item).textDecorationLine === "underline")"""
+                    )
+                await check_result_edits(page, kind, body, phase == "details")
+                await check_metric_result(page, kind, session)
+        workout = f"/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
+        for path in (workout, session):
+            await page.goto(browser_app["base_url"] + path)
+            changes = await page.locator(".progress-up").all_text_contents()
+            assert changes and all(
+                ("★" in change) == (phase == "details") for change in changes
+            )
+            await expect(page.get_by_role("heading", level=1)).not_to_contain_text("★")
+    await page.close()
+
+
+async def test_retry_exercise_metric_with_attempt_selected(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    base = browser_app["base_url"]
+    subject = browser_app["exercise_id"]
+    await page.goto(
+        f"{base}/progress/exercises?exercise_id={subject}&range=4w&metric=weight"
+    )
+    await page.locator("[data-trend-panel] svg a").last.press("Enter")
+    selected = page.url
+    result = page.locator("#attempt-details")
+    await expect(result).to_contain_text("62 kg")
+    volume = page.get_by_role("group", name="Chart measure").get_by_role(
+        "button", name="Training volume"
+    )
+    await page.route(
+        "**/progress/exercises?*", lambda route: route.fulfill(status=503), times=1
+    )
+    await volume.press("Enter")
+    await expect(page.get_by_role("alert")).to_contain_text("Could not update")
+    await expect(page).to_have_url(selected)
+    await expect(result).to_contain_text("62 kg")
+    await expect(page.locator("select[name=metric]")).to_have_value("weight")
+    await volume.press("Enter")
+    await expect(volume).to_have_attribute("aria-pressed", "true")
+    await expect(page.get_by_role("alert")).to_be_hidden()
+    await page.locator("[data-trend-panel] svg a").last.press("Enter")
+    await expect(result).to_contain_text("682 kg")
+    await page.close()
+
+
+@pytest.mark.parametrize("kind", ["exercise", "workout"])
+async def test_attempt_without_javascript(browser, browser_app, kind):
+    page = await browser.new_page(
+        java_script_enabled=False, viewport={"width": 390, "height": 844}
+    )
+    base = browser_app["base_url"]
+    await page.context.add_cookies(
+        [{"name": "session", "value": browser_app["session_cookie"], "url": base}]
+    )
+    await page.goto(
+        f"{base}/progress/{kind}s?{kind}_id={browser_app[kind + '_id']}&metric=volume&range=4w"
+    )
+    series = page.locator("[data-trend-panel] svg a").last
+    await series.press("Enter")
+    row = page.get_by_role("table").get_by_role("row").filter(has_text="682 kg")
+    await expect(row).to_be_visible()
+    session = f"/sessions/{browser_app['current_session_id']}"
+    await row.locator(f'a[href="{session}"]').press("Enter")
+    await expect(page).to_have_url(base + session)
+    await page.go_back()
+    await expect(row).to_be_visible()
+    await page.close()

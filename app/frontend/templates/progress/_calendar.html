@@ -1,5 +1,10 @@
 {% from "components/icon.html" import icon %}
-<section class="panel" id="training-calendar" aria-labelledby="activity-title">
+<section
+    class="panel"
+    data-progress-panel
+    id="training-calendar"
+    aria-labelledby="activity-title"
+>
     <div class="chart-heading">
         <div>
             <h2 id="activity-title">Training calendar</h2>
@@ -123,7 +128,7 @@
             {{ timezone_name }}
         </p>
         <div class="mt-3 max-h-80 overflow-auto">
-            <table class="progress-table w-full">
+            <table class="progress-table">
                 <caption class="sr-only">
                     Daily qualifying sessions during the past year
                 </caption>

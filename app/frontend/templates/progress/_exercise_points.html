@@ -1,0 +1,41 @@
+{% for point in points %}
+    {% if is_cardio %}
+        {% if point.chart_y is defined %}
+            {% set point_label = point.date.strftime('%b %-d, %Y') ~ ': ' ~ point.metric_display %}
+            {% set point_records = point.records|selectattr('chart_metric', 'equalto', metric)|list %}
+
+            <a
+                href="#efforts-{{ point.session_id }}"
+                tabindex="0"
+                aria-label="{{ point_label }}.{% for record in point_records %}
+                    Personal record for an individual effort:
+                    {{ record_ui.summary(record) }}.
+                {% endfor %} Inspect recorded efforts"
+            >
+                {% set tooltip %}
+                    {{ point_label }}
+                    {% for record in point_records %}
+                        · Personal record for an individual effort:
+                        {{ record_ui.summary(record) }}
+                    {% endfor %}
+                {% endset %}
+                <title>{{- tooltip.split()|join(' ') -}}</title>
+                {{ marker(point, point_records) }}
+            </a>
+        {% endif %}
+    {% else %}
+        {% set value = point[value_key] %}
+        {% set point_records = point.records|selectattr('metric', 'equalto', metric)|list %}
+        {% if value is not none %}
+            {% set label = value|format_metric(metric) %}
+            {% set tooltip = point.date.strftime('%b %-d, %Y') ~ ': ' ~ label ~ ' ' ~ metric_unit ~ (' · ' ~ point.winners[metric].context if hold_summary and metric in point.winners else '') ~ (' · Personal record' if point_records else '') %}
+            <a
+                href="#sets-{{ point.session_id }}"
+                tabindex="0"
+                aria-label="{{ point.date.strftime('%b %-d, %Y') }}: {{ label }} {{ metric_unit }}{% if point_records %}{{ '. Personal record: ' ~ point_records[0].label ~ ', improved by ' ~ point_records[0].improvement|format_metric(metric) ~ ' ' ~ point_records[0].unit ~ ' over the previous best ' ~ point_records[0].previous_best|format_metric(metric) ~ ' ' ~ point_records[0].unit }}{% endif %}. Inspect recorded sets"
+                ><title>{{- tooltip -}}</title
+                >{{ marker(point, point_records) }}</a
+            >
+        {% endif %}
+    {% endif %}
+{% endfor %}

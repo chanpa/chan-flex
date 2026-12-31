@@ -1,5 +1,6 @@
 {% from "components/icon.html" import icon %}
 {% from "exercises/_source.html" import exercise_label %}
+{% from "progress/_efforts.html" import record_amount %}
 {% macro award(record, tab) %}
     {% set label = {"Weight":"Max weight","Estimated 1RM":"Est. 1RM","Training volume":"Session volume"}.get(record.label, record.label) %}
     <li>
@@ -15,16 +16,7 @@
                 <small>{{ record.context }}</small>
             {% endif %}</span
         >
-        <span class="award-value">
-            <b
-                >{{ record.value|format_metric(record.metric) }}
-                {{ record.unit }}</b
-            >
-            <small
-                >+{{ record.improvement|format_metric(record.metric) }}
-                {{ record.unit }}</small
-            >
-        </span>
+        {{ record_amount(record) }}
         <span class="sr-only"
             >{{ record.label }} record:
             {{ record.value|format_metric(record.metric) }}
@@ -40,7 +32,8 @@
 {% set heading = "Personal records" if tab == 'exercises' else "Recent records" %}
 {% set count = scope_records|length %}
 <section
-    class="panel progress-awards"
+    class="panel"
+    data-progress-panel
     aria-label="{{ heading }}"
     id="progress-awards"
     tabindex="-1"
@@ -52,7 +45,7 @@
                 type="button"
                 class="all-records"
                 aria-haspopup="dialog"
-                onclick="document.getElementById('all-records').showModal()"
+                data-progress-dialog="all-records"
             >
                 {{ icon("arrow",17) }} All {{ count }}
             </button>
@@ -63,6 +56,7 @@
     {% if count %}
         {% set first = scope_records|unique(attribute="exercise_id")|list if tab != "exercises" else [] %}
         <ul
+            class="progress-awards"
             aria-label="{{ 'Recent personal records' if tab=='overview' else heading }}"
         >
             {% for record in first[:4] %}{{ award(record,tab) }}{% endfor %}
@@ -81,7 +75,7 @@
                     {{ count }} records ·
                     {{ metric_ui.dates(start_date,end_date) }}
                 </p>
-                <ul>
+                <ul class="progress-awards">
                     {% for record in scope_records %}{{ award(record,tab) }}{% endfor %}
                 </ul>
             </dialog>

@@ -1,0 +1,40 @@
+{% for attempt in attempts %}
+    {% if attempt.value is not none %}
+        <a
+            href="#attempt-{{ attempt.id }}"
+            aria-label="{{ attempt.local_date.strftime('%b %-d, %Y') }}: {{ attempt.value_display }}. Inspect attempt"
+        >
+            {% set tooltip %}
+                {{ attempt.local_date.strftime('%b %-d, %Y') }}:
+                {{ attempt.value_display }}
+            {% endset %}
+            <title>{{- tooltip.split()|join(" ") -}}</title>
+            {{ controls.attempt_target(attempt, attempts|length) }}
+            <circle
+                cx="{{ attempt.chart_x }}"
+                cy="{{ attempt.chart_y }}"
+                r="13"
+                fill="transparent"
+            />
+            {% if attempt.prescription_change %}
+                <rect
+                    class="change-mark"
+                    x="{{ attempt.chart_x-5 }}"
+                    y="{{ attempt.chart_y-5 }}"
+                    width="10"
+                    height="10"
+                    fill="var(--gold)"
+                />
+            {% else %}
+                <circle
+                    cx="{{ attempt.chart_x }}"
+                    cy="{{ attempt.chart_y }}"
+                    r="7"
+                    fill="var(--accent)"
+                    stroke="var(--card)"
+                    stroke-width="3"
+                />
+            {% endif %}
+        </a>
+    {% endif %}
+{% endfor %}
