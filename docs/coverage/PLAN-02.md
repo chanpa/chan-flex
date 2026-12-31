@@ -2,6 +2,17 @@
 
 ## Current browser evidence
 
+### Dashboard and Current (#438)
+
+`test_training_propagation` compares the same three Program summaries and View
+program actions on both views. The paused Program offers no Start. It expands
+Other Workouts, checks the scheduled and rotation choices separately, and
+finds the same suggested return on the Workout detail.
+`test_single_current_program_title` verifies that the shared title returns
+to 20 px on mobile and 26 px on desktop after a temporary edit in both themes.
+`test_dashboard_trains_across_two_programs` verifies that dismissing a start
+conflict restores focus to the requesting Workout.
+
 ### Workout details and next targets (#437)
 
 `test_workout_propagation` compares the Library and Supplementary covers and
@@ -97,6 +108,12 @@ without a Workout number.
 For #373, `test_placement_return_and_week` opens Monday from the local week at 320 and 1280 px, checks focus, saves a Workout, reloads and verifies Monday and flexible Tuesday without horizontal overflow. `test_dashboard_trains_across_two_programs` covers the saved setup, rest advice and rotation. Compared Program detail and placement with the pinned prototype at 390 and 1280 px in both themes. The selected weekday now receives focus in the schedule sheet.
 
 ## Other evidence and remaining checks
+
+### Dashboard and Current (#438)
+
+The HTTP check `test_foreign_program_settings_check_access_before_validation`
+receives 404 for another account’s rest and schedule changes, even with
+invalid choices.
 
 ### Workout details and next targets (#437)
 

@@ -1,14 +1,4 @@
-{% from "components/icon.html" import icon as glyph %}
-{% from "components/choice_sheet.html" import sheet_heading %}
-<section id="weekly-goal" class="panel home-week" aria-label="Weekly goal">
-    {% set total = weekly_trend[-1][1] %}
-    {% set goal = current_user.weekly_goal %}
-    <div class="flex items-center justify-between">
-        <h2 class="font-bold text-xl">Weekly goal</h2>
-        <a class="progress-link" href="/progress"
-            >Progress {{ glyph("arrow",16) }}</a
-        >
-    </div>
+{% macro goal_ring(total,goal) %}
     <a
         class="goal-ring"
         data-total="{{ total }}"
@@ -29,121 +19,103 @@
         <strong>{{ total }}<small> / {{ goal }}</small></strong>
         <span>Sessions</span>
     </a>
-    <div class="week-days">
-        {% for day, sessions in week.days.items() %}
-            {% set scheduled = [] %}
-            {% for entry in followed_programs %}
-                {% set workout = entry.scheduled_on(day) %}
-                {% if workout %}
-                    {% set _ = scheduled.append((entry.status.program, workout)) %}
-                {% endif %}
-            {% endfor %}
-            {% set is_today = day == activity_end %}
-            {% set label = ("Today, " if is_today else "") ~ day.strftime("%A, %B %-d, %Y") ~ ": " ~ sessions|length ~ (" session" if sessions|length == 1 else " sessions") ~ (", scheduled" if scheduled else "") %}
-            <button
-                type="button"
-                aria-label="{{ label }}"
-                title="{{ label }}"
-                aria-haspopup="dialog"
-                data-day="{{ day }}"
-                aria-pressed="false"
-                {% if is_today %}aria-current="date"{% endif %}
-            >
-                <small>{{ day.strftime("%a") }}</small>
-                <b>{{ day.day }}</b>
+{% endmacro %}
+
+{% macro training_day(day,sessions,scheduled) %}
+    {% from "components/icon.html" import icon as glyph %}
+    {% from "components/choice_sheet.html" import sheet_heading %}
+    <dialog class="choice-sheet training-day" aria-labelledby="date-{{ day }}">
+        <div>
+            {{ sheet_heading("date-" ~ day, day.strftime("%a, %-d %b %Y")) }}
+            <p class="schedule-description">
                 {% if sessions %}
-                    <span aria-hidden="true">{{ glyph("check",12) }}</span>
+                    {{ sessions|length }}
+                    completed session{{ "s" if sessions|length != 1 }}
+                {% else %}
+                    No completed sessions.
                 {% endif %}
-                {% if scheduled %}<i aria-hidden="true"></i>{% endif %}
-            </button>
-            <dialog
-                class="choice-sheet training-day"
-                aria-labelledby="date-{{ day }}"
-            >
-                <div>
-                    {{ sheet_heading("date-" ~ day, day.strftime("%a, %-d %b %Y")) }}
-                    <p class="schedule-description">
-                        {% if sessions %}
-                            {{ sessions|length }}
-                            completed session{{ "s" if sessions|length != 1 }}
-                        {% else %}
-                            No completed sessions.
+            </p>
+            {% for session in sessions %}
+                {% set recent = recent_sessions|selectattr("session.id", "equalto", session.id)|first %}
+                {% with row=recent or dict(session=session, date=day, totals=none, record_count=0), compact=true, finished_local=local_datetime(session.finished_at, timezone_name) %}
+                    {% include "sessions/_row.html" %}
+                {% endwith %}
+            {% endfor %}
+            {% if scheduled %}
+                <h3 class="scheduled-title">Weekly schedule</h3>
+                {% for program, workout in scheduled %}
+                    <a
+                        class="choice-entry"
+                        href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+                    >
+                        <span>{{ glyph("cal") }}</span>
+                        <span
+                            ><strong>{{ workout.name }}</strong
+                            ><small>{{ program.name }}</small></span
+                        >
+                        {{ glyph("next",17) }}
+                    </a>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </dialog>
+{% endmacro %}
+{% from "components/icon.html" import icon as glyph %}
+<section id="weekly-goal" class="week-panel" aria-label="Weekly goal">
+    <div class="panel">
+        <div class="home-week">
+            {% set total = weekly_trend[-1][1] %}
+            {% set goal = current_user.weekly_goal %}
+            <div class="flex items-center justify-between">
+                <h2 class="font-bold text-xl">Weekly goal</h2>
+                <a class="progress-link" href="/progress"
+                    >Progress {{ glyph("arrow",16) }}</a
+                >
+            </div>
+            {{ goal_ring(total,goal) }}
+            <div class="week-days">
+                {% for day, sessions in week.days.items() %}
+                    {% set scheduled = [] %}
+                    {% for entry in followed_programs %}
+                        {% set workout = entry.scheduled_on(day) %}
+                        {% if workout %}
+                            {% set _ = scheduled.append((entry.status.program, workout)) %}
                         {% endif %}
-                    </p>
-                    {% for session in sessions %}
-                        {% set recent = recent_sessions|selectattr("session.id", "equalto", session.id)|first %}
-                        {% with row=recent or dict(session=session, date=day, totals=none, record_count=0), compact=true, finished_local=local_datetime(session.finished_at, timezone_name) %}
-                            {% include "sessions/_row.html" %}
-                        {% endwith %}
                     {% endfor %}
-                    {% if scheduled %}
-                        <h3 class="scheduled-title">Weekly schedule</h3>
-                        {% for program, workout in scheduled %}
-                            <a
-                                class="choice-entry"
-                                href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
+                    {% set is_today = day == activity_end %}
+                    {% set label = ("Today, " if is_today else "") ~ day.strftime("%A, %B %-d, %Y") ~ ": " ~ sessions|length ~ (" session" if sessions|length == 1 else " sessions") ~ (", scheduled" if scheduled else "") %}
+                    <button
+                        type="button"
+                        aria-label="{{ label }}"
+                        title="{{ label }}"
+                        aria-haspopup="dialog"
+                        data-day="{{ day }}"
+                        aria-pressed="false"
+                        {% if is_today %}aria-current="date"{% endif %}
+                    >
+                        <small>{{ day.strftime("%a") }}</small>
+                        <b>{{ day.day }}</b>
+                        {% if sessions %}
+                            <span aria-hidden="true"
+                                >{{ glyph("check",12) }}</span
                             >
-                                <span>{{ glyph("cal") }}</span>
-                                <span
-                                    ><strong>{{ workout.name }}</strong
-                                    ><small>{{ program.name }}</small></span
-                                >
-                                {{ glyph("next",17) }}
-                            </a>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-            </dialog>
-        {% endfor %}
-    </div>
-    <div class="week-totals">
-        <span
-            >{{ glyph("clock",16) }}
-            {{ week.elapsed_seconds|format_elapsed }}</span
-        >
-        <span
-            >{{ glyph("lift",16) }}
-            {{ week.volume|format_metric("volume") if week.volume is not none else "—" }}
-            kg</span
-        >
+                        {% endif %}
+                        {% if scheduled %}<i aria-hidden="true"></i>{% endif %}
+                    </button>
+                    {{ training_day(day,sessions,scheduled) }}
+                {% endfor %}
+            </div>
+            <div class="week-totals">
+                <span
+                    >{{ glyph("clock",16) }}
+                    {{ week.elapsed_seconds|format_elapsed }}</span
+                >
+                <span
+                    >{{ glyph("lift",16) }}
+                    {{ week.volume|format_metric("volume") if week.volume is not none else "—" }}
+                    kg</span
+                >
+            </div>
+        </div>
     </div>
 </section>
-<script>
-    const weekDays = document.querySelectorAll(".week-days > button");
-    function showSelectedDay() {
-        for (const day of weekDays) {
-            const dialog = day.nextElementSibling;
-            if (day.dataset.day === history.state?.weekDay) {
-                for (const item of weekDays) {
-                    item.setAttribute("aria-pressed", String(item === day));
-                }
-                if (!dialog.open) dialog.showModal();
-            } else if (dialog.open) {
-                dialog.close();
-            }
-        }
-    }
-    for (const day of weekDays) {
-        day.addEventListener("click", () => {
-            history.pushState(
-                { weekDay: day.dataset.day },
-                "",
-                "#week-" + day.dataset.day,
-            );
-            showSelectedDay();
-        });
-        // Restore focus after the browser finishes navigating to the original fragment.
-        day.nextElementSibling.addEventListener("close", () => day.focus());
-        day.nextElementSibling.addEventListener("click", (event) => {
-            if (event.target === event.currentTarget) history.back();
-        });
-        for (const action of ["cancel", "submit"]) {
-            day.nextElementSibling.addEventListener(action, (event) => {
-                event.preventDefault();
-                history.back();
-            });
-        }
-    }
-    addEventListener("popstate", showSelectedDay);
-    showSelectedDay();
-</script>

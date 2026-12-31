@@ -1,0 +1,55 @@
+{% macro training_suggestions(current=false) %}
+    {% import "components/resume.html" as resume with context %}
+    {% include "home/_training.html" %}
+    <script
+        defer
+        src="/static/training.js?v={{ asset_versions['training.js'] }}"
+    ></script>
+{% endmacro %}
+
+{% macro active_training(active_sessions,efforts,resume) %}
+    <section aria-labelledby="dashboard-active-title">
+        <h2 class="sr-only" id="dashboard-active-title">Active Session</h2>
+        {% for session in active_sessions %}
+            {% set saved, total = efforts[session.id] %}
+            <div class="training-cover">
+                <p class="tag">In progress {{ resume.elapsed(session) }}</p>
+                <h3 class="headline">{{ session.display_workout_name }}</h3>
+                <p>
+                    {{ session.workout.program.name if session.workout.program else "Independent" }}
+                    · {{ saved }} {{ "effort" if saved == 1 else "efforts" }}
+                    saved
+                </p>
+                {% if total %}
+                    <progress
+                        value="{{ saved }}"
+                        max="{{ total }}"
+                        aria-label="Saved efforts"
+                    ></progress>
+                {% endif %}
+                {{ resume.resume_action(session, "cover") }}
+            </div>
+        {% endfor %}
+    </section>
+{% endmacro %}
+
+{% macro choose_program() %}
+    {% from "components/icon.html" import icon as glyph %}
+    <div class="panel">
+        <div class="text-center">
+            {{ glyph("book",32) }}
+            <p class="font-bold text-2xl">Choose a program</p>
+            <p class="my-4 text-faint">
+                Find a training plan or build one from scratch.
+            </p>
+            <div class="flex justify-center gap-2 flex-wrap">
+                <a class="btn-primary" href="/discover/programs"
+                    >{{ glyph("Discover") }} Discover Programs</a
+                >
+                <a class="btn-ghost" href="/programs/new"
+                    >{{ glyph("plus") }} Create Program</a
+                >
+            </div>
+        </div>
+    </div>
+{% endmacro %}

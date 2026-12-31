@@ -1001,12 +1001,6 @@
       padding-block: calc(var(--spacing) * 20);
     }
   }
-  .sm\:text-2xl {
-    @media (width >= 40rem) {
-      font-size: var(--text-2xl);
-      line-height: var(--tw-leading, var(--text-2xl--line-height));
-    }
-  }
   .sm\:text-3xl {
     @media (width >= 40rem) {
       font-size: var(--text-3xl);
@@ -2940,6 +2934,77 @@ body.training {
     gap: 6px;
   }
 }
+.btn-primary[data-training]:not([data-training=row]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 51px;
+  gap: 14px;
+  padding-inline: 24px;
+}
+.btn-primary[data-training=cover] {
+  margin-top: 16px;
+  min-width: 145px;
+}
+.btn-primary[data-training=lead] {
+  margin: 0;
+  min-width: 116px;
+}
+@media (width <= 780px) {
+  .btn-primary[data-training]:not([data-training=row]) {
+    font-size: 15px;
+  }
+}
+@media (width <= 600px) {
+  .btn-primary[data-training]:not([data-training=row]) {
+    min-height: 46px;
+    padding-inline: 14px;
+  }
+}
+@media (width <= 430px) {
+  .btn-primary[data-training=lead] svg {
+    display: none;
+  }
+}
+@media (width <= 370px) {
+  .btn-primary[data-training]:not([data-training=row]) {
+    padding-inline: 11px;
+    font-size: 14px;
+  }
+}
+.btn-primary[data-availability] {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 2);
+}
+.display[data-size="program"] {
+  overflow-wrap: break-word;
+  font: 700 var(--program-title-size, 21px)/1.2 Barlow, sans-serif;
+  text-transform: none;
+}
+@media (width <= 780px) {
+  .display[data-size="program"][data-layout] {
+    --program-title-size: 20px;
+  }
+}
+@media (width >= 1000px) {
+  .display[data-size="program"][data-layout="solo"] {
+    --program-title-size: 26px;
+  }
+}
+.btn-ghost[data-run-action="compact"] {
+  --run-action-size: 42px;
+  display: grid;
+  place-items: center;
+  width: var(--run-action-size);
+  height: var(--run-action-size);
+  min-height: var(--run-action-size);
+  padding: 0;
+  border-radius: 50%;
+  background: var(--soft);
+}
 .home-heading, .home-counts, .home-links > a, .training-totals {
   display: flex;
   align-items: center;
@@ -2950,7 +3015,7 @@ body.training {
   justify-content: space-between;
 }
 .home-heading {
-  margin-bottom: 24px;
+  margin: 12px 0 24px;
 }
 .home-heading h1.display {
   font: 700 clamp(34px, 3vw, 48px)/1.2 Barlow, sans-serif;
@@ -3159,6 +3224,9 @@ body.training {
 }
 .training-cover {
   color-scheme: dark;
+  min-height: 365px;
+  align-content: center;
+  border: 1px solid var(--panel-border);
   padding: clamp(22px, 3vw, 44px);
   border-radius: 18px;
   background: linear-gradient(90deg, #090b0dfc, #090b0da6 58%, #090b0d33), url("/static/gym.webp") center/cover, #090b0d;
@@ -3172,24 +3240,6 @@ body.training {
 }
 .training-cover .tag {
   color: var(--lime);
-}
-.training-cover progress {
-  display: block;
-  width: min(100%, 420px);
-  height: 6px;
-  border-radius: 6px;
-  appearance: none;
-  overflow: hidden;
-  background: #ffffff26;
-  margin: 16px 0 4px;
-}
-.training-cover .btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 16px;
-  min-height: 51px;
-  min-width: 145px;
 }
 .training-card {
   display: block;
@@ -3264,7 +3314,7 @@ main article.training-card:has(.paused-run) {
   .home-training .training-heading + .grid {
     display: contents;
   }
-  .home-week {
+  .week-panel {
     order: 2;
   }
   .home-training :is(.supplementary,#on-demand) {
@@ -3279,7 +3329,7 @@ main article.training-card:has(.paused-run) {
   .home-trend {
     order: 6;
   }
-  .home-links {
+  .home-discover {
     order: 7;
   }
   .home-counts {
@@ -3339,10 +3389,6 @@ main article.training-card:has(.paused-run) {
 .training-lead .headline {
   display: block;
 }
-.training-lead .btn-primary {
-  margin: 0;
-  min-width: 116px;
-}
 .training-preview {
   display: inline-flex;
   align-items: center;
@@ -3392,10 +3438,6 @@ main article.training-card:has(.paused-run) {
 }
 .training-card .dashboard-program-header a::before {
   background-image: var(--art);
-}
-.training-card .dashboard-program-header h2 {
-  font: 700 21px/1.2 Barlow, sans-serif;
-  text-transform: none;
 }
 .training-card .dashboard-program-header .tag {
   font-size: 13px;
@@ -3519,7 +3561,7 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
     margin: 0;
   }
 }
-.training-card .training-row:not(.training-lead) .btn-primary, .reminder-row .reminder-start {
+.reminder-start {
   color: var(--accent);
   background: var(--tint);
 }
@@ -3553,18 +3595,15 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   font: bold 12px/1.5 monospace;
   letter-spacing: .12em;
 }
-.training-cover {
-  min-height: 365px;
-  align-content: center;
-  border: 1px solid var(--panel-border);
-}
-.training-cover .btn-primary {
-  gap: 14px;
-  padding-inline: 24px;
-}
-.training-row:not(.training-lead) :is(.btn-primary,.btn-ghost-accent) {
-  font-size: 15px;
-  padding: 6px 16px;
+.training-cover progress {
+  display: block;
+  width: min(100%, 420px);
+  height: 6px;
+  border-radius: 6px;
+  appearance: none;
+  overflow: hidden;
+  background: #ffffff26;
+  margin: 16px 0 4px;
 }
 .training-card .dashboard-program-header {
   padding: 24px 24px 6px;
@@ -3586,16 +3625,6 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
 .training-card .run-status > div {
   grid-row: 1;
   padding-left: 87px;
-}
-.training-card .run-status form button {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  min-height: 42px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--soft);
 }
 .training-card .training-totals {
   gap: 4px;
@@ -3717,9 +3746,8 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   .home-training .training-cover {
     min-height: 280px;
   }
-  .home-training .training-cover .btn-primary, .home-training .training-preview {
+  .training-preview {
     min-height: 46px;
-    padding-inline: 14px;
   }
   .home-heading h1.display {
     font-size: 35px;
@@ -3757,10 +3785,6 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   .training-week,.training-card .training-row:not(.training-lead) {
     margin-inline: 16px;
   }
-  .training-row:not(.training-lead) :is(.btn-primary,.btn-ghost-accent) {
-    min-height: 44px;
-    padding-inline: 10px;
-  }
 }
 .home-bars li {
   min-width: 0;
@@ -3777,10 +3801,6 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   margin-bottom: 22px;
   background: repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 32px);
   height: 106px;
-}
-.training-card .btn-ghost-accent {
-  background: var(--tint);
-  border: 0;
 }
 .training-card {
   position: relative;
@@ -3848,7 +3868,11 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   align-items: center;
   min-height: 68px;
 }
-.training-card .training-row:not(.training-lead) :is(.btn-primary,.btn-ghost-accent) {
+.training-action[data-training=row] {
+  color: var(--accent);
+  background: var(--tint);
+  border: 0;
+  font-size: 15px;
   min-height: 30px;
   gap: 7px;
   padding: 4px 16px;
@@ -3879,7 +3903,7 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
 .training-cover a:not(.btn-primary):hover {
   text-decoration: underline;
 }
-.training-cover .training-preview {
+.training-preview {
   padding-inline: 22px;
   border: 1px solid #fff4;
 }
@@ -3889,16 +3913,9 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
     gap: 12px;
     margin-top: 18px;
   }
-  .training-cover .training-preview {
+  .training-preview {
     padding-inline: 14px;
-  }
-  .home-training .training-cover :is(.btn-primary,.training-preview) {
     font-size: 15px;
-  }
-}
-@media (width <= 430px) {
-  .training-lead .btn-primary svg {
-    display: none;
   }
 }
 @media (width <= 370px) {
@@ -3909,7 +3926,7 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   .training-card .training-lead {
     padding: 14px;
   }
-  .home-training .training-cover :is(.btn-primary,.training-preview) {
+  .training-preview {
     padding-inline: 11px;
     font-size: 14px;
   }
@@ -3965,9 +3982,6 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
     width: 72px;
     height: 54px;
   }
-  .program-grid .dashboard-program-header h2 {
-    font-size: 20px;
-  }
 }
 @media (width <= 370px) {
   .supplementary .tag {
@@ -3987,9 +4001,6 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   }
 }
 @media (width >= 1000px) {
-  .program-grid .training-card:only-child .dashboard-program-header h2 {
-    font-size: 26px;
-  }
   .program-grid .training-card:only-child:has(.training-week) {
     grid-template-rows: auto auto auto;
     grid-template-columns: 43% minmax(0,1fr);
@@ -4015,7 +4026,7 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   .training-card .plan-links {
     margin-inline: 16px;
   }
-  .training-card .training-row:not(.training-lead) :is(.btn-primary,.btn-ghost-accent) {
+  .training-action[data-training=row] {
     min-height: 44px;
     padding-inline: 10px;
   }

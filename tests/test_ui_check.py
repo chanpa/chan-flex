@@ -1081,6 +1081,15 @@ def test_field_accepts_named_density_but_rejects_registered_masks():
     "owner, path, macro_name, renderer, filename, function, mode",
     [
         (
+            "training-suggestions",
+            "home/_suggestions.html",
+            "training_suggestions",
+            "create-sheet",
+            "training.js",
+            "enhanceCreate",
+            "defer",
+        ),
+        (
             "private-editor",
             "exercises/_picker.html",
             "private_editor",
@@ -1179,6 +1188,7 @@ def test_workout_targets_inherit_only_their_retired_styles():
 @pytest.mark.parametrize(
     "owner,filename,function",
     [
+        ("elapsed-clock", "session-dialogs.js", "elapsedClock"),
         ("workout-position", "workout-draft.js", "position"),
         ("exercise-match", "workout-details.js", "renderExerciseMatch"),
     ],
@@ -1250,3 +1260,59 @@ def test_program_cover_cannot_copy_or_extend_an_inherited_selector():
         failure = check()
         assert failure.returncode and "plans.css:1 (program-cover)" in failure.stderr
         assert "override" in failure.stderr or "private selector" in failure.stderr
+
+
+@pytest.mark.parametrize(
+    "owner,root,legacy,selector",
+    [
+        (
+            "active-training",
+            "training-cover",
+            "Training cover and card",
+            ".training-cover .btn-primary",
+        ),
+        (
+            "program-header",
+            "dashboard-program-header",
+            "Training status and hover",
+            ".training-card .dashboard-program-header h2",
+        ),
+        (
+            "program-header",
+            "dashboard-program-header",
+            "Compact dashboard header",
+            ".program-grid .dashboard-program-header h2",
+        ),
+        (
+            "program-header",
+            "dashboard-program-header",
+            "Responsive training card and rest advice",
+            ".program-grid .training-card:only-child .dashboard-program-header h2",
+        ),
+        (
+            "program-header",
+            "training-card",
+            "Progress and recommendation details",
+            ".training-card .run-status form button",
+        ),
+        (
+            "workout-suggestion",
+            "training-card",
+            "Progress and recommendation details",
+            ".training-card .run-status form button",
+        ),
+    ],
+)
+def test_training_layout_cannot_keep_control_overrides(owner, root, legacy, selector):
+    register(owner, "dashboard.css:1", "page.html:1", root)
+    replace(PAGE, "<p>Old</p>", f'<div class="{root}">Active</div>')
+    label = f"#438 {legacy}"
+    add_source("dashboard.css", selector + " { font-size:30px; }")
+    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
+    git("add", ".")
+    git("commit", "-qm", "legacy training cover")
+    replace(REGISTRY, label, "@" + owner)
+    generate()
+    result = check()
+    assert result.returncode and "dashboard.css:1" in result.stderr
+    assert selector in result.stderr

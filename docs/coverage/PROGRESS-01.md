@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Dashboard and Current (#438)
+
+`test_dashboard_visit` opens an empty date, checks for no report links and
+returns focus with Escape. The populated date shows four completions and four
+links, including both attempts from the paired visit. The weekly Progress
+table counts four as well.
+
 ### Collection headings (#455)
 
 At 390 and 1280 px in both themes `test_collection_heading_propagation`
@@ -25,6 +32,13 @@ At 320 and 781 px, `test_frequency_chart_fits_sixteen_weeks` checks each bar’s
 `test_local_sign_in_sign_out_navigation_and_theme` opens the Activity by day table from Training calendar. `test_cardio_only_finish_updates_dashboard_and_overview` follows Activity from Dashboard and checks the calendar count, 15 minutes of Cardio, 1.25 km and 0 kcal before opening the contributing Session.
 
 ## Other evidence and remaining checks
+
+### Dashboard and Current (#438)
+
+The HTTP check
+`test_dashboard_activity_matches_progress_qualifying_local_dates` compares two
+qualifying finishes and one incomplete effort with Progress. After saving a
+goal of one, the ring caps at 100 percent and still announces two sessions.
 
 `test_progress_percentages_use_one_decimal_and_trim_trailing_zero` verifies that positive and negative 6.25% changes display as +6.3% and −6.3%, and that whole percentages keep grouping without a decimal suffix.
 

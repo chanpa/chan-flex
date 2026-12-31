@@ -2,6 +2,18 @@
 
 ## Current browser evidence
 
+### Dashboard and Current (#438)
+
+`test_training_propagation` compares original, changed and restored templates
+and CSS at 390 and 1280 px in both themes. Fourteen text markers and three
+distinct outlines reach the [training
+consumers](../ui-guide.md#dashboard-and-current), including expanded options
+and availability dialogs. Changing the shared title to 29 px and compact
+Pause and Resume to 48 px reaches both lists. Main navigation, unrelated
+starts and the Program detail Pause button stay unchanged.
+`test_ui_screenshots_training` checks the restored Dashboard without updating
+baselines.
+
 ### Workout details and next targets (#437)
 
 `test_workout_propagation` compares a baseline, temporary Jinja and Tailwind
@@ -472,6 +484,18 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+`test_training_layout_cannot_keep_control_overrides` rejects the old heading
+and button rules even when a different layout claims the Run button.
+
+### Dashboard and Current (#438)
+
+The index checks `test_find_training_and_dashboard_destinations` and
+`test_find_resume_from_active_attempts_and_suggestions` trace the shared calls
+and check that no #438 range remains. Disposable ownership fixtures reject a
+retained primary button override, a duplicated elapsed clock and unauthorized
+training scripts. Schedule and pairing internals remain with #439, history
+rows with #440 and start conflicts with #443.
 
 `test_layout_migration_cannot_claim_shared_field_styles` rejects transferring
 a shared field override with a layout when retiring a legacy range (#437).

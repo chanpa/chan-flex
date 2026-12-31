@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Dashboard and Current (#438)
+
+`test_training_propagation` opens Schedule from both views and checks focus
+after Escape. `test_dashboard_visit` pairs Practice before Lift, omits the
+other placement and checks that both finished attempts appear in recent
+history and the selected date. Lift remains the completed scheduled Workout
+and Pull becomes next.
+
 ### Program details and Runs (#436)
 
 `test_tendon_health` chooses initial reminders and opens the saved

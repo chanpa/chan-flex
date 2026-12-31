@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Dashboard and Current (#438)
+
+`test_training_propagation` follows attempt IDs through the cover,
+recommendation, shell and blocked availability dialog.
+`test_retry_training_start` holds the start response on Dashboard and Current,
+checks one saving announcement and a disabled busy button, then dismisses a
+failed response and retries from the re-enabled button.
+
 `test_session_history_links_summaries_deletion_and_empty_state` resumes the second attempt after deleting the first and logs 55 kg for 7 reps to reach All exercises logged.
 
 `test_decide_later_follows_current_order` checks the switch icon and forward arrow for the next pending choice on a phone. After reordering, the link follows the changed order and preserves the in-progress squat entry.
@@ -38,6 +46,14 @@ For #366, `test_catalog_workout_actions` starts directly, abandons, then finishe
 `test_follow_restore_and_start_a_catalog_program_on_mobile_and_desktop` previews Dumbbell Bench Press, follows, restores and selects it during training at both widths.
 
 ## Other evidence and remaining checks
+
+### Dashboard and Current (#438)
+
+The HTTP check `test_resume_only_my_active_sessions` verifies that both legacy
+attempts remain reachable, another person’s attempt is absent from both
+complete responses and its direct URL returns 404.
+`test_standalone_progress_across_local_weeks` checks independent Resume and
+saved effort counts.
 
 `test_dashboard_bookmark_keeps_active_session_and_next_workout` checks Current also puts Resume before training choices. `test_standalone_progress_across_local_weeks` checks two of three saved efforts on Dashboard and the same Resume URL with elapsed time on Current.
 

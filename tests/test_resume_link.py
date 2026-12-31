@@ -41,9 +41,16 @@ async def test_resume_only_my_active_sessions(
     db_session.add_all([older, newer])
     await db_session.commit()
 
-    for path in ("/programs", "/discover/workouts", "/settings"):
+    assert (await client.get(f"/sessions/{another_person.id}")).status_code == 404
+    for path in ("/", "/programs", "/discover/workouts", "/settings"):
         response = await client.get(path)
         assert response.status_code == 200
+        assert another_person.id not in response.text
+        assert "Someone else" not in response.text
+        if path == "/":
+            for attempt in (older, newer):
+                assert f'href="/sessions/{attempt.id}"' in response.text
+            continue
         links = compact_html(response.text).split("<main")[0]
         assert links.count('class="resume"') == 2
         assert links.index(f"/sessions/{newer.id}") < links.index(

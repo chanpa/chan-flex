@@ -5,6 +5,7 @@
 >
     <button
         class="btn-ghost"
+        {% if compact_header %}data-run-action="compact"{% endif %}
         type="submit"
         data-save-once
         {% if status.run_action=="pause" %}data-guard-program="{{ program.id }}"{% endif %}
