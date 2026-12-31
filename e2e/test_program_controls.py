@@ -113,7 +113,11 @@ async def test_program_propagation(
     page.set_default_timeout(4000)
     await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
     with Session(create_engine(browser_app["database_url"])) as db:
-        owner = db.get(Program, browser_app["program_id"]).user_id
+        training = db.get(Program, browser_app["program_id"])
+        training.schedule = {"Monday": browser_app["workout_id"]}
+        owner = training.user_id
+        bench = db.get(Exercise, browser_app["exercise_id"])
+        bench.video_url = "https://example.org/demo"
         plan = Program(user_id=owner, name="Probe", description="Training notes")
         stopped = Program(user_id=owner, name="Kept", following_paused=True)
         for item in (plan, stopped):
@@ -178,15 +182,15 @@ async def test_program_propagation(
             assert actual == (sorted(expected) if edited else []), (page.url, text)
             controls.append(" ".join(re.sub("★[a-z]+", "", text.lower()).split()))
 
-        async def link_sizes(*required):
-            links = page.locator(".plan-link")
+        async def link_sizes(*required, scope=page, program=False):
+            links = scope.locator(".plan-link")
             await expect(links.first).to_be_attached()
             sizes = await links.evaluate_all("""nodes => nodes.map(node =>
                 [node.textContent.trim(), parseFloat(getComputedStyle(node).fontSize)]
             )""")
             assert set(required) <= {label for label, _ in sizes}, (page.url, sizes)
             compact = {"Track personal progress"}
-            if width <= 600 or page.url.endswith("/programs/new"):
+            if width <= 600 or program:
                 compact.add("Use template")
             if width <= 430:
                 compact.update(
@@ -229,17 +233,20 @@ async def test_program_propagation(
                 await styles(".plan-cover", 3)
                 await styles(".plan-counts", 4)
                 await styles(".plan-story", 5)
-                await link_sizes()
+                if path == personal:
+                    await link_sizes("Edit Program", "Publish")
+                else:
+                    await link_sizes("Edit workout")
 
         await confirmation("Remove from Program")
         await confirmation("Archive Workout")
         await visit(exercise)
-        await link_sizes()
+        await link_sizes("Edit Exercise")
         await confirmation("Archive Exercise")
         await visit(personal + "/workouts/archived?search=Probe")
         await marks(page.locator("#program-workouts"), "placement")
         await marks(page.locator(".plan-preferences"), "setting")
-        await link_sizes()
+        await link_sizes("Active Workouts")
         await visit(personal + "?search=Probe")
         await marks(page.locator("#program-workouts"), "placement", "placement")
         archive = page.get_by_role("link", name="Archived Workouts")
@@ -303,16 +310,43 @@ async def test_program_propagation(
         await link_sizes("Review next targets")
         await page.get_by_role("link", name="Review next targets").click()
         await styles(".plan-flag", 6)
-        for route in [
-            "/programs/new",
-            "/workouts/new",
-            "/programs/" + browser_app["program_id"] + "/edit",
-            "/sessions/" + browser_app["current_session_id"],
-            "/sessions/" + browser_app["active_session_id"],
-            "/discover/exercises/" + browser_app["exercise_id"],
-        ]:
-            await visit(base + route)
-            await link_sizes(*(["Use template"] if route.endswith("/new") else []))
+        program = base + "/programs/" + browser_app["program_id"]
+        await visit(program)
+        await link_sizes("Edit week")
+        await visit(program + "/workouts/" + browser_app["workout_id"])
+        await link_sizes(
+            "View details", "Edit targets", "Review next targets", "Add Exercise"
+        )
+        await visit(program + "/edit")
+        await link_sizes("Edit workout")
+        await visit(base + "/sessions/" + browser_app["current_session_id"])
+        await link_sizes("Back to Sessions")
+        await visit(base + "/sessions/" + browser_app["active_session_id"])
+        await page.get_by_role("button", name="How to").first.click()
+        await link_sizes("Exercise progress", "Watch demonstration", "Back")
+        await page.keyboard.press("Escape")
+        await visit(base + "/discover/exercises/" + browser_app["exercise_id"])
+        await link_sizes("Track personal progress")
+
+        for nested in (False, True):
+            await visit(base + ("/programs/new" if nested else "/workouts/new"))
+            await link_sizes("Use template", program=nested)
+            draft = page
+            if nested:
+                await page.get_by_role("button", name="New workout").click()
+                draft = page.frame_locator("#child-editor iframe")
+                await expect(draft.locator("html")).to_have_css("color-scheme", theme)
+            add = draft.get_by_role("button", name="Add exercises")
+            await add.click()
+            await draft.get_by_label("Search Exercises").fill("Playwright Bench Press")
+            await draft.get_by_role("button", name="Playwright Bench Press").click()
+            await draft.get_by_role("button", name="Add 1 exercise").click()
+            alternative = draft.get_by_role("button", name="Add alternative")
+            await expect(alternative).to_be_visible()
+            await link_sizes("Use template", "Add alternative", scope=draft)
+            controls.append(await add.evaluate("el => getComputedStyle(el).font"))
+            await alternative.click()
+            await expect(draft.get_by_label("Search Exercises")).to_be_visible()
 
         await visit(base + "/discover/exercises?search=Playwright+Bench")
         await page.get_by_role("link", name="Playwright Bench Press").click()

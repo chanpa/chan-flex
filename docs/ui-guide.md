@@ -538,7 +538,7 @@ running app. No gallery examples count toward these comparisons.
 | Mark setup selection and inventory | Equipment, filtered direct and fetched previews, and Discover filters for inventory |
 | Outline cover, counts and story | Program and Workout covers and totals, description and Workout notes |
 | Change compact choice sheet width to 320 px | Progression narrows at both widths. Equipment retains its original width. |
-| Increase [plan-link](ui.md#plan-link) type from 15 to 23 px | Program and Workout details, creation and next targets, Assign days, both template launchers, placement editing, history, training and direct and fetched Exercise previews. Compact variants change from 14 to 22 px. |
+| Increase [plan-link](ui.md#plan-link) type from 15 to 23 px | Program and Workout details, creation and next targets, Assign days and Edit week, both template launchers, [Add alternative](../app/frontend/static/workout-draft.js#L458) in populated standalone and nested Workout drafts, placement editing, last Session details, history, training instructions and demonstration links, and direct and fetched Exercise previews. Compact variants change from 14 to 22 px. |
 | Outline badges and assignment close | Program and Workout details, next targets and assignment |
 | Outline Run actions | Run history, completion, Remove from Program, archive a standalone or placed Workout and archive a private Exercise. Cancel returns focus to the opener in each Workout and Exercise confirmation. |
 

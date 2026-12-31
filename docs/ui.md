@@ -2390,13 +2390,13 @@ Link to a related planning action
 
 - plans.css · current · [plans.css:47](../app/frontend/plans.css#L47)
 - **Inputs** Native anchor or button with icon and label
-- **Variants** Navigation or dialog launch. Use data-add to emphasize creation or next targets. Use data-size compact for secondary actions, mobile for paired actions at 600px or below, narrow for short actions beside a heading at 430px or below.
+- **Variants** Navigation or dialog launch, including Add alternative in standalone and nested Workout drafts. Use data-add to emphasize creation or next targets. Use data-size compact for secondary actions, mobile for paired actions at 600px or below, narrow for short actions beside a heading at 430px or below.
 - **States** Enabled, disabled or hovered
 - **Constraints** Use a native link for destinations.
 - **Alternatives** Use primary-action for form submission.
 - **Example** [programs/_details.html:229](../app/frontend/templates/programs/_details.html#L229)
 - No live example
-- **Consumers** [components/collections.html:65](../app/frontend/templates/components/collections.html#L65), [components/program_editor.html:90](../app/frontend/templates/components/program_editor.html#L90), [components/workout_editor.html:15](../app/frontend/templates/components/workout_editor.html#L15), [exercises/_preview.html:29](../app/frontend/templates/exercises/_preview.html#L29), [programs/_details.html:229](../app/frontend/templates/programs/_details.html#L229), [programs/_preferences.html:64](../app/frontend/templates/programs/_preferences.html#L64), [sessions/_exercise.html:219](../app/frontend/templates/sessions/_exercise.html#L219), [workouts/detail.html:190](../app/frontend/templates/workouts/detail.html#L190)
+- **Consumers** [components/collections.html:65](../app/frontend/templates/components/collections.html#L65), [components/program_editor.html:90](../app/frontend/templates/components/program_editor.html#L90), [components/workout_editor.html:15](../app/frontend/templates/components/workout_editor.html#L15), [exercises/_preview.html:29](../app/frontend/templates/exercises/_preview.html#L29), [programs/_details.html:229](../app/frontend/templates/programs/_details.html#L229), [programs/_preferences.html:64](../app/frontend/templates/programs/_preferences.html#L64), [sessions/_exercise.html:219](../app/frontend/templates/sessions/_exercise.html#L219), [workouts/detail.html:190](../app/frontend/templates/workouts/detail.html#L190), [static/workout-draft.js:46](../app/frontend/static/workout-draft.js#L46)
 - **Verify** `e2e/test_program_controls.py::test_program_propagation`
 
 ### preference-fields

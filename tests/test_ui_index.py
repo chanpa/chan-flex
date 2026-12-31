@@ -482,6 +482,7 @@ def test_find_personal_program_controls():
             "programs/_details.html",
             "workouts/detail.html",
         ],
+        "plan-link": ["static/workout-draft.js", "Add alternative"],
         "program-placement": ["Archived", "Supplementary"],
         "program-guidance": ["Progression", "description"],
         "restart-options": ["schedule", "adopt"],

@@ -111,6 +111,8 @@ def is_example(entry, caller, lines, line, *, allow_conditional=False):
     if not class_example:
         return True
     if caller.endswith(".js"):
+        if allow_conditional:
+            text = re.sub(r"^\s*else\s+", "", text)
         token = re.escape(entry["consumer"])
         literal = f"""(?:"{token}"|'{token}')"""
         receiver = r"\s*[\w$]+(?:\.[\w$]+)*\."
