@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Program details and Runs (#436)
+
+`test_past_programs` cancels archive, stop and completion with focus
+return, confirms each, checks separate archive groups and reopens the
+historical Session. `test_archive_conflict_and_independent_restore_preserve_history`
+covers a conflicting Active Session and a separately archived Workout.
+
 `test_active_program_offers_resume_before_changing_availability` checks every conflicting action on Program and Workout details, including the two actions inside Program runs. No change is submitted. The same test checks Pause on Dashboard and Current at 320, 390 and 1280 px.
 
 `test_archive_conflict_and_independent_restore_preserve_history` follows Resume workout from the availability dialog to the exact Active Session. After finishing it confirms Archive workout separately. `test_remove_supplementary_workout` confirms Remove from program and verifies the standalone copy in Library.

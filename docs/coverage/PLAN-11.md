@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Program details and Runs (#436)
+
+`test_community_revision_withdraw_and_republish_on_phone_and_desktop`
+compares public changes with private edits, checks that the preview omits
+personal notes and confirms the published notes after adoption. A separate
+archived copy keeps the first version.
+
 ### Publication review (#431)
 
 At 390 and 1280 px in both themes, `test_publication_propagation` compares

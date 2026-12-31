@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Program details and Runs (#436)
+
+`test_community_revision_withdraw_and_republish_on_phone_and_desktop`
+restores the older of two copies, retains its name, personal note and Monday
+assignment on Keep, then checks the published name and notes and cleared
+assignment on Adopt. The second archived copy still has revision one notes.
+`test_past_programs` follows the earlier Run into Progress.
+
 ### Program editor (#435)
 
 `test_program_template_and_library_copy` previews a catalog Program,

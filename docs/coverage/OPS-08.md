@@ -2,6 +2,17 @@
 
 ## Current browser evidence
 
+### Program details and Runs (#436)
+
+`test_program_propagation` compares baseline, changed and restored
+templates and Tailwind rules in both themes at 390 and 1280 px. It checks
+Run status and actions, preference triggers and forms, setup inventories,
+placement fetches, shared plan links, flags and covers against the unchanged
+skip link. In standalone and nested Workout drafts, Add alternative grows from
+15 to 23 px and still opens the picker. Add exercises keeps its original font.
+See [the consumer list](../ui-guide.md#personal-programs-and-runs).
+`test_shared_input_dialog_change` covers Recovery and unrelated dialogs.
+
 ### Program editor (#435)
 
 `test_draft_feedback` applies two independent template edits in Chromium at

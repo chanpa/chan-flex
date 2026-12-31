@@ -77,10 +77,11 @@
                             name="listing_id"
                             value="{{ listing.id }}"
                         />
-                        <button class="btn-ghost" type="submit">
+                        <button class="btn-ghost" type="submit" data-save-once>
                             {{ icon("plus",16) }} Restore copy
                             {{ loop.revindex }}
                         </button>
+                        <span class="sr-only" data-saving role="status"></span>
                     </form>
                 </li>
             {% endfor %}

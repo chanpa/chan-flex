@@ -386,7 +386,7 @@ body > main:has(#workout-draft) { padding-bottom:20px; }
 @media (max-width:600px) {
     body > main:has(#workout-draft) { padding-block:10px max(12px,env(safe-area-inset-bottom)); }
     .workout-editor > div:first-child { margin-bottom:10px; }
-    .workout-editor #templates { font-size:14px; margin-block:-10px; }
+    .workout-editor #templates { margin-block:-10px; }
     .draft-tools[data-order=placement][role=group] { margin-top:2px; }
     #workout-draft .panel.grid { gap:12px; }
     #positions summary .tag { letter-spacing:.065em; }
@@ -431,7 +431,7 @@ html:has(#child-editor[open]) { overflow:hidden; }
 .assignment-sources h2 { @apply font-bold text-xl mb-2; }
 .assignment-sources section:first-child h2 { @apply mb-4; }
 .program-heading { min-height: 32px; }
-.program-heading [id=templates] { margin-block: -5px; font-size: 14px; }
+.program-heading [id=templates] { margin-block: -5px; }
 @media (width <= 780px) {
     .program-heading { min-height:0; }
     .program-heading [id=templates] { margin-block:-12px; }

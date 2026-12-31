@@ -253,9 +253,10 @@ async def test_dashboard_trains_across_two_programs(browser, browser_app, width)
     await equipment.click()
     await expect(setup).to_have_value(initial)
     await setup.select_option("barbell")
-    await expect(settings.get_by_role("status")).to_contain_text(
-        "of 2 positions covered"
+    coverage = sheet.get_by_role("status").filter(
+        has=page.get_by_role("progressbar", name="Positions covered", exact=True)
     )
+    await expect(coverage).to_contain_text("of 2 positions covered")
     await settings.get_by_role("button", name="Save setup").click()
     await expect(settings.get_by_role("button", name="Equipment")).to_contain_text(
         "Barbell"

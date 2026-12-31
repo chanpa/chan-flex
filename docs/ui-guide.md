@@ -499,6 +499,54 @@ rest. Compare the header, placements and main content after opening recovery.
 All twelve comparisons met the existing screenshot tolerance. This comparison
 used disposable captures and left the checked-in baselines unchanged.
 
+## Personal Programs and Runs
+
+Use [Program totals](ui.md#program-totals) for the actual placements,
+positions and duration. Official guidance in Current also uses training
+level and frequency. The former unused totals template has been removed.
+[Program placement](ui.md#program-placement) preserves the Library search
+on Workout and reminder links. The archive fetch extracts that same list.
+Weekly scheduling stays above [preference-list](ui.md#preference-list).
+
+Recovery uses [input-dialog](ui.md#input-dialog). Equipment needs a fixed
+choice associated with the Follow form even when its options sit outside
+the form. Progression needs a multiline field. Both settings use
+[preference-sheet](ui.md#preference-sheet), sheet-heading and preference-save.
+The [choice sheet](ui.md#sheet-heading) gives Equipment the default 520 px
+for coverage rows. Progression requests `data-compact` for 460 px lines of
+notes. The common 94vw cap keeps both at 366.6 px on a 390 px phone.
+The setup meter counts positions once. Alternatives identify the exact
+Workout and prescription. The inventory in Discover compares all setups.
+
+Use [confirmation](ui.md#confirmation) to end a Run. For restart,
+[restart-options](ui.md#restart-options) submits the selected named button
+and any checked reminder defaults. Native-save locks both choices after
+the browser takes the chosen value into the form data. Cancel stays a link.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_program_controls.py`.
+At 390 and 1280 px in both themes, the test changes each named source
+once in a temporary loader or Tailwind build. Baseline and restored pages
+lack the markers and dotted outlines. The skip link retains its label,
+width, font, outline and color. All paths use synthetic records in the
+running app. No gallery examples count toward these comparisons.
+
+| Temporary change | Observed consumers |
+| --- | --- |
+| Mark Run labels and pause control | Dashboard, Current, Program, paused nested Workout and ready catalog copy |
+| Mark Follow and placement titles | Retained Program, Run history and nested Workout. Regular, Supplementary and archived rows, including the response and reopened list |
+| Mark setting labels, sheet heading and save | Three launchers and the Equipment and Progression dialogs. Recovery uses the separate input-dialog probe |
+| Mark setup selection and inventory | Equipment, filtered direct and fetched previews, and Discover filters for inventory |
+| Outline cover, counts and story | Program and Workout covers and totals, description and Workout notes |
+| Change compact choice sheet width to 320 px | Progression narrows at both widths. Equipment retains its original width. |
+| Increase [plan-link](ui.md#plan-link) type from 15 to 23 px | Program and Workout details, creation and next targets, Assign days and Edit week, both template launchers, [Add alternative](../app/frontend/static/workout-draft.js#L458) in populated standalone and nested Workout drafts, placement editing, last Session details, history, training instructions and demonstration links, and direct and fetched Exercise previews. Compact variants change from 14 to 22 px. |
+| Outline badges and assignment close | Program and Workout details, next targets and assignment |
+| Outline Run actions | Run history, completion, Remove from Program, archive a standalone or placed Workout and archive a private Exercise. Cancel returns focus to the opener in each Workout and Exercise confirmation. |
+
+To rehearse a copy, point the Workout import of follow_personal at the
+unchanged template in the temporary loader. Only that cover should miss
+the Follow marker. The registry rehearsal in `tests/test_ui_check.py`
+also rejects a copied cover selector or an added parent override.
+
 ## Ask for one value
 
 Use [input-dialog](ui.md#input-dialog) for a single typed value with a
@@ -531,7 +579,7 @@ git diff -- docs/ui.toml docs/ui.md
 The tests regenerate twice and compare the checked-in output, reconcile
 every source line, and compare issue counts with the registry. To check a
 single area independently, count matching records, for example
-`grep -c '= "#436 ' docs/ui.toml` for Program detail ranges. Direct consumer links show
+`grep -c '= "#437 ' docs/ui.toml` for Workout detail ranges. Direct consumer links show
 the first matching line per template or script. Template references also
 trace literal route names, imports, inheritance and includes. Follow those
 links through the shared templates to find indirect consumers.
@@ -558,7 +606,7 @@ Compare the result with the dialog section in the index.
 The ledger records authored sources. Generated CSS is traced through
 `input_styles.css`. The two vendored scripts are libraries. Their UI hooks
 live in the Progress header and Active Session order controls. The original
-audit found no direct callers for `programs/_totals.html` or
+audit found no direct callers for
 `programs/_official_attribution.html`, and no reference to `static/rubber.svg`.
 Check for indirect use before removing them.
 

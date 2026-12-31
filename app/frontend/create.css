@@ -88,3 +88,5 @@ html:has(.choice-sheet[open], .progress-dialog[open]) { overflow: hidden; }
 .choice-heading[data-history] { gap: 10px; }
 .choice-heading[data-history] h2 { line-height: 1.12; letter-spacing: normal; }
 .choice-heading[data-history] button { width: 44px; height: 44px; border: 0; }
+
+.choice-sheet[data-compact] { width: 460px; }

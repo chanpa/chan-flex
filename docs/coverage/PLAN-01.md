@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Program details and Runs (#436)
+
+`test_program_propagation` checks Follow Program on a retained original,
+its Workout and Run history. `test_pause_resume_current_programs` compares
+personal totals and catalog guidance and verifies the Next Workout survives
+a pause and resume.
+
 ### Program editor (#435)
 
 In both themes at 390 and 1280 px, `test_draft_feedback` checks a long Program

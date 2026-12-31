@@ -24,8 +24,8 @@
     .workout-overview:has(.workout-anatomy) { grid-template-columns: minmax(0,1.42fr) minmax(300px,1fr); }
 }
 
-/* Personal Program preferences and preview actions */
-#setup-coverage progress { accent-color: var(--accent); }
+/* Short secondary actions keep the shared type scale in tighter layouts. */
+.plan-link[data-size=compact] { --link-reduction: 1px; }
 
 .workout-anatomy:has(summary strong) { display:flex; flex-direction:column; }
 .workout-anatomy:has(summary strong) details { order:-1; }
@@ -44,7 +44,7 @@ body > main:has(> .plan-cover) {
     align-items: center;
     gap: 12px;
 }
-.plan-link, .plan-add {
+.plan-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -52,16 +52,16 @@ body > main:has(> .plan-cover) {
     flex-shrink: 0;
     color: var(--accent);
     font-weight: 700;
-    font-size: 15px;
+    font-size: calc(15px - var(--link-reduction, 0px));
     min-height: 42px;
 }
-.plan-link:hover { text-decoration: underline; }
-.plan-add {
+.plan-link:hover:not([data-add]) { text-decoration: underline; }
+.plan-link[data-add] {
     background: var(--tint);
     padding-inline: 16px;
     border-radius: 11px;
 }
-.plan-add:hover { background: var(--accent-wash); }
+.plan-link[data-add]:hover { background: var(--accent-wash); }
 .plan-cover {
     isolation: isolate;
     position: relative;
@@ -232,7 +232,7 @@ body > main:has(> .plan-cover) {
     align-items: center;
     gap: 7px;
 }
-.preference-sheet.home-schedule label { grid-template-columns: minmax(0,1fr); gap: 8px; }
+.preference-sheet label { display:grid; margin:6px 0; grid-template-columns: minmax(0,1fr); gap: 8px; }
 #rest-preview { margin: 20px 0; color: var(--muted); }
 #rest-preview div { display: flex; gap: 5px; margin-bottom: 12px; text-align: center; }
 #rest-preview span { flex: 1; padding: 10px 0; border-radius: 9px; font-size: 14px; background: var(--surface); }
@@ -409,12 +409,12 @@ body > main:has(> .plan-cover) {
     .run-actions :is(.btn-primary,.btn-ghost) { gap: 8px; padding-inline: 11px; font-size: 15px; }
     .plan-settings > div:first-child > h2, .plan-rotation h2 { font-size: 22px; line-height: 1.15; }
     .plan-settings > div:first-child { gap: 8px; }
-    .plan-settings .plan-link { font-size: 14px; }
+    .plan-link[data-size=narrow], .plan-link[data-add] { --link-reduction: 1px; }
     .plan-counts { margin-bottom: 10px; gap: 6px 9px; font-size: 13px; }
     .plan-counts svg { width: 15px; height: 15px; }
     .plan-counts span { gap: 4px; }
     .placement-cover { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-    .plan-add { padding-inline: 11px; font-size: 14px; }
+    .plan-link[data-add] { padding-inline: 11px; }
     .routine-option { --art-width:48px; --art-gap:10px; }
     .routine-layout .plan-flag { display:block; width:fit-content; margin: 6px 0; }
 }
@@ -429,8 +429,8 @@ body > main:has(> .plan-cover) {
     .routine-dose .routine-name:is(:hover,:focus-visible) + svg { transform: translate(2px,-2px); }
     .plan-link svg:last-child, .placement-title > svg, .routine-latest a > svg:last-child { transition: transform .2s; }
     .plan-link:hover svg:last-child, .placement-title:hover > svg, .routine-latest a:hover > svg:last-child { transform: translateX(3px); }
-    .placement-start, .placement-reminder, .plan-add { transition: background-color .18s, color .18s, transform .18s; }
-    .placement-start:hover, .placement-reminder:hover, .plan-add:hover { transform: translateY(-1px); }
+    .plan-placement [data-action] { transition: background-color .18s, color .18s, transform .18s; }
+    .plan-placement [data-action]:hover { transform: translateY(-1px); }
 }
 
 /* Program, Workout and Exercise editors */
@@ -541,7 +541,7 @@ body > main:has(> .plan-cover) {
     font-size: 18px;
     font-weight: 700;
 }
-.exercise-sheet .preview-body :is(.tag, .plan-link) { font-size: 14px; }
+.instruction-number { font-size: 14px; }
 .exercise-sheet .preview-author { gap: 10px; }
 .exercise-sheet .preview-credit { margin-right: auto; }
 .exercise-measurements h2 { margin-bottom: 12px; }
@@ -713,3 +713,11 @@ body > main:has(> .plan-cover) {
 #draft-recovery > summary svg:first-child { color:var(--accent); }
 #draft-recovery[open] > summary { margin-bottom:12px; }
 #draft-recovery p[id] { margin:14px 0; font-size:15px; }
+
+@media (max-width:600px) {
+    .plan-link[data-size=mobile] { --link-reduction: 1px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+    .plan-link[data-add] { transition: background-color .18s, color .18s, transform .18s; }
+    .plan-link[data-add]:hover { transform: translateY(-1px); }
+}

@@ -61,14 +61,8 @@
         {% elif program and status.paused %}
             {% with paused_only=true %}{% include "programs/_run.html" %}{% endwith %}
         {% elif program and program.is_created and not status.followed %}
-            <form
-                method="post"
-                action="/programs/{{ program.id }}/following/start"
-            >
-                <button class="btn-primary">
-                    {{ icon("plus") }} Follow Program
-                </button>
-            </form>
+            {% from "programs/_details.html" import follow_personal with context %}
+            {{ follow_personal() }}
         {% elif (program and status.can_start(workout)) or (not program and prescription_rows) %}
             <form
                 method="post"
@@ -272,9 +266,9 @@
             </div>
             {% if available and prescription_rows %}
                 <div class="flex gap-4 flex-wrap items-center my-4">
-                    <a class="plan-add" href="{{ path }}/targets"
-                        >{{ icon("target",17) }} Review next targets</a
-                    >
+                    <a class="plan-link" data-add href="{{ path }}/targets">
+                        {{ icon("target",17) }} Review next targets
+                    </a>
                     {% if not add_form %}
                         <a class="plan-link" href="#exercise-editor"
                             >{{ icon("plus",17) }} Add Exercise</a

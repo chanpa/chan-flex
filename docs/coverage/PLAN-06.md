@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Program details and Runs (#436)
+
+`test_past_programs` checks the previous Run date, count and Progress
+selection on restart. Both Keep and Adopt announce saving and block
+resubmission. `test_program_propagation` compares the fetched archived
+placement to the expanded list and checks collapse and reopen.
+
 Library collections (#363) — `test_all_library_views_keep_search_and_fit` checks the Program and Workout archive destinations on a short phone.
 
 `test_archive_conflict_and_independent_restore_preserve_history` follows Programs and Archived to restore a Program while its independently archived Workout remains archived.

@@ -17,9 +17,8 @@
         method="post"
         action="/discover/programs/{{ listing.id }}/follow"
     >
-        <button type="submit" class="btn-primary">
-            {{ icon("plus") }}
-            {{ "Start fresh" if actions.archived_copies else "Follow Program" }}
-        </button>
+        {% from "components/forms.html" import action %}
+        {{ action("Start fresh" if actions.archived_copies else "Follow Program","submit",symbol="plus") }}
+        <span class="sr-only" data-saving role="status"></span>
     </form>
 {% endif %}

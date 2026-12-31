@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Program details and Runs (#436)
+
+`test_program_propagation` checks the equipment inventory in Discover
+filters and in direct and fetched Program previews. `test_program_preferences`
+saves Barbell, discards Bodyweight and reopens the meter.
+`test_discover_and_train_with_setup` checks preselected targets,
+missing equipment and the preferred Exercise in training.
+
 ### Workout editor (#434)
 
 `test_mixed_draft` applies a template and undoes it in a personal and

@@ -1,7 +1,7 @@
 from datetime import datetime
 
 import pytest
-from browser_helpers import confirm_program_action
+from browser_helpers import confirm_program_action, submit_once
 from playwright.async_api import expect
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -109,7 +109,7 @@ async def test_past_programs(browser, browser_app, width):
     await page.goto(paths[1])
     await page.get_by_role("button", name="Restore Program").click()
     await expect(page.get_by_text("Published changes since revision 1")).to_be_visible()
-    await page.get_by_role("button", name="Keep my plan").click()
+    await submit_once(page, "Keep my plan")
     await page.get_by_role("button", name="Run 2", exact=True).click()
     runs = page.get_by_role("dialog", name="Program runs")
     await expect(runs.get_by_role("button", name="Stop following")).to_be_visible()
@@ -138,7 +138,7 @@ async def test_past_programs(browser, browser_app, width):
     await page.goto(paths[2])
     await page.get_by_role("button", name="Run again").click()
     await expect(page.get_by_text("Adopting replaces your entire plan")).to_be_visible()
-    await page.get_by_role("button", name="Confirm adoption").click()
+    await submit_once(page, "Confirm adoption")
     await expect(
         page.get_by_role("heading", name=published_name, exact=True)
     ).to_be_visible()
@@ -220,7 +220,7 @@ async def test_restore_one_recommendation(browser, browser_app):
         await expect(first).not_to_be_checked()
         await expect(second).not_to_be_checked()
         await second.check()
-        await page.get_by_role("button", name="Confirm adoption").click()
+        await submit_once(page, "Confirm adoption")
         await expect(page).to_have_url(copy)
         for i, (mode, interval, first_date) in enumerate(
             [("weeks", "2", "2033-01-10"), ("days", "5", "")]

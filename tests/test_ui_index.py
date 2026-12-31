@@ -471,3 +471,23 @@ def test_find_program_placement_and_schedule():
         entry = index.split(f"### {owner}\n")[1].split("\n###")[0]
         assert "static/program-draft.js" in entry and "e2e/" in entry
     assert "#435 " not in index
+
+
+def test_find_personal_program_controls():
+    index = generate()
+    for purpose, destinations in {
+        "equipment-setup": ["programs/_preview.html", "programs/_equipment.html"],
+        "run-status": [
+            "home/_program.html",
+            "programs/_details.html",
+            "workouts/detail.html",
+        ],
+        "plan-link": ["static/workout-draft.js", "Add alternative"],
+        "program-placement": ["Archived", "Supplementary"],
+        "program-guidance": ["Progression", "description"],
+        "restart-options": ["schedule", "adopt"],
+    }.items():
+        owner = index.split(f"### {purpose}\n")[1].split("\n###")[0]
+        for destination in destinations:
+            assert destination in owner
+    assert "#436" not in index

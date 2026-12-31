@@ -24,11 +24,14 @@
         </p>
     {% endif %}
     {% if exercise.is_shared and not uninstalled %}
-        <a
-            class="plan-link mb-3"
-            href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fdiscover%2Fexercises%2F{{ exercise.id }}"
-            >{{ icon("Progress",17) }} Track personal progress</a
-        >
+        <div class="mb-3">
+            <a
+                class="plan-link"
+                data-size="compact"
+                href="/progress/exercises?exercise_id={{ exercise.id }}&amp;return_to=%2Fdiscover%2Fexercises%2F{{ exercise.id }}"
+                >{{ icon("Progress",17) }} Track personal progress</a
+            >
+        </div>
     {% endif %}
     <p class="mb-3 text-muted">
         <strong>Required equipment</strong> · {{ requirements_label }}
@@ -39,7 +42,8 @@
             <div class="space-y-1">
                 {% for line in exercise.instructions.split('\n') %}{% if line.strip() %}
                     <p class="text-muted leading-relaxed flex gap-3">
-                        <span class="tag accent-text mt-0.5 shrink-0"
+                        <span
+                            class="tag instruction-number accent-text mt-0.5 shrink-0"
                             >{{ loop.index }}</span
                         >{{ line.strip() }}
                     </p>
