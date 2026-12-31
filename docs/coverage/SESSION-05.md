@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Session Set controls (#444)
+
+`test_active_workout_logs_set_and_finishes_session` submits a stale
+correction after the other tab finishes. The disabled fields show the
+final 68 kg × 7 and Final effort. Save and Edit disappear.
+`test_finished_session_replaces_stale_correction` shows the report with
+6 reps instead of the stale dialog’s 99 and removes the editor.
+
 ### Session history and reports (#440)
 
 `test_ui_screenshots_finish` compares the completion report and checks

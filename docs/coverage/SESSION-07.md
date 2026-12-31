@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Session Set controls (#444)
+
+`test_queue_counts_both_sides_as_one_set` keeps the exercise unfinished
+after Left and counts one set after Right, including after reload.
+`test_undo_reopens_final_set_and_keeps_sibling_draft` returns to the
+14-rep set and preserves the 11-rep draft. Undo after reload opens only
+the last effort and the earlier set remains completed.
+
 ### Active Session entry and navigation (#443)
 
 `test_move_unfinished_by_keyboard` moves the squat to the top, checks

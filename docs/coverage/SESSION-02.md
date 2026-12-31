@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Session Set controls (#444)
+
+At 390 and 1280 px in both themes, `test_set_control_propagation`
+logs 0 kg × 7 on the left and finds a blank load on the right before
+entering 12 kg × 9. Both corrections start from the accepted values.
+`test_first_workout_weight_suggestions` keeps 20 kg typed while the
+placeholder changes after Undo and correction.
+
 ### Active Session entry and navigation (#443)
 
 `test_focused_training` checks prior performance beside the eight-rep target.

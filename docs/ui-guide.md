@@ -857,6 +857,40 @@ layout. `test_workout_renderer_cannot_be_duplicated` rejects a copied queue
 or start renderer. Compare the restored production view with the unchanged
 training and Finish screenshots.
 
+## Session Set controls
+
+Start with [set fields](ui.md#set-fields) for the paired load and count.
+[Effort stepper](ui.md#effort-stepper) uses the centered effort density
+of the native input. It fits two adjustment buttons and a legible value
+in half a phone row. The planning field has no such buttons. Use the
+saved weight increment for kg and one unit for reps or seconds. Keep
+the previous result and the target outside the editable value.
+
+[Log](ui.md#set-save) and [corrections](ui.md#correction-dialog) share
+the same save handler. The dock uses the primary action’s Log variant to
+fill space beside Order. Correction actions span the dialog. Keep the
+[private rating](ui.md#discomfort) independent of result retries. Use
+[rest actions](ui.md#rest-actions) for time between efforts and the hold
+timer for time under load.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_set_controls.py e2e/test_focused_training.py e2e/test_ui_regressions.py::test_ui_screenshots_training`.
+The production journey uses synthetic data and zero gallery examples.
+At 390 and 1280 px in both themes compare the original, disposable edits
+and restored sources. The Order screenshot stays identical.
+
+| Single edit | Expected and observed uses |
+| --- | --- |
+| Prefix the stepper label in _sets.html | Weight and Reps on both sides, Weight and Seconds for the hold, then each cloned correction. Increase weight in the dialog and cancel. |
+| Mark Notes & discomfort | Both sides and the hold, including their corrections. More details in Rowing stays unchanged. |
+| Mark No rating | Both sides, hold and Cardio in entry and correction, then each Exercise review. |
+| Change saved to recorded in lastResultText | All four accepted efforts in the last-result bar. |
+| Mark the result line beside the pen icon | The two side buttons, one hold and one Cardio result created on opening review. |
+
+Restore the loader and script and repeat the same interactions.
+`test_set_stepper_rejects_local_field_override` checks a local padding rule.
+The training frame and renderer rehearsals also reject copied controls.
+The remaining timer and Finish work is tracked in #445 and #446.
+
 ## Ask for one value
 
 Use [input-dialog](ui.md#input-dialog) for a single typed value with a

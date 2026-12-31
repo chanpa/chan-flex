@@ -1,0 +1,284 @@
+{% from "components/icon.html" import icon %}
+{% macro resistance_review() %}
+    <details data-resistance>
+        <summary aria-label="Review resistance">
+            <span>Review<span class="resistance-label"> resistance</span></span>
+            {{ icon("down",15) }}
+        </summary>
+        <p>
+            Three consecutive sessions met your hold targets. Keep your current
+            resistance or consider an increase only if all three felt controlled
+            and comfortable.
+        </p>
+        <form>
+            <label
+                >Weight for empty sets (kg)
+                <input
+                    class="input-field"
+                    type="number"
+                    name="load"
+                    data-resistance-load
+                    min="0"
+                    step="any"
+                    required
+                />
+            </label>
+            <label
+                ><input type="checkbox" required /> Effort felt controlled and
+                comfortable</label
+            >
+            <button type="submit" class="btn-ghost">
+                {{ icon("check",16) }} Confirm weight
+            </button>
+            <p aria-live="polite">
+                Only fills empty weight fields for this exercise. Log each set
+                to save.
+            </p>
+        </form>
+    </details>
+{% endmacro %}
+{% macro movement_note(target) %}
+    {% if target and target.notes %}
+        <p class="movement-note">{{ target.notes }}</p>
+    {% endif %}
+{% endmacro %}
+{% macro set_strip(card) %}
+    <div class="set-strip" role="group" aria-label="Sets">
+        {% for entry in card.sets %}
+            <button
+                type="button"
+                aria-controls="set-{{ entry.set.id }}"
+                aria-label="Go to set {{ entry.set.set_number }}{{ ' ' ~ entry.set.side if entry.set.side != 'together' else '' }}"
+            >
+                {{ icon("check",16) }}{{ entry.set.set_number }}{{ " " ~ (entry.set.side | title) if entry.set.side != "together" else "" }}
+            </button>
+        {% endfor %}
+    </div>
+{% endmacro %}
+{% macro set_position(card, row, target, timed) %}
+    {% set s = row.set %}
+    <div class="set-position">
+        <p>
+            <strong>Set {{ s.set_number }}</strong>
+            of {{ target.sets if target else card.sets|length }}
+        </p>
+        {% if row.last and (row.last.weight_kg is not none or row.last.reps_completed is not none or row.last.duration_seconds is not none) %}
+            <button
+                type="button"
+                data-last-weight="{{ row.last.weight_kg if row.last.weight_kg is not none else '' }}"
+                data-last-count="{{ row.last.duration_seconds or '' if timed else row.last.reps_completed if row.last.reps_completed is not none else '' }}"
+            >
+                {{ icon("repeat",17) }} Use last
+            </button>
+        {% endif %}
+    </div>
+    {% if s.side != "together" %}
+        <p class="tag text-muted">
+            {{ s.side | title }}
+            <span
+                data-partial
+                {% if s.set_number not in card.partial %}hidden{% endif %}
+                >Partial</span
+            >
+        </p>
+    {% endif %}
+{% endmacro %}
+{% macro rest_marker(s,target) %}
+    {% if target and target.rest_seconds %}
+        <p
+            class="tag"
+            hidden
+            data-rest="{{ target.rest_seconds }}"
+            data-saved="{{ s.completed_at.isoformat() ~ 'Z' if s.completed_at else '' }}"
+        ></p>
+    {% endif %}
+{% endmacro %}
+{% macro set_history(row, target, compare_reps, current_user, local_datetime) %}
+    {% set s = row.set %}
+    {% if compare_reps %}
+        {% include "sessions/_set_comparison.html" %}
+    {% elif row.previous %}
+        <p class="prior">
+            <span
+                >Last{% if row.last.completed_at %}
+                    {{ " · " }}
+                    {{ local_datetime(row.last.completed_at, current_user.timezone).strftime("%d %b") }}
+                {% endif %}</span
+            >
+            <b>{{ row.previous }}</b>
+        </p>
+    {% endif %}
+{% endmacro %}
+{% macro effort_stepper(s, kind, value, suggestion, compare_reps) %}
+    {% set weight = kind == "weight" %}
+    {% set timed = kind == "seconds" %}
+    {% set label = "Weight · kg" if weight else kind|title %}
+    {% set field_id = ("weight-" if weight else "reps-") ~ s.id %}
+    <div>
+        <label for="{{ field_id }}">{{ label }}</label>
+        <div class="step-controls">
+            <button
+                type="button"
+                aria-label="Decrease {{ kind }}"
+                data-adjust="-1"
+            >
+                {{ icon("minus",20) }}
+            </button>
+            <input
+                type="number"
+                min="{{ 1 if timed else 0 }}"
+                {% if weight %}step="any"{% endif %}
+                {% if not s.completed %}
+                    placeholder="{{ suggestion|compact_number if suggestion is not none else '—' }}"
+                    {% if suggestion is not none %}data-suggestion="{{ suggestion }}"{% elif weight %}data-carry-weight{% endif %}
+                {% endif %}
+                value="{{ value|compact_number if value is not none else '' }}"
+                class="input-field"
+                data-centered
+                data-density="effort"
+                id="{{ field_id }}"
+                {% if compare_reps %}aria-describedby="comparison-{{ s.id }}"{% endif %}
+                name="{{ 'weight_kg' if weight else 'duration_seconds' if timed else 'reps_completed' }}"
+                {{ 'disabled' if s.completed else '' }}
+            />
+            <button
+                type="button"
+                aria-label="Increase {{ kind }}"
+                data-adjust="1"
+            >
+                {{ icon("plus",20) }}
+            </button>
+        </div>
+    </div>
+{% endmacro %}
+{% macro set_fields(row,timed,compare_reps) %}
+    {% set s = row.set %}
+    <div class="set-fields">
+        {{ effort_stepper(s, "weight", s.weight_kg, row.suggested_weight, compare_reps) }}
+        {{ effort_stepper(s, "seconds" if timed else "reps", s.duration_seconds if timed else s.reps_completed, row.suggested_reps, compare_reps) }}
+        <button
+            type="button"
+            data-set-action
+            aria-label="{{ 'Edit' if s.completed else 'Complete' }} set {{ s.set_number }}"
+        >
+            {{ icon("pen" if s.completed else "check",17) }}
+        </button>
+    </div>
+{% endmacro %}
+{% macro effort_notes(s) %}
+    <details class="effort-notes">
+        <summary>
+            {{ icon("note",17) }} Notes &amp; discomfort {{ icon("down",17) }}
+        </summary>
+        <input
+            type="text"
+            placeholder="Notes / RPE..."
+            aria-label="Notes / RPE for set {{ s.set_number }}"
+            value="{{ s.notes or '' }}"
+            class="input-field"
+            data-effort-note
+            id="notes-{{ s.id }}"
+            name="notes"
+            {{ 'disabled' if s.completed else '' }}
+        />
+    </details>
+{% endmacro %}
+{% macro discomfort(ws,card) %}
+    {% set saved_rating=(ws.discomfort or {}).get(card.workout_exercise_id) %}
+    <form
+        method="post"
+        action="/sessions/{{ ws.id }}/discomfort/{{ card.workout_exercise_id }}"
+        class="mb-3 text-sm"
+        data-discomfort
+    >
+        <label
+            >Private discomfort
+            <select name="rating" class="input-field">
+                <option value="">No rating</option>
+                {% for value in range(11) %}
+                    <option
+                        value="{{ value }}"
+                        {% if value==saved_rating %}selected{% endif %}
+                    >
+                        {{ value }}{% if value==0 %}
+                            · None
+                        {% elif value==10 %}
+                            · Worst imaginable
+                        {% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="btn-ghost" type="submit">
+            {{ icon("check",16) }} Save rating
+        </button>
+        <span aria-live="polite">Optional · Save after logging</span>
+    </form>
+{% endmacro %}
+{% macro saved_bar(ws) %}
+    <div id="saved-bar" hidden>
+        <button type="button" id="last-result" title="Edit last result">
+            {{ icon("checkCircle",17) }}<span></span>{{ icon("pen",14) }}
+        </button>
+        <button
+            type="button"
+            id="undo-result"
+            data-undo-url="/sessions/{{ ws.id }}/undo"
+        >
+            Undo
+        </button>
+    </div>
+    <p id="undo-status" role="status"></p>
+{% endmacro %}
+{% macro rest_actions() %}
+    <div id="rest-actions" hidden>
+        <span>{{ icon("timer",18) }} Rest <b></b></span>
+        <button type="button" data-extend>+30s</button>
+        <button type="button" aria-label="Skip rest" data-skip>
+            {{ icon("fast",17) }} Skip
+        </button>
+        <i></i>
+    </div>
+{% endmacro %}
+{% macro logging_dock() %}
+    {% from "sessions/_navigation.html" import order_link %}
+    <div class="session-dock mobile-actions" hidden>
+        {{ rest_actions() }}
+        {{ order_link() }}
+        <button class="btn-primary" data-log id="log-effort" type="button">
+            <span></span>
+        </button>
+    </div>
+{% endmacro %}
+{% macro result_line() %}
+    <template id="result-line">
+        <button type="button">
+            <span></span>
+            <div><b></b><small></small></div>
+            {{ icon("pen",16) }}
+        </button>
+    </template>
+{% endmacro %}
+{% macro result_editor() %}
+    <p data-result-description></p>
+    <div data-result-list></div>
+    <form id="correct-result" hidden></form>
+    <label data-result-rating>Discomfort · optional</label>
+    <button class="btn-ghost" data-save-rating type="button" hidden>
+        Save rating
+    </button>
+    <span class="sr-only" aria-live="polite"></span>
+    <p role="alert"></p>
+    <button
+        class="btn-primary"
+        data-correction
+        type="submit"
+        form="correct-result"
+    >
+        Save changes
+    </button>
+    <button class="btn-primary" data-correction data-dismiss type="button">
+        {{ icon("check",17) }} Done
+    </button>
+    {{ result_line() }}
+{% endmacro %}

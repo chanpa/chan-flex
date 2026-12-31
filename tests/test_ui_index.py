@@ -165,8 +165,8 @@ def test_find_styles_by_rollout():
         ("sessions.css", ".history-search", "[history-filters]"),
         ("sessions.css", ".cardio-clock", "#445"),
         ("sessions.css", "#all-logged:focus", "#446"),
-        ("sessions.css", "#finish-form [aria-disabled=", "#446"),
-        ("sessions.css", "#log-effort[aria-disabled=", "#444"),
+        ("sessions.css", "#finish-form [aria-disabled=", "[finish-launcher]"),
+        ("base.css", ".btn-primary[data-log][aria-disabled=", "[primary-action]"),
     ):
         source = (ROOT / "app/frontend" / filename).read_text().splitlines()
         lines = [
@@ -687,4 +687,18 @@ def test_find_training_dialog_styles():
         ("base.css#L1219-L1222", "theme-switch"),
     ):
         assert f"{rules}) [{owner}](#{owner})" in index
-    assert "sessions.css#L562-L572) #446 Discard and Finish" in index
+    assert "sessions.css#L548-L558) #446 Discard and Finish" in index
+
+
+def test_find_session_set_controls():
+    index = generate()
+    for owner, token in (
+        ("effort-stepper", "seconds"),
+        ("set-save", "Retry"),
+        ("rest-clock", "extend"),
+        ("result-editor", "sessions/_options.html"),
+        ("correction-fields", "session-review.js"),
+        ("undo-result", "sibling"),
+    ):
+        assert token in index.split(f"### {owner}\n")[1].split("\n###")[0]
+    assert "#444 " not in index

@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Session Set controls (#444)
+
+`test_active_workout_logs_set_and_finishes_session` holds an accepted
+Log, clicks both disabled Log and its delegated action and observes one
+POST with Saving still visible. Dropping the reply and typing 70 kg before
+Retry restores 62 kg × 11 and Working set. The next Exercise has focus.
+`test_adjust_strength_and_rest` verifies that +30s and Skip survive reload.
+`test_set_suggestions_validation_finish_and_abandon_paths` rejects −5 kg,
+accepts 50 kg on retry and keeps zero distinct from omitted results.
+
 `test_review_all_logged` logs three sets across two Exercises at 390 px. The review shows three sets and hides the editor and queue. Reopening Back Squat allows a correction and returns focus to its Review button. `test_session_history_links_summaries_deletion_and_empty_state` finishes directly from the review after a single set.
 
 `test_late_log_preserves_focus` delays a set save while focus moves to Finish Workout at 1280 px or another Exercise link in Order at 390 px. Enter cannot open Finish until the write completes. The selected control retains focus.
