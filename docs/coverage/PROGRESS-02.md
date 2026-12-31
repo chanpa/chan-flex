@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Progress filters and calendar (#441)
+
+`test_calendar_returns_to_chosen_finish` puts both qualifying finishes on
+one local day. Enter opens the chosen report. Back focuses that same
+link and preserves the selected local date, count and one-week streak.
+`test_local_sign_in_sign_out_navigation_and_theme` saves the time zone,
+opens the daily table from Progress and dismisses it by keyboard.
+
 ### Editor field spacing (#454)
 
 `test_shared_field_spacing` measures 10 → 22 → 10 px on Time zone and the

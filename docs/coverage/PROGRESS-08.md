@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Progress filters and calendar (#441)
+
+`test_progress_native_dates` submits a custom range on all four tabs with
+JavaScript disabled. At 390 px Programs and Exercises expose their native
+scope selects and hide Filter. `test_custom_range_retry` holds a request open, checks
+the disabled busy action and verifies 503 recovery with the original
+four-week selection before retrying. `test_progress_propagation` reopens
+the applied dates after replacement and checks Escape returns focus.
+
 `test_retry_chart_measure_after_failed_response` interrupts the first Volume request with HTTP 503. A second click selects the measure and loads the weekly chart.
 
 `test_progress_steps_through_filtered_attempts` checks that the keyboard tooltip stays above the focused chart column. Enter moves focus to the results and highlights the selected point and its date.

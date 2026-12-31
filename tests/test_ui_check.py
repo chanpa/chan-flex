@@ -1042,7 +1042,11 @@ def test_registered_macro_cannot_be_copied_into_a_second_range():
 
 @pytest.mark.parametrize(
     "parent,stylesheet",
-    [(".workout-builder", "editors.css"), (".reminder-sheet", "schedule.css")],
+    [
+        (".workout-builder", "editors.css"),
+        (".reminder-sheet", "schedule.css"),
+        ("#progress-view", "progress.css"),
+    ],
 )
 def test_field_accepts_named_density_but_rejects_registered_masks(parent, stylesheet):
     register("input-field", "base.css:1", "page.html:1", "input-field")
@@ -1080,6 +1084,15 @@ def test_field_accepts_named_density_but_rejects_registered_masks(parent, styles
 @pytest.mark.parametrize(
     "owner, path, macro_name, renderer, filename, function, mode",
     [
+        (
+            "progress-header",
+            "progress/_header.html",
+            "progress_header",
+            "progress-navigation",
+            "progress.js",
+            "progressNavigation",
+            "defer",
+        ),
         (
             "schedule-controls",
             "components/schedule.html",
@@ -1197,6 +1210,7 @@ def test_workout_targets_inherit_only_their_retired_styles():
 @pytest.mark.parametrize(
     "owner,filename,function",
     [
+        ("filter-updates", "progress.js", "bindProgressFilters"),
         ("visit-preview", "schedule.js", "previewVisit"),
         ("elapsed-clock", "session-dialogs.js", "elapsedClock"),
         ("workout-position", "workout-draft.js", "position"),
@@ -1326,3 +1340,20 @@ def test_training_layout_cannot_keep_control_overrides(owner, root, legacy, sele
     result = check()
     assert result.returncode and "dashboard.css:1" in result.stderr
     assert selector in result.stderr
+
+
+def test_progress_response_cannot_copy_filters():
+    partial = "progress/_overview.html"
+    (PAGE.parent / "progress").mkdir()
+    register("overview-response", partial + ":1", partial + ":1", "progress-view")
+    add_source("templates/" + partial, '<div id="progress-view"></div>')
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@overview-response"')
+    generate()
+    assert check().returncode == 0
+    replace(
+        PAGE.parent / partial,
+        "</div>",
+        '<dialog aria-label="Custom dates">Apply</dialog></div>',
+    )
+    result = check()
+    assert result.returncode and "reuse Progress controls" in result.stderr

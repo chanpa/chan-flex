@@ -1,0 +1,7 @@
+{% set tab = "overview" %}
+{% import "progress/_controls.html" as controls with context %}
+{% if state=="Period" %}
+{{ controls.switches("range",[("4w","4W"),("3m","3M"),("custom","Custom")],"3m","Period") }}
+{% else %}
+{{ controls.switches("bucket",[("daily","Day"),("weekly","Week"),("monthly","Month")],"weekly","Grouping") }}
+{% endif %}

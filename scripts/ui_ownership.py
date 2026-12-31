@@ -119,8 +119,42 @@ def template(path, key, entry, text, source, components):
                 "",
                 1,
             )
+    if (path, key) == ("templates/progress/_header.html", "progress-header"):
+        text = text.replace(
+            '<script defer src="/static/vendor/htmx-2.0.4.min.js"></script>', "", 1
+        )
+    if (
+        path.startswith("templates/progress/")
+        and key.endswith("-response")
+        and re.search(r"<(?:dialog|form|input|label|select|button)\b", text, re.I)
+    ):
+        return "reuse Progress controls inside the response layout"
+    # Only allow the existing fragment selection after progress_header().
+    if path.startswith("templates/progress/") and path != source:
+        routes = {
+            "overview": """{% if tab == 'programs' %}
+        {% include "progress/_programs.html" %}
+    {% else %}
+        {% include "progress/_overview.html" %}
+    {% endif %}""",
+            "exercises": '{% include "progress/_exercise.html" %}',
+            "workouts": '{% include "progress/_workouts.html" %}',
+        }
+        name = path.removeprefix("templates/progress/").removesuffix(".html")
+        if name in routes and key == name + "-response":
+            partial = "exercise" if name == "exercises" else name
+            if (
+                source == f"templates/progress/_{partial}.html"
+                and text.strip() == routes[name] + "\n{% endblock %}"
+            ):
+                return
+            return "compose Progress from registered responses only"
     # Only the owning macro can load its versioned external renderer.
     asset = {
+        ("templates/progress/_header.html", "progress-header"): (
+            "progress.js",
+            "progress-navigation",
+        ),
         ("templates/sessions/_history.html", "history-filters"): (
             "history.js",
             "history-behavior",

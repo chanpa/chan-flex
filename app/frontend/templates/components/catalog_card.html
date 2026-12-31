@@ -2,9 +2,13 @@
     {{ listing_cover(listing) }}
 {%- endmacro %}
 
-{% macro exercise_art(exercise,muscle_palette) %}
+{% macro exercise_art(exercise,muscle_palette,compact=false) %}
     {% from "components/icon.html" import icon %}
-    <div class="catalog-anatomy" aria-hidden="true">
+    <div
+        class="catalog-anatomy"
+        {% if compact %}data-compact{% endif %}
+        aria-hidden="true"
+    >
         {% if exercise.exercise_type.value == "cardio" %}
             {{ icon("pulse", 54) }}
         {% else %}

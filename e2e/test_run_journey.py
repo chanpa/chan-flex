@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 
 import pytest
@@ -117,9 +118,21 @@ async def test_past_programs(browser, browser_app, width):
     previous = runs.get_by_role("link", name="Run 1 · Stopped")
     await expect(previous).to_contain_text("1 Jan 2026 · 0 sessions")
     await previous.click()
-    await expect(
-        page.get_by_role("combobox", name="Program run", exact=True)
-    ).to_have_value(prior_run_id)
+    await page.wait_for_load_state()
+    scope = page.get_by_role("combobox", name="Program run", exact=True)
+    await expect(scope).to_have_value(prior_run_id)
+    await scope.press("Home")
+    await expect(page).not_to_have_url(re.compile("run_id="))
+    await expect(page.locator("select[name=run_id] option:checked")).to_have_text(
+        "All runs"
+    )
+    toggle = page.get_by_role("button", name="Filter", exact=True)
+    if width == 390:
+        await expect(toggle).to_be_focused()
+        await toggle.click()
+    await scope.press("ArrowDown")
+    await expect(page).to_have_url(re.compile("run_id="))
+    await expect(scope).to_be_focused()
     await page.goto(f"{url}/programs")
     await expect(page.get_by_text(f"Edited copy {width}", exact=True)).to_be_visible()
     await page.goto(session_url)

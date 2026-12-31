@@ -377,17 +377,17 @@ main:focus { outline:none; }
     .exercise-chart { min-height: 15rem; }
     .frequency-bar { transition: fill .15s ease; }
     a:hover .frequency-bar, a:focus-visible .frequency-bar { fill: var(--accent-hover); }
-    .activity-level-0 { fill: var(--activity-0); }
-    .activity-level-1 { fill: var(--activity-1); }
-    .activity-level-2 { fill: var(--activity-2); }
-    .activity-level-3 { fill: var(--activity-3); }
-    .activity-day { stroke: var(--border-subtle); stroke-width: .5; }
-    .activity-date-link:hover .activity-day, .activity-date-link:focus-visible .activity-day { stroke: var(--secondary); stroke-width: 2; }
-    .activity-legend { width: .75rem; height: .75rem; border: 1px solid var(--border-subtle); border-radius: .2rem; }
-    .activity-legend.activity-level-0 { background-color: var(--activity-0); }
-    .activity-legend.activity-level-1 { background-color: var(--activity-1); }
-    .activity-legend.activity-level-2 { background-color: var(--activity-2); }
-    .activity-legend.activity-level-3 { background-color: var(--activity-3); }
+
+.input-field[data-progress-search] { min-width: 0; padding-left: 46px; }
+.field-label[data-scope] { flex: 1; max-width: 300px; min-width: 0; color: var(--muted); font-weight: 500; font-size: 14px; }
+@media (max-width:780px) {
+    .field-label[data-scope] { max-width: none; }
+}
+.input-field[data-scope] { min-width:0; min-height:46px; }
+.input-field[data-scope]:focus-visible { outline:2px solid var(--accent); }
+.progress-link[data-progress-back] { display:inline-flex; align-items:center; gap:6px; margin-bottom:12px; color:var(--muted); }
+.display[data-exercise-results] { @apply text-xl font-bold mb-3; }
+
 
 @layer components {
     :is(.btn-primary, .btn-ghost, .btn-ghost-accent) {

@@ -1,16 +1,29 @@
-{% macro sheet_heading(id, title, history=false) %}
+{% macro sheet_heading(id, title, history=false, embedded=false) %}
     {% from "components/icon.html" import icon %}
 
-    <form
-        method="dialog"
-        class="choice-heading"
-        {% if history %}data-history{% endif %}
-    >
-        <h2 id="{{ id }}">{{ title }}</h2>
-        <button aria-label="Close">
+
+    {% set heading %}
+        <h2 data-sheet-title {% if id %}id="{{ id }}"{% endif %}>
+            {{ title }}
+        </h2>
+        <button
+            aria-label="Close"
+            {% if embedded %}type="button" data-dismiss-progress{% endif %}
+        >
             {{ icon("close",20 if history else 19) }}
         </button>
-    </form>
+    {% endset %}
+    {% if embedded %}
+        <div class="choice-heading">{{ heading }}</div>
+    {% else %}
+        <form
+            method="dialog"
+            class="choice-heading"
+            {% if history %}data-history{% endif %}
+        >
+            {{ heading }}
+        </form>
+    {% endif %}
 {% endmacro %}
 
 {% macro confirm_action(id, title, destination, label, description, reset=false, delete_finished=false) %}

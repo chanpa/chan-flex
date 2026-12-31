@@ -46,134 +46,26 @@
 {% endmacro %}
 <div id="progress-view" class="exercise-progress">
     <section class="card-stack" aria-labelledby="exercise-progress-title">
-        <div class="exercise-history">
-            <form
-                id="exercise-progress-filters"
-                class="progress-controls"
-                method="get"
-                action="{{ progress_nav.path }}"
-                autocomplete="off"
-                hx-get="{{ progress_nav.path }}"
-                hx-target="#progress-view"
-                hx-swap="outerHTML settle:0ms"
-                hx-sync="this:replace"
-                hx-trigger="change"
-                onchange="if (!window.htmx && event.target.type !== 'search') this.requestSubmit()"
-            >
-                {% include "progress/_return_to.html" %}
-                {% if exercise %}
-                    <input type="hidden" name="q" value="{{ query }}" />
-                    {{ controls.picker('exercise',exercise,exercise_choices) }}
-                    <noscript
-                        ><a href="{{ progress_nav.change_exercise_url() }}"
-                            >Change Exercise</a
-                        ></noscript
-                    >
-                    {{ controls.filter_button(program_id or workout_id) }}
-                {% else %}
-                    <label class="field-label">
-                        <span>Search Exercises</span>
-                        <input
-                            class="input-field"
-                            type="search"
-                            name="q"
-                            value="{{ query }}"
-                            placeholder="Exercise name"
-                            aria-label="Search Exercises by name"
-                        />
-                    </label>
-                {% endif %}
-                <div id="progress-scope">
-                    <label class="field-label">
-                        <span>Program</span>
-                        <select
-                            class="select-field"
-                            name="program_id"
-                            onchange="this.form.elements.workout_id.value=''"
-                        >
-                            <option value="">All Programs</option>
-                            {% for option in programs %}
-                                <option
-                                    value="{{ option.id }}"
-                                    {% if program_id == option.id %}selected{% endif %}
-                                >
-                                    {{ option.name }}{% if option.is_archived %}
-                                        · Archived
-                                    {% endif %}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
-                    <label class="field-label">
-                        <span>Workout</span>
-                        <select class="select-field" name="workout_id">
-                            <option value="">All Workouts</option>
-                            {% for option in workouts %}
-                                <option
-                                    value="{{ option.id }}"
-                                    {% if workout_id == option.id %}selected{% endif %}
-                                >
-                                    {{ option.name }}{% if option.is_archived %}
-                                        · Archived
-                                    {% endif %}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
-                </div>
-                {{ controls.range_fields() }}
-                {{ controls.custom_dates() }}
-                {% if exercise %}
-                    <input
-                        type="hidden"
-                        name="exercise_id"
-                        value="{{ exercise.id }}"
-                    />
-                {% endif %}
-                {% if exercise and metrics %}
-                    <label class="field-label">
-                        <span>Metric</span>
-                        <select
-                            class="select-field"
-                            name="metric"
-                            aria-label="Exercise chart metric"
-                        >
-                            {% for value in metrics %}
-                                <option
-                                    value="{{ value }}"
-                                    {% if metric == value %}selected{% endif %}
-                                >
-                                    {{ metric_labels[value] }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
-                {% endif %}
-                {% if not exercise %}
-                    <button class="btn-primary" type="submit">
-                        {{ icon("search",16) }} Search Progress
-                    </button>
-                {% else %}
-                    <noscript
-                        ><button class="btn-primary" type="submit">
-                            {{ icon("filter",16) }} Apply filters
-                        </button></noscript
-                    >
-                {% endif %}
-            </form>
+        <div class="exercise-history" data-progress-grid>
+            {% from "progress/_filters.html" import progress_filters with context %}
+            {{ progress_filters() }}
 
             {% if not exercise %}
                 {% if exercise_choices %}
                     <div class="border-t border-subtle pt-5" aria-live="polite">
                         <h2
                             id="exercise-progress-title"
-                            class="display text-xl font-bold mb-3"
+                            class="display"
+                            data-exercise-results
                         >
                             Choose an Exercise
                         </h2>
                         <ul class="divide-y divide-[var(--border-subtle)]">
                             {% for item in exercise_choices %}
-                                <li class="py-3 progress-option">
+                                <li
+                                    class="py-3 progress-option"
+                                    data-subject-row
+                                >
                                     {{ controls.picture(item, "exercise") }}
                                     <a
                                         class="progress-link"
@@ -194,10 +86,7 @@
                         sessions. Try another name.
                     </p>
                 {% else %}
-                    {% call controls.empty_results(true,"exercise-progress-title") %}
-                        Finish a session with a logged set or cardio effort to
-                        start your Exercise progress history.
-                    {% endcall %}
+                    {{ controls.empty_results("Finish a session with a logged set or cardio effort to start your Exercise progress history.", true,"exercise-progress-title") }}
                 {% endif %}
             {% else %}
                 {% set display_name = exercise_label(exercise.name, exercise.public_author) %}
@@ -493,11 +382,7 @@
                         </table>
                     </div>
                 {% else %}
-                    {% call controls.empty_results() %}
-                        No qualifying {{ display_name }} sessions match these
-                        filters. Choose a wider date range or clear a Program or
-                        Workout filter.
-                    {% endcall %}
+                    {{ controls.empty_results("No qualifying " ~ display_name ~ " sessions match these filters. Choose a wider date range or clear a Program or Workout filter.") }}
                 {% endif %}
             {% endif %}
         </div>

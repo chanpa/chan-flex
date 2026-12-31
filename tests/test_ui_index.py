@@ -161,7 +161,7 @@ def test_find_styles_by_rollout():
         ("editors.css", ".draft-picker::backdrop", "[draft-picker]"),
         ("plans.css", ".workout-builder .draft-hero .tag", "[draft-hero]"),
         ("base.css", ".publication-panel", "[publication-panel]"),
-        ("progress.css", ".training-calendar", "#441"),
+        ("progress.css", "#training-calendar", "[training-calendar]"),
         ("sessions.css", ".history-search", "[history-filters]"),
         ("sessions.css", ".cardio-clock", "#445"),
         ("sessions.css", "#all-logged:focus", "#446"),
@@ -609,3 +609,17 @@ def test_find_session_history_and_report():
         for caller in callers:
             assert caller in consumers
     assert "#440 " not in index
+
+
+def test_find_progress_replacements():
+    index = generate()
+    assert "#441" not in index
+    filters = index.split("### progress-filters\n")[1].split("\n###")[0]
+    for view in ["overview", "exercise", "programs", "workouts"]:
+        assert f"progress/_{view}.html" in filters
+    dates = index.split("### custom-dates\n")[1].split("\n###")[0]
+    assert (
+        "progress/_filters.html" in dates and "progress/_controls_script.html" in dates
+    )
+    tabs = index.split("### collection-tabs\n")[1].split("\n###")[0]
+    assert "progress/_header.html" in tabs

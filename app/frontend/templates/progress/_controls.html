@@ -33,11 +33,11 @@
 
 {% macro picture(item, kind) %}
     {% if kind == "exercise" %}
-        {{ exercise_art(item, muscle_palette) }}
+        {{ exercise_art(item, muscle_palette, compact=true) }}
     {% elif item %}
         <span
             class="progress-photo"
-            style="background-image:var(--cover-{{ item.cover or 0 }})"
+            style="background-image:var(--cover-{{ [5, [0, (item.cover or 0)|int]|max]|min }})"
         ></span>
     {% endif %}
 {% endmacro %}
@@ -65,7 +65,7 @@
 {% endmacro %}
 
 {% macro picker(kind, selected, choices) %}
-    <div class="progress-choice">
+    <div class="progress-choice" data-subject-row>
         {{ picture(selected,kind) }}
         <div>
             <small>{{ description(selected,kind) }}</small>
@@ -75,9 +75,10 @@
         </div>
         <button
             type="button"
+            id="choose-{{ kind }}"
             aria-label="Choose {{ kind }}"
             aria-haspopup="dialog"
-            onclick="document.getElementById('progress-picker').showModal()"
+            data-progress-dialog="progress-picker"
         >
             {{ icon("down") }}
         </button>
@@ -88,14 +89,14 @@
         aria-labelledby="picker-heading"
     >
         {{ dialog_heading("Choose " ~ ('an' if kind == 'exercise' else 'a') ~ " " ~ kind, "picker-heading") }}
-        <div class="picker-search">
+        <div class="subject-search">
             {{ icon("search") }}<input
-                class="input-field w-full"
+                class="input-field"
+                data-progress-search
                 type="search"
                 aria-label="Search {{ kind }}s"
                 placeholder="Search {{ kind }}s…"
                 autofocus
-                onchange="event.stopPropagation()"
             />
         </div>
         <div class="progress-options">
@@ -104,6 +105,7 @@
                     type="button"
                     value="{{ item.id }}"
                     data-field="{{ kind }}_id"
+                    data-subject-row
                 >
                     {{ picture(item,kind) }}
                     <span
@@ -125,30 +127,20 @@
         class="scope-toggle"
         aria-label="Filter"
         aria-controls="progress-scope"
-        onclick="this.setAttribute('aria-expanded', this.getAttribute('aria-expanded') !== 'true')"
     >
         {{ icon("filter",22) }} <span>Filter</span>
     </button>
 {% endmacro %}
 
-{# The picker is already inside the GET form. Closing must never submit it. #}
 {% macro dialog_heading(title, id=none) %}
-    <div class="choice-heading">
-        <h2 {% if id %}id="{{ id }}"{% endif %}>{{ title }}</h2>
-        <button
-            type="button"
-            aria-label="Close"
-            onclick="this.closest('dialog').close()"
-        >
-            {{ icon("close") }}
-        </button>
-    </div>
+    {% from "components/choice_sheet.html" import sheet_heading %}
+    {{ sheet_heading(id, title, embedded=true) }}
 {% endmacro %}
 
 {% macro range_fields() %}
     <label class="field-label"
         ><span>Date range</span>
-        <select class="select-field" name="range">
+        <select class="select-field" data-native name="range">
             {% for value, label in [('4w', '4 weeks'), ('3m', '3 months'), ('6m', '6 months'), ('1y', '1 year'), ('all', 'All history'), ('custom', 'Custom dates')] %}
                 <option
                     value="{{ value }}"
@@ -161,8 +153,8 @@
     </label>
 {% endmacro %}
 
-{% macro custom_dates() %}
-    <div class="custom-dates">
+{% macro custom_dates(dialog=false) %}
+    <div class="{{ 'grid gap-4' if dialog else 'custom-dates' }}">
         {% for name,label,value in [("start","From",start_date),("end","Through",end_date)] %}
             <label class="field-label"
                 >{{ label }}
@@ -171,7 +163,7 @@
                     name="{{ name }}"
                     class="input-field"
                     value="{{ value.isoformat() if value else '' }}"
-                    {% if range_key != 'custom' %}disabled{% endif %}
+                    {% if dialog %}required{% endif %}
                 />
             </label>
         {% endfor %}
@@ -185,7 +177,7 @@
             class="measure-picker"
             title="Change chart measure"
             aria-haspopup="dialog"
-            onclick="document.getElementById('measure-dialog').showModal()"
+            data-progress-dialog="measure-dialog"
         >
             {{ short_labels.get(title,title) }}{{ icon('down',17) }}
         </button>
@@ -272,13 +264,16 @@
     {% endfor %}
 {% endmacro %}
 
-{% macro empty_results(first=false, heading_id=none) %}
-    <section class="progress-empty">
+{% macro empty_results(message, first=false, heading_id=none) %}
+    <section
+        {% if tab=="overview" %}data-inline{% endif %}
+        class="progress-empty"
+    >
         {{ icon("Progress" if first else "bars",32) }}
         <h2 {% if heading_id %}id="{{ heading_id }}"{% endif %}>
             {{ "No training history" if first else "No results in this range" }}
         </h2>
-        <p>{{ caller() }}</p>
+        <p>{{ message }}</p>
         {% if first %}
             <a class="btn-primary" href="/workouts"
                 >{{ icon("arrow",17) }} Choose a workout</a

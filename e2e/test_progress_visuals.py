@@ -1,3 +1,4 @@
+import asyncio
 import re
 from datetime import date, datetime, timedelta
 
@@ -522,6 +523,65 @@ async def test_progress_controls_and_scoped_records(browser, browser_app, width)
     await page.close()
 
 
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_exercise_scope_focus_after_swap(browser, browser_app, width):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.goto(
+        f"{browser_app['base_url']}/progress/exercises?exercise_id={browser_app['exercise_id']}"
+    )
+    toggle = page.get_by_role("button", name="Filter", exact=True)
+    if width == 390:
+        await toggle.click()
+    program = page.get_by_role("combobox", name="Program", exact=True)
+    workout = page.get_by_role("combobox", name="Workout", exact=True)
+    for field, key in [(program, "program_id"), (workout, "workout_id")]:
+        await field.press("ArrowDown")
+        await expect(page).to_have_url(re.compile(f"{key}={browser_app[key]}"))
+        await expect(field).to_be_focused()
+    await program.press("Home")
+    await expect(page).not_to_have_url(re.compile(browser_app["program_id"]))
+    await expect(toggle if width == 390 else program).to_be_focused()
+    await page.close()
+
+
+async def test_retry_exercise_after_network_failure(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    url = (
+        f"{browser_app['base_url']}/progress/exercises"
+        f"?exercise_id={browser_app['exercise_id']}"
+        f"&program_id={browser_app['program_id']}&workout_id={browser_app['workout_id']}"
+    )
+    await page.goto(url)
+    picker = page.get_by_role("button", name="Choose exercise")
+    squat = page.get_by_role("dialog").get_by_role(
+        "button", name=re.compile("Playwright Back Squat")
+    )
+    await page.route(
+        "**/progress/exercises?*", lambda route: route.abort("failed"), times=1
+    )
+    await picker.click()
+    squat_id = await squat.get_attribute("value")
+    await squat.click()
+    await expect(page.get_by_role("alert")).to_contain_text("Could not update")
+    await expect(page).to_have_url(url)
+    await expect(
+        page.get_by_role("heading", name="Playwright Bench Press")
+    ).to_be_visible()
+    for field in ("exercise_id", "program_id", "workout_id"):
+        await expect(page.locator(f"[name={field}]")).to_have_value(browser_app[field])
+    await expect(page.locator("select[name=metric]")).to_be_enabled()
+    await picker.click()
+    await squat.click()
+    await expect(
+        page.get_by_role("heading", name="Playwright Back Squat")
+    ).to_be_visible()
+    await expect(page.get_by_role("alert")).to_be_hidden()
+    assert f"exercise_id={squat_id}" in page.url
+    for field in ("program_id", "workout_id"):
+        await expect(page.locator(f"[name={field}]")).to_have_value("")
+    await page.close()
+
+
 async def test_retry_chart_measure_after_failed_response(browser, browser_app):
     page = await signed_in_page(browser, browser_app, 390)
     await page.goto(browser_app["base_url"] + "/progress")
@@ -533,6 +593,8 @@ async def test_retry_chart_measure_after_failed_response(browser, browser_app):
     assert (await request.value).status == 503
     await expect(page.locator(".htmx-request")).to_have_count(0)
     await expect(volume).to_have_attribute("aria-pressed", "false")
+    await expect(page.get_by_role("alert")).to_contain_text("Could not update")
+    await expect(page.locator("select[name=metric]")).to_have_value("sessions")
     await volume.click()
     await expect(volume).to_have_attribute("aria-pressed", "true")
     await expect(page.get_by_role("heading", name="Volume per week")).to_be_visible()
@@ -690,4 +752,211 @@ async def test_phone_workout_chart_with_eleven_attempts(browser, browser_app):
     await expect(last).to_be_focused()
     await expect(last).to_be_in_viewport(ratio=1)
     await expect(chart).to_be_in_viewport()
+    await page.close()
+
+
+async def test_calendar_returns_to_chosen_finish(browser, browser_app):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        current = db.get(WorkoutSession, browser_app["current_session_id"])
+        earlier = (
+            db.query(WorkoutSession)
+            .filter(WorkoutSession.finished_at < current.finished_at)
+            .one()
+        )
+        earlier.started_at = current.started_at
+        earlier.finished_at = current.finished_at
+        session_url = f"/sessions/{earlier.id}"
+        db.commit()
+    engine.dispose()
+
+    page = await signed_in_page(browser, browser_app, 390)
+    base = browser_app["base_url"]
+    day = browser_app["current_session_local_label"]
+    await page.goto(base + "/progress?range=4w")
+    await page.get_by_role("link", name=f"{day}: 2 sessions").press("Enter")
+    selected = page.url
+    panel = page.locator("#focused-sessions")
+    await expect(panel).to_be_focused()
+    await expect(panel.get_by_role("link")).to_have_count(2)
+    chosen = panel.locator(f'a[href="{session_url}"]')
+    await chosen.press("Enter")
+    await expect(page).to_have_url(base + session_url)
+    await page.go_back()
+    await expect(page).to_have_url(selected)
+    await expect(chosen).to_be_focused()
+    await expect(
+        page.locator(".activity-date-link[data-selected]")
+    ).to_have_accessible_name(re.compile(f"{day}: 2 sessions"))
+    await expect(page.get_by_label("Training streak summaries")).to_contain_text(
+        re.compile(r"Current streak\s*1 week\b")
+    )
+    await page.close()
+
+
+async def test_progress_native_dates(browser, browser_app):
+    base = browser_app["base_url"]
+    page = await browser.new_page(
+        java_script_enabled=False, viewport={"width": 390, "height": 844}
+    )
+    await page.context.add_cookies(
+        [{"name": "session", "value": browser_app["session_cookie"], "url": base}]
+    )
+    for tab in ["", "/programs", "/workouts", "/exercises"]:
+        path = base + "/progress" + tab
+        if tab:
+            kind = tab[1:-1] + "_id"
+            path += f"?{kind}={browser_app[kind]}"
+        await page.goto(path)
+        if tab in ("/programs", "/exercises"):
+            await expect(
+                page.get_by_role("button", name="Filter", exact=True)
+            ).to_be_hidden()
+            scope = "Program run" if tab == "/programs" else "Program"
+            await expect(
+                page.get_by_role("combobox", name=scope, exact=True)
+            ).to_be_visible()
+        await page.get_by_label("Date range").select_option("custom")
+        await expect(page.get_by_label("From", exact=True).first).to_be_enabled()
+        await page.get_by_label("From", exact=True).first.fill("2000-01-03")
+        await page.get_by_label("Through", exact=True).first.fill("2000-01-09")
+        await page.get_by_role("button", name="Apply filters").click()
+        await expect(
+            page.get_by_role("heading", name="No results in this range")
+        ).to_be_visible()
+        assert "range=custom" in page.url and "start=2000-01-03" in page.url
+        await expect(page.get_by_label("Date range")).to_have_value("custom")
+    await page.close()
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+async def test_progress_filter_history(browser, browser_app, theme):
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
+    await page.goto(browser_app["base_url"] + "/progress?range=4w&bucket=daily")
+    await page.add_style_tag(content="html { font-size: 150% }")
+    requests = []
+    page.on(
+        "request",
+        lambda r: requests.append(r.url) if "hx-request" in r.headers else None,
+    )
+    active = page.get_by_role("navigation", name="Progress views").locator(
+        "[aria-current=page]"
+    )
+    account = page.locator(".account-menu summary")
+    await account.click()
+    await page.keyboard.press("Escape")
+    await expect(account).to_be_focused()
+    addresses = []
+    for label, unit in [("Week", "week"), ("Month", "month")]:
+        switch = page.get_by_role("button", name=label, exact=True)
+        await switch.press("Enter")
+        await expect(
+            page.get_by_role("heading", name=f"Sessions per {unit}")
+        ).to_be_visible()
+        await expect(switch).to_have_attribute("aria-pressed", "true")
+        await expect(switch).to_be_focused()
+        await expect(active).to_have_text("Overview")
+        assert await page.evaluate("document.body.scrollWidth <= innerWidth")
+        addresses.append(page.url)
+    assert requests == addresses
+    for go, index, unit in [(page.go_back, 0, "week"), (page.go_forward, 1, "month")]:
+        await go()
+        await expect(page).to_have_url(addresses[index])
+        await expect(
+            page.get_by_role("heading", name=f"Sessions per {unit}")
+        ).to_be_visible()
+        await expect(
+            page.get_by_role("button", name=unit.title(), exact=True)
+        ).to_have_attribute("aria-pressed", "true")
+        await expect(page.locator(".account-menu[open]")).to_have_count(0)
+        storage = await page.evaluate("JSON.stringify([localStorage,sessionStorage])")
+        assert "htmx-history-cache" not in storage
+        assert browser_app["current_session_id"] not in storage
+        assert "Browser Test Workout" not in storage
+    await page.close()
+
+
+async def test_custom_range_retry(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    url = browser_app["base_url"] + "/progress?range=4w"
+    await page.goto(url)
+    custom = page.get_by_role("button", name="Custom")
+    dates = page.get_by_role("dialog", name="Custom dates")
+    apply = dates.get_by_role("button", name="Apply range")
+    await custom.press("Enter")
+    await dates.get_by_label("From").fill("2000-01-01")
+    await dates.get_by_label("Through").fill("2000-01-02")
+    pending = asyncio.Event()
+    release = asyncio.Event()
+
+    async def fail(route):
+        pending.set()
+        await release.wait()
+        await route.fulfill(status=503)
+
+    await page.route("**/progress?*", fail, times=1)
+    try:
+        await apply.click()
+        await asyncio.wait_for(pending.wait(), timeout=5)
+        await custom.press("Enter")
+        await expect(apply).to_be_disabled(timeout=1000)
+        await expect(apply).to_have_attribute("aria-busy", "true")
+    finally:
+        release.set()
+    await expect(apply).to_be_enabled()
+    await page.keyboard.press("Escape")
+    await expect(page.get_by_role("alert")).to_contain_text("Could not update")
+    await expect(page).to_have_url(url)
+    await expect(page.get_by_role("button", name="4W")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    await custom.press("Enter")
+    await dates.get_by_label("From").fill("2000-01-01")
+    await dates.get_by_label("Through").fill("2000-01-02")
+    await apply.click()
+    await expect(
+        page.get_by_role("heading", name="No results in this range")
+    ).to_be_visible()
+    await expect(page.get_by_role("alert")).to_have_count(0)
+    await expect(page).to_have_url(re.compile("range=custom"))
+    await page.close()
+
+
+async def test_progress_subject_picker_updates_results(browser, browser_app):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        program = db.get(Program, browser_app["program_id"])
+        other = Program(user_id=program.user_id, name="Recovery plan")
+        db.add(other)
+        workout = Workout(program=other, day_number=1, name="Mobility")
+        db.add(workout)
+        db.flush()
+        choices = [
+            ("program", other.name, other.id),
+            ("workout", workout.name, workout.id),
+        ]
+        db.commit()
+    engine.dispose()
+    page = await signed_in_page(browser, browser_app, 390)
+    for kind, name, key in choices:
+        url = (
+            browser_app["base_url"]
+            + f"/progress/{kind}s?{kind}_id={browser_app[kind + '_id']}"
+        )
+        await page.goto(url)
+        opener = page.get_by_role("button", name=f"Choose {kind}")
+        await opener.press("Enter")
+        search = page.get_by_role("dialog").get_by_role("searchbox")
+        await search.fill(name)
+        await search.press("Enter")
+        await expect(page.get_by_role("heading", name=name, exact=True)).to_be_visible()
+        await expect(page).to_have_url(re.compile(f"{kind}_id={key}"))
+        await expect(
+            page.get_by_role("heading", name="No results in this range")
+        ).to_be_visible()
+        await expect(opener).to_be_focused()
+        await page.go_back()
+        await expect(page).to_have_url(url)
+        await expect(page.locator(".history-entry").first).to_be_visible()
     await page.close()

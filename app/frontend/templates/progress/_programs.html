@@ -25,117 +25,26 @@
 {%- endmacro %}
 <div id="progress-view" class="plan-progress">
     <section class="card-stack" aria-labelledby="program-progress-title">
-        <div class="plan-report">
-            <form
-                id="program-progress-filters"
-                class="progress-controls"
-                method="get"
-                action="{{ progress_nav.path }}"
-                autocomplete="off"
-                hx-get="{{ progress_nav.path }}"
-                hx-target="#progress-view"
-                hx-swap="outerHTML settle:0ms"
-                hx-sync="this:replace"
-                hx-trigger="change"
-                onchange="if (!window.htmx) this.requestSubmit()"
-                onformdata="if (event.formData.get('run_id') === '') event.formData.delete('run_id')"
-                hx-on::config-request="if (!event.detail.parameters.run_id) delete event.detail.parameters.run_id"
-            >
-                {% include "progress/_return_to.html" %}
-                {{ controls.picker("program",program,programs) }}
-                <div class="plan-fields">
-                    <label class="field-label">
-                        <span>Program</span>
-                        <select
-                            class="select-field"
-                            name="program_id"
-                            onchange="if (this.form.elements.run_id) this.form.elements.run_id.value = ''"
-                        >
-                            <option value="">Choose a Program</option>
-                            {% for item in programs %}
-                                <option
-                                    value="{{ item.id }}"
-                                    {% if program and program.id == item.id %}selected{% endif %}
-                                >
-                                    {{ item.name }}{% if item.is_archived %}
-                                        · Archived
-                                    {% endif %}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
-                    {% if program %}
-                        {{ controls.filter_button(run_id) }}
-                        <div id="progress-scope">
-                            <label class="field-label">
-                                <span>Program run</span>
-                                <select class="select-field" name="run_id">
-                                    <option value="">All runs</option>
-                                    {% for run in runs %}
-                                        <option
-                                            value="{{ run.id }}"
-                                            {% if run.id == run_id %}selected{% endif %}
-                                        >
-                                            Run {{ loop.index }} ·
-                                            {{ local_datetime(run.started_on, current_user.timezone).strftime('%b %-d, %Y') if run.started_on else 'Unstarted' }}
-                                            {% if run.paused_on %}
-                                                · Paused since
-                                                {{ run.paused_on.strftime('%b %-d, %Y') }}
-                                            {% elif run.completed %}
-                                                · Completed
-                                            {% elif run.is_closed %}
-                                                · Ended
-                                            {% endif %}
-                                            {% if run.paused_days %}
-                                                · {{ run.paused_days }}
-                                                {{ 'day' if run.paused_days == 1 else 'days' }}
-                                                on pause
-                                            {% endif %}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                            </label>
-                        </div>
-                    {% endif %}
-                    {{ controls.range_fields() }}
-                    <label class="field-label">
-                        <span>Measure</span>
-                        <select class="select-field" name="metric">
-                            {% for value, label in metric_options.items() %}
-                                <option
-                                    value="{{ value }}"
-                                    {% if metric == value %}selected{% endif %}
-                                >
-                                    {{ label }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
-                    {{ controls.custom_dates() }}
-                </div>
-                {% if program %}
-                    <p class="sr-only">
-                        {{ total_sessions }} qualifying
-                        {{ 'session' if total_sessions == 1 else 'sessions' }} ·
-                        {{ 'Archived Program' if program.is_archived else 'Paused Program' if runs|selectattr('paused_on')|list else 'Active Program' }}
-                    </p>
-                {% endif %}
-            </form>
+        <div class="plan-report" data-progress-grid>
+            {% from "progress/_filters.html" import progress_filters with context %}
+            {{ progress_filters() }}
+            {% if program %}
+                <p class="sr-only">
+                    {{ total_sessions }} qualifying
+                    {{ 'session' if total_sessions == 1 else 'sessions' }} ·
+                    {{ 'Archived Program' if program.is_archived else 'Paused Program' if runs|selectattr('paused_on')|list else 'Active Program' }}
+                </p>
+            {% endif %}
 
             {% if not programs %}
-                {% call controls.empty_results(true) %}
-                    Create a Program to review its weekly training history.
-                {% endcall %}
+                {{ controls.empty_results("Create a Program to review its weekly training history.", true) }}
             {% elif not program %}
                 <p class="text-muted p-5 text-center">
                     Choose a Program to see its weekly workload. Archived
                     Programs remain available.
                 </p>
             {% elif not has_matches %}
-                {% call controls.empty_results() %}
-                    No qualifying Finished Sessions for this Program in the
-                    selected dates.
-                {% endcall %}
+                {{ controls.empty_results("No qualifying Finished Sessions for this Program in the selected dates.") }}
             {% else %}
                 {% set span = [points|length * 24, 640]|max %}
                 {% include "progress/_plan_totals.html" %}

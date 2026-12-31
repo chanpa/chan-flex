@@ -1,9 +1,9 @@
-{% macro tabs(name, destinations, current, segmented=false) %}
+{% macro tabs(name, destinations, current, segmented=false, period=false) %}
     <nav
         data-collection-tabs
         class="{% if segmented %}
             library-views
-        {% elif destinations|length == 4 %}
+        {% elif not period and destinations|length == 4 %}
             progress-tabs library-tabs
         {% else %}
             progress-tabs

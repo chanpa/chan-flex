@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Workout Progress · Chan Flex{% endblock %}
 {% block content %}
-    {% include "progress/_header.html" %}
+    {% from "progress/_header.html" import progress_header with context %}
+    {{ progress_header() }}
     {% include "progress/_workouts.html" %}
 {% endblock %}

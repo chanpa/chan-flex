@@ -1,0 +1,2 @@
+{% from "progress/_filters.html" import scope_field %}
+{{ scope_field("Program", [dict(id=1,name="Weekend rides",is_archived=false),dict(id=2,name="Winter lifting",is_archived=true)],2 if state=="Filtered" else none) }}

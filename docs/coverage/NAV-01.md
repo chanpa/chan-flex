@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Progress filters and calendar (#441)
+
+`test_progress_header_matches_library_and_discover` compares the heading,
+tab geometry and period controls from 320 to 1934 px.
+`test_progress_filter_history` keeps Overview marked and the keyboard
+on the selected grouping after two replacements.
+
 ### Dashboard and Current (#438)
 
 `test_resume_from_training_pages` advances the Current clock from 59:59 to
