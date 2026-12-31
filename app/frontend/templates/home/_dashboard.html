@@ -1,0 +1,116 @@
+{% macro dashboard_heading(name,date,programs,workouts,exercises) %}
+    <div class="home-heading">
+        <div>
+            <p class="text-faint">{{ date.strftime("%A, %-d %B") }}</p>
+            <h1 class="display">
+                Ready, {{ name.split()[0] }}<span class="accent-text">?</span>
+            </h1>
+        </div>
+        {{ training_counts(programs,workouts,exercises) }}
+    </div>
+{% endmacro %}
+
+{% macro training_counts(program_count,workout_count,exercise_count) %}
+    <nav class="home-counts" aria-label="Training counts">
+        {% from "components/create.html" import create_menu %}
+        {{ create_menu() }}
+        <a href="/programs/mine"><b>{{ program_count }}</b> Programs</a>
+        <a href="/workouts"><b>{{ workout_count }}</b> Workouts</a>
+        <a href="/exercises"><b>{{ exercise_count }}</b> Exercises</a>
+    </nav>
+{% endmacro %}
+
+{% macro dashboard_columns() %}
+    {% from "home/_suggestions.html" import training_suggestions with context %}
+    <div class="home-columns">
+        <div class="home-stack">
+            <div class="home-training">{{ training_suggestions() }}</div>
+            {% include "home/_recent.html" %}
+        </div>
+        <div class="home-stack">
+            {% include "home/_week.html" %}
+            {{ activity_preview(weekly_trend,current_streak,week_span) }}
+            {{ discover_shortcuts(discover_counts) }}
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro activity_preview(weekly_trend,current_streak,week_span) %}
+    {% from "components/icon.html" import icon as glyph %}
+    <section class="home-trend" aria-label="Weekly activity">
+        <div class="panel">
+            <div class="flex items-center justify-between">
+                <h2 class="font-bold text-xl">
+                    <a
+                        href="/progress?range=1y"
+                        aria-label="View Progress activity"
+                        >Activity</a
+                    >
+                </h2>
+                <a class="progress-link" href="/progress"
+                    >See trends {{ glyph("arrow",16) }}</a
+                >
+            </div>
+            <div class="streak-preview">
+                <strong
+                    >{{ glyph("flame") }} {{ current_streak }}
+                    {{ "week" if current_streak == 1 else "weeks" }}</strong
+                ><small>Current streak</small>
+            </div>
+            {{ activity_bars(weekly_trend,week_span) }}
+        </div>
+    </section>
+{% endmacro %}
+
+{% macro activity_bars(weekly_trend,week_span) %}
+    {% set peak = weekly_trend|map(attribute=1)|max or 1 %}
+    <ol class="home-bars">
+        {% for start, count in weekly_trend %}
+            <li>
+                <a
+                    href="/progress?focus_start={{ start }}&amp;focus_end={{ start + week_span }}#focused-sessions"
+                    title="{{ start.strftime('Week of %b %-d') }} · {{ count }}"
+                >
+                    <span class="sr-only"
+                        >{{ start.strftime('Week of %b %-d') }}</span
+                    >
+                    <span class="sr-only">{{ count }} sessions</span>
+                    <div
+                        style="height:{{ [96,[0,count|int * 96 / peak]|max]|min }}px"
+                    ></div>
+                    <small
+                        >{{ start.strftime("%-d %b") if loop.index in (2,4,6,8) else "" }}</small
+                    ></a
+                >
+            </li>
+        {% endfor %}
+    </ol>
+{% endmacro %}
+
+{% macro discover_shortcuts(discover_counts) %}
+    {% from "components/icon.html" import icon as glyph %}
+    <section class="home-discover">
+        <div class="panel">
+            <div class="home-links">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-bold text-xl">Discover</h2>
+                    <a href="/discover" class="progress-link"
+                        >Browse all {{ glyph("arrow",16) }}</a
+                    >
+                </div>
+                {% for name, count in discover_counts.items() %}
+                    <a
+                        href="/discover/{{ name|lower }}"
+                        aria-label="Browse {{ name }}"
+                    >
+                        {{ glyph({"Programs":"book","Workouts":"lift","Exercises":"pulse"}[name]) }}<span
+                            >{{ name }}<small
+                                >{{ count }} available</small
+                            ></span
+                        >{{ glyph("next",15) }}</a
+                    >
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+{% endmacro %}

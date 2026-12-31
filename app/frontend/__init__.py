@@ -60,6 +60,7 @@ templates.env.globals["asset_versions"] = {
         "exercise-guide.js",
         "session-review.js",
         "session-dialogs.js",
+        "training.js",
     )
 }
 

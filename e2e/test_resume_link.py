@@ -23,6 +23,10 @@ async def test_resume_from_training_pages(browser, browser_app, browser_now, wid
     timer = link.locator("time")
     breadcrumb = page.locator("main").get_by_role("navigation", name="Breadcrumb")
 
+    for path in ("/programs/new", "/workouts/new", "/exercises/new"):
+        assert (await page.goto(base + path)).ok
+        await expect(region).to_have_count(0)
+
     await page.goto(base + "/programs")
     await expect(timer).to_have_text("59:59")
     await page.clock.set_fixed_time(browser_now + timedelta(hours=1))

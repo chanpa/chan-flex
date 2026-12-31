@@ -4,5 +4,6 @@
     {% set destination = "Current" %}
     {% from "programs/_navigation.html" import library_navigation %}
     {{ library_navigation(destination,content_type,archived,query_suffix) }}
-    {% include "home/_training.html" %}
+    {% from "home/_suggestions.html" import training_suggestions with context %}
+    {{ training_suggestions(current=true) }}
 {% endblock %}

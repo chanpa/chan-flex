@@ -1041,3 +1041,24 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
 @media (max-width:600px) {
     .btn-primary[data-target-action] { padding-inline: 12px; flex: 1; gap: 6px; }
 }
+
+.btn-primary[data-training]:not([data-training=row]) {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:51px; gap:14px; padding-inline:24px;
+}
+.btn-primary[data-training=cover] { margin-top:16px; min-width:145px; }
+.btn-primary[data-training=lead] { margin:0; min-width:116px; }
+@media (width <= 780px) {
+    .btn-primary[data-training]:not([data-training=row]) { font-size:15px; }
+}
+@media (width <= 600px) {
+    .btn-primary[data-training]:not([data-training=row]) { min-height:46px; padding-inline:14px; }
+}
+@media (width <= 430px) {
+    .btn-primary[data-training=lead] svg { display:none; }
+}
+@media (width <= 370px) {
+    .btn-primary[data-training]:not([data-training=row]) { padding-inline:11px; font-size:14px; }
+}
+.btn-primary[data-availability] { @apply flex w-full items-center justify-center gap-2; }
+.display[data-size="program"] { @apply font-bold text-xl sm:text-2xl break-words; }

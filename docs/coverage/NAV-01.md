@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Dashboard and Current (#438)
+
+`test_resume_from_training_pages` advances the Current clock from 59:59 to
+01:00:00 and follows the original attempt across Library, Discover, Sessions
+and Progress. New Program, Workout and Exercise omit the strip.
+`test_training_propagation` dismisses Create by keyboard on Dashboard and
+Current and verifies that focus returns to its trigger.
+
 ### Draft pickers (#432)
 
 `test_picker_propagation` verifies Back restores the query and focused

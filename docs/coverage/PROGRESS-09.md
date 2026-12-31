@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Dashboard and Current (#438)
+
+`test_contextual_progress_shortcuts_and_return_navigation` checks the streak,
+eight weekly bars and the annual Activity destination.
+`test_weekly_goal_and_day_links` follows populated and empty bar links at both
+viewport sizes in light and dark themes. `test_dashboard_visit` confirms both
+paired report links in the focused week.
+
 ### Workout details and next targets (#437)
 
 `test_workout_propagation` checks both Workout IDs and exact Progress return

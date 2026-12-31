@@ -246,3 +246,16 @@ function setupCollectionLinks() {
   });
 }
 setupCollectionLinks();
+
+function trainingStart(form, pending) {
+  if (pending) form.setAttribute("aria-busy", "true");
+  else form.removeAttribute("aria-busy");
+  const button = form.querySelector("[data-training-start]");
+  if (!button) return;
+  setSaving(button, pending);
+  // Disabling the submitter drops native dialog focus restoration.
+  if (!pending) {
+    const sheet = document.querySelector("main > .session-sheet[open]");
+    sheet?.addEventListener("close", () => button.focus(), { once: true });
+  }
+}

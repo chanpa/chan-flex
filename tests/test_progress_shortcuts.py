@@ -74,6 +74,13 @@ async def test_dashboard_activity_matches_progress_qualifying_local_dates(
     assert expected_title in compact_html(progress.text)
     assert 'href="/progress?range=1y"' in dashboard.text
 
+    assert (
+        await client.post("/settings/weekly-goal", data={"goal": "1"})
+    ).status_code == 303
+    over_goal = await client.get("/")
+    assert 'aria-label="2 of 1 sessions. Change weekly goal"' in over_goal.text
+    assert 'stroke-dasharray="100 100"' in over_goal.text
+
 
 async def test_overview_day_links_keep_custom_range_and_frequency(
     client, activity_day, workout_with_exercise

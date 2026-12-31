@@ -581,6 +581,35 @@ These are production routes with synthetic records and no gallery examples.
 To rehearse a copied renderer, have only the placement import an unmodified
 copy of the search template. Its result must fail the match marker comparison.
 
+## Dashboard and Current
+
+Start with [training-suggestions](ui.md#training-suggestions). Current supplies
+Library navigation and requests a grid. Dashboard uses a stack beside the
+weekly goal, activity, Discover and recent history. A collection tile lacks
+the Run controls, scheduled day, rotation and independent starts of a
+[training card](ui.md#training-card). Keep these together through
+`home/_training.html` and `home/_choices.html`.
+
+| Shared purpose | Production uses |
+| --- | --- |
+| Create | Training counts and the Library Current heading use one disclosure. Its three original links move to the sheet when scripting is available. |
+| Resume | The active cover and shell share elapsed time. The same action also serves suggested Workouts and the blocked pause or archive dialog. The shell serves Library, Discover, Sessions, Progress and detail pages. Editors and active training omit it. |
+| Program summary | Both lists share the heading, empty choices, Run and totals, completion link, Schedule, Other Workouts and View program. A featured Program exposes the same summary through Program options. |
+| Start | A lead, next or scheduled Workout and an additional Regular Workout use the same suggestion. Only recommended rows share compact emphasis with Resume. Both covers use the taller primary action. Fetched starts release saving feedback on failure and restore keyboard focus after dismissal. |
+| Suggested return | Featured and inline recommendations and the personal Workout detail use the same advisory date. |
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_training_propagation.py`.
+At 390 and 1280 px in light and dark themes, the test adds fourteen visible
+markers in an isolated template loader. In a disposable Tailwind build,
+three dotted outlines distinguish the shared cover, cover action and compact
+row action. It checks empty, ready, active and paused plans, including
+expanded choices and dialogs, and repeats after restoring both sources.
+Main navigation and secondary starts keep their baseline. These are
+production routes with synthetic accounts and no local gallery examples.
+To rehearse a copy, import an unchanged copy of Resume only in the Workout
+row. The row marker comparison must fail even with unchanged styles.
+Run `test_retry_training_start` for busy feedback and focus on retry.
+
 ## Ask for one value
 
 Use [input-dialog](ui.md#input-dialog) for a single typed value with a

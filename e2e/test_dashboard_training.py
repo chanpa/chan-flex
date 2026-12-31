@@ -1,3 +1,4 @@
+import asyncio
 import re
 from datetime import timedelta
 
@@ -502,3 +503,42 @@ async def test_pause_resume_current_programs(browser, browser_app, width):
         await expect(current).to_contain_text("Week 1")
         await page.goto(base)
         await expect(suggestion).to_have_attribute("aria-label", next_label)
+
+
+@pytest.mark.parametrize("path", ["/", "/programs"])
+async def test_retry_training_start(browser, browser_app, path):
+    base = browser_app["base_url"]
+    page = await signed_in_page(browser, browser_app, 390)
+    assert (
+        await page.request.post(
+            f"{base}/sessions/{browser_app['active_session_id']}/abandon"
+        )
+    ).ok
+    await page.goto(base + path)
+    start = page.get_by_role("button", name="Start next workout: Browser Test Workout")
+    release = asyncio.Event()
+
+    async def fail_start(route):
+        await release.wait()
+        await route.fulfill(status=503, json={"detail": "Please try again"})
+
+    await page.route("**/workouts/*/start", fail_start, times=1)
+    try:
+        await start.press("Enter")
+        await expect(start).to_be_disabled()
+        await expect(start).to_have_attribute("aria-busy", "true")
+        await expect(
+            page.get_by_role("status").filter(has_text="Saving…")
+        ).to_have_count(1)
+    finally:
+        release.set()
+    await expect(page.get_by_role("dialog")).to_contain_text("Please try again")
+    await page.keyboard.press("Escape")
+    await expect(start).to_be_enabled()
+    await expect(start).to_be_focused()
+    await expect(start).to_have_attribute("aria-busy", "false")
+    await expect(page.get_by_text("Saving…")).to_have_count(0)
+    await start_workout(start)
+    await expect(
+        page.get_by_role("heading", name="Browser Test Workout")
+    ).to_be_visible()

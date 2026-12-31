@@ -149,7 +149,7 @@ def test_find_styles_by_rollout():
         ("base.css", ".exercise-results-dropdown", "[exercise-search]"),
         ("base.css", ".progress-stat", "#442"),
         ("base.css", ".workout-badge", "[workout-badge]"),
-        ("base.css", ".dashboard-program-header", "#438"),
+        ("base.css", ".dashboard-program-header", "[program-header]"),
         ("base.css", ".ui-icon", "[icon]"),
         ("base.css", "body.training", "[surfaces]"),
         ("catalog.css", "#preview .workout-sheet .top-container", "[preview-sheet]"),
@@ -203,7 +203,7 @@ def test_foundation_consumers_use_classes():
     surfaces = (
         index.split("### surfaces\n")[1].split("**Consumers**")[1].splitlines()[0]
     )
-    assert "home/_recent.html#L2" in surfaces
+    assert "home/_recent.html#L3" in surfaces
     assert "session-dialogs.js#L158" in surfaces
     assert "account.js" not in surfaces
     assert "active-session.js" not in surfaces
@@ -211,7 +211,7 @@ def test_foundation_consumers_use_classes():
     typography = (
         index.split("### typography\n")[1].split("**Consumers**")[1].splitlines()[0]
     )
-    assert "home/dashboard.html#L11" in typography
+    assert "home/_dashboard.html#L5" in typography
     assert "sessions/_cardio.html" not in typography
     assert "progress/_efforts.html" not in typography
     assert "active-session.js" not in typography
@@ -507,3 +507,34 @@ def test_find_workout_details_and_exercise_search():
         for destination in destinations:
             assert destination in owner
     assert "#437 " not in index
+
+
+def test_find_resume_from_active_attempts_and_suggestions():
+    index = generate()
+    action = index.split("### resume-action\n")[1].split("\n###")[0]
+    for caller in (
+        "components/resume.html",
+        "home/_suggestions.html",
+        "home/_workout_row.html",
+    ):
+        assert caller in action.split("**Consumers**")[1]
+    clock = index.split("### elapsed-clock\n")[1].split("\n###")[0]
+    assert "pageshow" in clock and "session-dialogs.js" in clock
+
+
+def test_find_training_and_dashboard_destinations():
+    index = generate()
+    for purpose, destinations in {
+        "training-suggestions": ["programs/current.html", "home/_dashboard.html"],
+        "program-header": ["home/_choices.html", "Followed Program"],
+        "workout-suggestion": ["home/_training.html", "home/_choices.html"],
+        "completed-today": ["home/_training.html", "home/_choices.html"],
+        "rest-advice": ["home/_workout_row.html", "home/_choices.html"],
+        "create-menu": ["components/collections.html", "home/_dashboard.html"],
+        "goal-ring": ["home/_week.html", "Qualifying"],
+        "activity-bars": ["Progress", "empty"],
+    }.items():
+        entry = index.split(f"### {purpose}\n")[1].split("\n###")[0]
+        for destination in destinations:
+            assert destination in entry
+    assert "#438 " not in index

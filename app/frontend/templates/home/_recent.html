@@ -1,17 +1,19 @@
 {% from "components/icon.html" import icon as glyph %}
-<section class="panel home-recent" aria-label="Recent Sessions">
-    <div class="flex items-center justify-between mb-3">
-        <h2 class="font-bold text-xl">Recent sessions</h2>
-        <a href="/sessions" class="progress-link"
-            >View all {{ glyph("arrow",16) }}</a
-        >
+<section class="home-recent" aria-label="Recent Sessions">
+    <div class="panel">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-xl">Recent sessions</h2>
+            <a href="/sessions" class="progress-link"
+                >View all {{ glyph("arrow",16) }}</a
+            >
+        </div>
+        {% for row in recent_sessions %}
+            {% with compact=true %}{% include "sessions/_row.html" %}{% endwith %}
+        {% else %}
+            <p class="text-faint mb-4">No sessions yet</p>
+            <a href="/programs" class="btn-ghost"
+                >{{ glyph("Library",17) }} Go to Library</a
+            >
+        {% endfor %}
     </div>
-    {% for row in recent_sessions %}
-        {% with compact=true %}{% include "sessions/_row.html" %}{% endwith %}
-    {% else %}
-        <p class="text-faint mb-4">No sessions yet</p>
-        <a href="/programs" class="btn-ghost"
-            >{{ glyph("Library",17) }} Go to Library</a
-        >
-    {% endfor %}
 </section>

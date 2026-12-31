@@ -1,31 +1,7 @@
 {% from "components/icon.html" import icon as glyph %}
-{% set current = destination == "Current" %}
+{% from "home/_suggestions.html" import active_training, choose_program %}
 {% if active_sessions and not current %}
-    <section aria-labelledby="dashboard-active-title">
-        <h2 class="sr-only" id="dashboard-active-title">Active Session</h2>
-        {% for session in active_sessions %}
-            {% set saved, total = efforts[session.id] %}
-            <div class="training-cover">
-                <p class="tag">In progress {{ resume.elapsed(session) }}</p>
-                <h3 class="headline">{{ session.display_workout_name }}</h3>
-                <p>
-                    {{ session.workout.program.name if session.workout.program else "Independent" }}
-                    · {{ saved }} {{ "effort" if saved == 1 else "efforts" }}
-                    saved
-                </p>
-                {% if total %}
-                    <progress
-                        value="{{ saved }}"
-                        max="{{ total }}"
-                        aria-label="Saved efforts"
-                    ></progress>
-                {% endif %}
-                <a class="btn-primary" href="/sessions/{{ session.id }}"
-                    >{{ glyph("play",17) }} Resume workout</a
-                >
-            </div>
-        {% endfor %}
-    </section>
+    {{ active_training(active_sessions,efforts,resume) }}
 {% endif %}
 {% include "sessions/_visit.html" %}
 
@@ -54,9 +30,9 @@
                 {% set feature.available = false %}
             {% endif %}
             <article
-                class="training-card {{ 'has-feature' if lead else '' }}"
+                class="{{ 'training-card has-feature' if lead else 'training-card' }}"
                 aria-labelledby="dashboard-program-{{ program.id }}"
-                style="--art:var(--cover-{{ program.cover or 0 }})"
+                style="--art:var(--cover-{{ [5,[0,program.cover|int]|max]|min }})"
             >
                 {% if lead %}
                     <ul>
@@ -66,13 +42,8 @@
                     </ul>
                 {% endif %}
                 {% if done and not current %}
-                    <a
-                        class="block px-4 py-3 accent-text font-bold"
-                        href="/sessions/{{ done.id }}"
-                        >{{ glyph("checkCircle",17) }} Completed today ·
-                        {{ done.display_workout_name }} ·
-                        {{ done.elapsed_seconds|format_elapsed }}</a
-                    >
+                    {% from "home/_program.html" import completed_today %}
+                    {{ completed_today(done,current) }}
                 {% endif %}
                 {% if lead %}
                     {% if lead != item.next_workout_id %}
@@ -89,28 +60,14 @@
                         >
                             {{ glyph("more") }}
                         </summary>
-                        {% include "home/_program.html" %}
+                        {% include "home/_choices.html" %}
                     </details>
                 {% else %}
-                    {% include "home/_program.html" %}
+                    {% include "home/_choices.html" %}
                 {% endif %}
             </article>
         {% else %}
-            <div class="panel text-center">
-                {{ glyph("book",32) }}
-                <p class="font-bold text-2xl">Choose a program</p>
-                <p class="my-4 text-faint">
-                    Find a training plan or build one from scratch.
-                </p>
-                <div class="flex justify-center gap-2 flex-wrap">
-                    <a class="btn-primary" href="/discover/programs"
-                        >{{ glyph("Discover") }} Discover Programs</a
-                    >
-                    <a class="btn-ghost" href="/programs/new"
-                        >{{ glyph("plus") }} Create Program</a
-                    >
-                </div>
-            </div>
+            {{ choose_program() }}
         {% endfor %}
     </div>
 </section>

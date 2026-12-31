@@ -259,6 +259,22 @@ async def test_dashboard_visit(browser, browser_app):
             ).to_have_count(1)
         await page.goto(url)
         await expect(button("Start next workout: Pull")).to_be_visible()
+        goal = page.get_by_role("region", name="Weekly goal")
+        empty = goal.get_by_role("button", name="0 sessions").first
+        await empty.press("Enter")
+        day = page.get_by_role("dialog")
+        await expect(day).to_contain_text("No completed sessions.")
+        await expect(day.locator('a[href^="/sessions/"]')).to_have_count(0)
+        await page.keyboard.press("Escape")
+        await expect(empty).to_be_focused()
+        await goal.get_by_role("button", name="4 sessions").press("Enter")
+        await expect(day).to_contain_text("4 completed sessions")
+        await expect(day.locator('a[href^="/sessions/"]')).to_have_count(4)
+        recent = page.get_by_role("region", name="Recent Sessions")
+        for session in (first, second):
+            for scope in (day, recent):
+                await expect(scope.locator(f'a[href="{session}"]')).to_be_visible()
+        await page.keyboard.press("Escape")
         await expect(
             page.get_by_role("link", name="Completed today")
         ).to_have_attribute("href", second)

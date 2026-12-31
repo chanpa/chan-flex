@@ -80,6 +80,12 @@ def renders_directly(text, start):
 
 def template(path, key, entry, text, source, components):
     if path == "templates/base.html":
+        if key == "page-frame" and text.strip() == (
+            '<main id="content" tabindex="-1" class="py-6 sm:py-10">\n'
+            "            {% block content %}{% endblock %}\n"
+            "        </main>"
+        ):
+            return
         if key == "theme" and text.split() == ["</body>", "</html>"]:
             return
         if key == "account-behavior" and source == "static/account.js":
@@ -115,6 +121,10 @@ def template(path, key, entry, text, source, components):
             )
     # Only the owning macro can load its versioned external renderer.
     asset = {
+        ("templates/home/_suggestions.html", "training-suggestions"): (
+            "training.js",
+            "create-sheet",
+        ),
         ("templates/workouts/_positions.html", "routine-layout"): (
             "workout-details.js",
             "workout-dialogs",
@@ -465,6 +475,23 @@ EDITOR_STYLES = {
 
 
 PROGRAM_STYLES = {
+    "#438 Current Program grid": "followed-programs",
+    "#438 Dashboard Program header and Run status layout": "program-header",
+    "#438 Dashboard header corners": "program-header",
+    "#438 Resume links and clock": "resume-links resume-action",
+    "#438 Heading, counts and bars": "discover-shortcuts dashboard-columns dashboard-heading training-counts activity-bars",
+    "#438 Goal ring and day selection": "goal-ring week-picker week-summary",
+    "#438 Training cover and card": "active-training training-card program-header followed-programs",
+    "#438 Training week links": "training-week",
+    "#438 Responsive grid": "dashboard-columns training-counts active-training workout-suggestion",
+    "#438 Training status and hover": "active-training program-header workout-suggestion followed-programs dashboard-columns",
+    "#438 Progress and recommendation details": "workout-suggestion training-links active-training program-header dashboard-columns",
+    "#438 Links and streaks": "discover-shortcuts activity-preview week-summary",
+    "#438 Recent history and responsive training layout": "recent-sessions dashboard-columns",
+    "#438 Mobile cover and feature controls": "program-header training-card program-options other-training",
+    "#438 Rotation and rest advice": "training-card training-links program-header training-week active-training workout-suggestion rest-advice",
+    "#438 Compact dashboard header": "program-header",
+    "#438 Responsive training card and rest advice": "program-header followed-programs training-links",
     "#437 Workout choice divider": "routine-position",
     "#437 Exercise search wrapper and result dropdown": "exercise-search",
     "#437 Workout fields shared with reminders #439": "workout-fields",
@@ -521,6 +548,12 @@ def component_selectors(regions, path, first, lines, key):
                     # A layout may inherit its old structure, never a mask
                     # on shared fields, even inside :is().
                     if re.search(r"\.(?:input|select)-field\b", selector):
+                        continue
+                    # Training covers use named action variants. Only the
+                    # existing link rules excluding those controls can move.
+                    if owner.startswith("#438 ") and re.search(
+                        r"(?<!:not\()\.btn-(?:primary|ghost)\b", selector
+                    ):
                         continue
                     if path == "program-editor.css":
                         # Only the viewport clearance belongs to the form.
@@ -644,6 +677,8 @@ def validate_regions(registry, files, regions, original_regions):
                 existing.extend(migrated_selectors(original_regions, first, len(lines)))
             if path in (
                 "base.css",
+                "dashboard.css",
+                "resume.css",
                 "catalog.css",
                 "editors.css",
                 "plans.css",

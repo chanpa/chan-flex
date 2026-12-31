@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Dashboard and Current (#438)
+
+`test_training_propagation` checks three Programs, one standalone Workout and
+two private Exercises, then all three Create destinations from Dashboard and
+Current. The separate empty account keeps Create Program. The populated
+account checks a scheduled lead alongside a different Next Workout, a paused
+Program and a resumable attempt. `test_dashboard_visit` finds both paired
+finishes in Recent sessions and in the same four-session day.
+
 ### Site shell and account controls (#428)
 
 `test_account_keyboard_and_saved_values` edits the Dashboard account

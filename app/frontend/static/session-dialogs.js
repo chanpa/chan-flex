@@ -263,6 +263,7 @@ function setupTargetReview() {
 }
 setupTargetReview();
 
+function guardAvailability() {
   // Check known sessions before opening a confirmation or submitting a pause.
   // The server also checks under lock when availability actually changes.
   document.addEventListener(
@@ -289,8 +290,39 @@ setupTargetReview();
     },
     true,
   );
+}
+guardAvailability();
 
-  // Keep the submitted page in place for conflicts, including starts from previews.
+function elapsedClock() {
+  document.addEventListener("DOMContentLoaded", () => {
+    const clocks = Array.from(
+      document.querySelectorAll("time[data-started]"),
+      (clock) => ({
+        clock,
+        start: Date.parse(clock.dataset.started),
+      }),
+    );
+    if (!clocks.length) return;
+    function tick() {
+      const now = Date.now();
+      for (const { clock, start } of clocks) {
+        const seconds = Math.max(0, Math.floor((now - start) / 1000));
+        clock.textContent = [
+          ...(seconds >= 3600 ? [Math.floor(seconds / 3600)] : []),
+          Math.floor(seconds / 60) % 60,
+          seconds % 60,
+        ]
+          .map((value) => String(value).padStart(2, "0"))
+          .join(":");
+      }
+    }
+    tick();
+    setInterval(tick, 1000);
+    window.addEventListener("pageshow", tick);
+  });
+}
+elapsedClock();
+
   document.addEventListener("submit", async (event) => {
     const form = event.target;
     const url = new URL(
@@ -308,7 +340,7 @@ setupTargetReview();
       return;
     event.preventDefault();
     if (form.getAttribute("aria-busy") === "true") return;
-    form.setAttribute("aria-busy", "true");
+    trainingStart(form, true);
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -349,6 +381,6 @@ setupTargetReview();
         "Could not verify the start. Check Sessions before trying again.",
       );
     } finally {
-      form.removeAttribute("aria-busy");
+      trainingStart(form, false);
     }
   });
