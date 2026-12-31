@@ -1296,7 +1296,7 @@ def test_new_control_inside_an_existing_macro_requires_an_owner():
 
 def assert_local_and_ci_reject(location):
     command = ["make", "check-ui"]
-    local = subprocess.run(command, capture_output=True, text=True)
+    local = subprocess.run([*command, "BASE=HEAD"], capture_output=True, text=True)
     assert local.returncode and location in local.stderr, local.stderr
     git("add", ".")
     git("commit", "-qm", "unregistered change")
@@ -1319,8 +1319,9 @@ def test_new_control_inside_an_existing_renderer_requires_an_owner():
     assert_local_and_ci_reject("render.js:1")
 
 
-def test_parent_cannot_mask_a_shared_control_with_a_tag_selector():
-    add_source("badge.css", ".badge input { padding: 0 }")
+@pytest.mark.parametrize("target", ["input", "[data-aligned]", '>[name="rest_days"]'])
+def test_parent_cannot_mask_a_shared_control(target):
+    add_source("badge.css", ".badge " + target + " { padding: 0 }")
     assert_local_and_ci_reject("badge.css:1")
 
 

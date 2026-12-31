@@ -745,13 +745,19 @@ def css_selectors(text):
                         yield selector
 
 
-def has_sibling_combinator(selector):
-    # Only a top-level + or ~ can move the target outside the owned root.
+def targets_outside_root(selector):
+    # Preserve root variants (including attribute word matching) and private
+    # tags. Descendants must not select nested controls by their attributes.
     depth = 0
     tokens = re.findall(
-        r"""\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[][()+~]""", selector
+        r"""\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[][()+~>\s]""", selector
     )
+    descendant = False
     for token in tokens:
+        if not depth and (token.isspace() or token == ">"):
+            descendant = True
+        if descendant and token == "[":
+            return True
         if token in "([":
             depth += 1
         elif token in ")]":
@@ -772,7 +778,7 @@ def stylesheet(entry, text, existing, other_source):
             continue
         if other_source:
             return f"remove caller override {selector!r} and style {root} in {other_source}"
-        if has_sibling_combinator(selector) or not re.fullmatch(
+        if targets_outside_root(selector) or not re.fullmatch(
             re.escape(root) + r"(?:[\s:>\[].*)?", selector
         ):
             return f"remove caller override {selector!r} and style {root} at its owner"
