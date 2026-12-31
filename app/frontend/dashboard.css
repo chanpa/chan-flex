@@ -274,12 +274,6 @@ main:has(.program-grid) :is(.supplementary,#on-demand) { margin-block:20px; }
 .streak-preview small,.week-days small { color:var(--muted); }
 .streak-preview svg { color:var(--accent); }
 .week-totals svg { color:var(--muted); margin-right:4px; }
-.history-star svg { fill:currentColor; }
-.home-recent .history-attempt { border-top:1px solid var(--line); padding-block:16px; }
-.home-recent .history-attempt:last-child { padding-bottom:0; }
-.history-attempt > svg { color:var(--muted); }
-.history-attempt:hover > svg { color:var(--accent); }
-.history-attempt h3 + p { margin-top:3px; }
 @media (width <= 600px) {
     .home-columns { gap:16px; }
     .home-training :is(.training-cover,.supplementary) { margin:0; }

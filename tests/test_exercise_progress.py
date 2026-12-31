@@ -638,14 +638,12 @@ async def test_fractional_load_in_exercise_chart_and_record(
     for html, section in [
         (chart, 'id="progress-awards"'),
         (overview, 'id="progress-awards"'),
-        (report, 'class="panel report-records"'),
+        (report, 'class="report-records"'),
     ]:
         awards = compact_html(html.split(section)[1].split("</section>")[0])
         assert f"{load} kg" in awards
         assert f"+{load - 12} kg" in awards
         assert f"{volume} kg" in awards
         assert f"+{volume - 60} kg" in awards
-    assert f"{volume} kg" in compact_html(
-        report.split('class="panel report-records"')[0]
-    )
+    assert f"{volume} kg" in compact_html(report.split('class="report-records"')[0])
     assert f"{volume + 60} kg" in compact_html(overview)

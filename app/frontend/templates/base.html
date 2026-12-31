@@ -44,18 +44,8 @@
         {% from "components/resume.html" import resume_links, availability with context %}
         {% if resume_sessions %}{{ resume_links(resume_sessions) }}{% endif %}
         {% if current_user %}
-            <template id="session-sheet">
-                <dialog class="session-sheet">
-                    <button
-                        type="button"
-                        class="sheet-close"
-                        aria-label="Close"
-                    >
-                        {{ icon("close",18) }}
-                    </button>
-                    <div role="status">Loading…</div>
-                </dialog>
-            </template>
+            {% from "sessions/_sheet.html" import session_sheet %}
+            {{ session_sheet() }}
             <script src="/static/session-dialogs.js?v={{ asset_versions['session-dialogs.js'] }}"></script>
         {% endif %}
         <main id="content" tabindex="-1" class="py-6 sm:py-10">

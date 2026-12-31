@@ -1162,3 +1162,26 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
 @media (width <= 430px) {
     .display[data-size="week"] { font-size: 22px; line-height: 1.15; }
 }
+.panel[data-attempts] { padding-block: 6px; }
+.panel[data-empty] { text-align:center; }
+.panel[data-empty=history] { padding-block:46px; }
+.panel[data-session-notes] { @apply mb-5; }
+.panel[data-results] h2 small { font-size:17px; font-weight:500; }
+.panel[data-records] {
+    box-shadow:inset 0 0 0 1px light-dark(#b07a1450,#ffcc7229);
+}
+.btn-ghost[data-history] { display:inline-flex; }
+.btn-ghost[data-more]:not([hidden]) { display:flex; margin-inline:auto; }
+.btn-ghost[data-on-cover] { background:#202325db; border-color:#ffffff21; color:white; }
+.btn-ghost[data-on-cover=progress] { @apply inline-flex items-center gap-2; }
+@media (max-width:780px) {
+    .btn-ghost[data-on-cover] { padding-inline:12px; font-size:15px; }
+}
+.btn-primary[data-done] { @apply block mx-auto w-fit mt-5 min-w-60 text-center; }
+.display[data-size=report] { @apply leading-none mb-3; font-size:clamp(38px, 4vw, 55px); }
+.display[data-size=stat] { @apply font-extrabold text-3xl sm:text-4xl; font-family:inherit; font-size:26px; }
+@media (max-width:780px) {
+    .display[data-size=stat] { font-size:21px; }
+}
+.progress-link[data-report] { text-decoration:none; font-size:14px; font-weight:700; }
+.progress-link[data-on-demand] { @apply block px-5 py-2; }

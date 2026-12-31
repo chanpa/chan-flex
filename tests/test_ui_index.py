@@ -162,7 +162,7 @@ def test_find_styles_by_rollout():
         ("plans.css", ".workout-builder .draft-hero .tag", "[draft-hero]"),
         ("base.css", ".publication-panel", "[publication-panel]"),
         ("progress.css", ".training-calendar", "#441"),
-        ("sessions.css", ".history-search", "#440"),
+        ("sessions.css", ".history-search", "[history-filters]"),
         ("sessions.css", ".cardio-clock", "#445"),
         ("sessions.css", "#all-logged:focus", "#446"),
         ("sessions.css", "#finish-form [aria-disabled=", "#446"),
@@ -204,7 +204,7 @@ def test_foundation_consumers_use_classes():
         index.split("### surfaces\n")[1].split("**Consumers**")[1].splitlines()[0]
     )
     assert "home/_recent.html#L3" in surfaces
-    assert "session-dialogs.js#L158" in surfaces
+    assert "session-dialogs.js#L159" in surfaces
     assert "account.js" not in surfaces
     assert "active-session.js" not in surfaces
 
@@ -501,7 +501,7 @@ def test_find_workout_details_and_exercise_search():
         "workout-anatomy": ["workouts/_summary.html", "workouts/_positions.html"],
         "next-targets": ["workouts/next_targets.html", "confirmation"],
         "exercise-link": ["workouts/_positions.html", "exercises/_source.html"],
-        "target-label": ["workouts/review.html", "sessions/detail.html"],
+        "target-label": ["workouts/review.html", "sessions/_results.html"],
     }.items():
         owner = index.split(f"### {purpose}\n")[1].split("\n###")[0]
         for destination in destinations:
@@ -583,3 +583,29 @@ def test_find_shared_choice_labels_after_schedule_migration():
     ):
         assert caller in entry.split("**Consumers**")[1]
     assert "#439 " not in index
+
+
+def test_find_session_history_and_report():
+    index = generate()
+    for owner, callers in {
+        "history-link": (
+            "sessions/_history.html",
+            "home/_recent.html",
+            "home/_week.html",
+            "progress/_focused.html",
+            "progress/_history.html",
+        ),
+        "confirmation": (
+            "sessions/detail.html",
+            "programs/_runs.html",
+            "workouts/_reminder.html",
+        ),
+        "report-grid": ("sessions/detail.html",),
+        "cardio-outcome": ("sessions/active.html", "sessions/_results.html"),
+        "record-summary": ("progress/_exercise.html", "sessions/_results.html"),
+    }.items():
+        entry = index.split(f"### {owner}\n")[1].split("\n###")[0]
+        consumers = entry.split("**Consumers**")[1]
+        for caller in callers:
+            assert caller in consumers
+    assert "#440 " not in index

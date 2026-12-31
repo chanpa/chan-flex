@@ -2,7 +2,8 @@ import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from browser_helpers import signed_in_page
+from browser_helpers import jump_to, signed_in_page
+from jinja2 import ChoiceLoader, DictLoader
 from playwright.async_api import expect
 from progress_helpers import select_exercise_metric
 from sqlalchemy import create_engine
@@ -16,6 +17,7 @@ from app.db.models import (
     WorkoutSession,
 )
 from app.db.models.exercise import ActivityType, ExerciseType
+from app.frontend import templates
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -300,3 +302,96 @@ async def test_cardio_milestone_across_exercise_overview_and_finished_session(
     await expect(achievement.get_by_role("link")).to_have_attribute(
         "href", f"/sessions/{cardio_history}"
     )
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_saved_result_propagation(
+    browser, browser_app, cardio_history, width, theme, monkeypatch
+):
+    """Trace both recorded and legacy Cardio through results and Progress."""
+    base = browser_app["base_url"]
+    page = await signed_in_page(browser, browser_app, width)
+    await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
+    active_id = browser_app["active_session_id"]
+    with Session(create_engine(browser_app["database_url"])) as db:
+        active = db.get(WorkoutSession, active_id)
+        finished = db.get(WorkoutSession, cardio_history)
+        swim, _, row = finished.prescription
+        active.prescription = [*active.prescription, swim]
+        # An older row has a result but no captured target or distance unit.
+        for snapshot in (swim, row):
+            db.add(
+                CardioResult(
+                    session_id=active_id,
+                    workout_exercise_id=snapshot["workout_exercise_id"],
+                    duration_seconds=180,
+                    measurements={"distance": 75},
+                    completed_at=active.started_at,
+                )
+            )
+        db.commit()
+
+    async def visit(mark=""):
+        await page.goto(f"{base}/sessions/{active_id}")
+        for snapshot, editable in [(swim, True), (row, False)]:
+            card = page.locator("#exercise-" + snapshot["workout_exercise_id"])
+            await jump_to(card)
+            await expect(card.get_by_text("3:00" + mark, exact=True)).to_be_visible()
+            distance = "75 m" if editable else "75"
+            await expect(card.get_by_text(distance + mark, exact=True)).to_be_visible()
+            await expect(card).to_contain_text("Recorded result" + mark)
+            if not editable:
+                await expect(card.get_by_text("Targets")).to_have_count(0)
+        await page.goto(f"{base}/sessions/{cardio_history}")
+        await page.get_by_role("button", name="Show all").press("Enter")
+        results = page.locator(".report-exercise")
+        await expect(results).to_have_count(3)
+        for i, distance in enumerate(("100 m", "200 m", "1000 m")):
+            result = results.filter(has_text=f"Lap {i + 3}")
+            await expect(result).to_contain_text("Recorded result" + mark)
+            await expect(result).to_contain_text(distance + mark)
+            await expect(result).to_contain_text("Targets" + mark)
+        await expect(page.locator(".report-awards")).to_contain_text(
+            "Fastest 100 m" + mark + ":"
+        )
+        await expect(page.get_by_role("region", name="Session totals")).to_contain_text(
+            "Cardio duration" + mark
+        )
+        await expect(page.get_by_role("heading", level=1)).to_have_text(
+            "Browser Test Workout"
+        )
+        await page.locator(".report-records a").filter(has_text="Fastest 100 m").click()
+        winner = page.locator(".trend-panel svg a").filter(has_text="Fastest 100 m")
+        await expect(winner).to_have_accessible_name(
+            re.compile("Fastest 100 m" + mark + ":")
+        )
+        await expect(winner.locator("title")).to_contain_text(
+            "Fastest 100 m" + mark + ":"
+        )
+        return await page.get_by_role(
+            "link", name="Back to Finished Session"
+        ).get_attribute("href")
+
+    assert await visit() == f"/sessions/{cardio_history}"
+    loader = templates.env.loader
+    edited = {}
+    for owner, changes in {
+        "sessions/_cardio.html": {
+            "{{ row.display }}": "{{ row.display }}★",
+            "Targets</h3>": "Targets★</h3>",
+            "Recorded result</h3>": "Recorded result★</h3>",
+        },
+        "progress/_record.html": {"{{ record.label }}": "{{ record.label }}★"},
+        "sessions/_report.html": {"{{ label }}": "{{ label }}★"},
+    }.items():
+        source, _, _ = loader.get_source(templates.env, owner)
+        for token, change in changes.items():
+            assert source.count(token) == 1
+            source = source.replace(token, change)
+        edited[owner] = source
+    with monkeypatch.context() as patch:
+        overlay = ChoiceLoader([DictLoader(edited), loader])
+        patch.setattr(templates, "env", templates.env.overlay(loader=overlay))
+        assert await visit("★") == f"/sessions/{cardio_history}"
+    assert await visit() == f"/sessions/{cardio_history}"

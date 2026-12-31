@@ -1,0 +1,11 @@
+{% macro session_sheet() %}
+    {% from "components/icon.html" import icon %}
+    <template id="session-sheet">
+        <dialog class="session-sheet">
+            <button type="button" class="sheet-close" aria-label="Close">
+                {{ icon("close",18) }}
+            </button>
+            <div role="status">Loading…</div>
+        </dialog>
+    </template>
+{% endmacro %}

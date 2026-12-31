@@ -2,6 +2,17 @@
 
 ## Current browser evidence
 
+### Session history and reports (#440)
+
+`test_session_row_propagation` edits the shared attempt title and adds an
+inset shadow in a disposable build. It checks Sessions, Dashboard’s two
+lists, both focused periods, both selected point details and all three
+Progress history sheets after repeated replacements. The source responses,
+unrelated links and restored rendering are checked in both themes at 390
+and 1280 px. `test_collection_heading_propagation` fixes only the Sessions
+list’s local date to the seeded day so midnight cannot shift its background
+between heading comparisons.
+
 ### Schedules and visits (#439)
 
 At 390 and 1280 px in light and dark themes, `test_schedule_propagation`

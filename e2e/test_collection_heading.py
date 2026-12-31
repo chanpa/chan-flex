@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 from browser_helpers import signed_in_page
 from jinja2 import ChoiceLoader, DictLoader
@@ -105,6 +107,9 @@ async def test_collection_heading_actions(browser, browser_app, theme, width):
 async def test_collection_heading_propagation(
     browser, browser_app, theme, width, monkeypatch
 ):
+    # A midnight rollover would wrap Yesterday and shift the body gradient.
+    today = date.fromisoformat(browser_app["current_session_local_date"])
+    monkeypatch.setattr("app.routes.sessions.local_today", lambda timezone: today)
     page = await signed_in_page(browser, browser_app, width)
     await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
     base = browser_app["base_url"]

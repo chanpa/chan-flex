@@ -46,6 +46,7 @@ templates.env.globals["asset_versions"] = {
         "account.js",
         "discovery.js",
         "results.js",
+        "history.js",
         "preview.js",
         "draft-picker.js",
         "exercise-editor.js",

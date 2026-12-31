@@ -64,7 +64,7 @@
             </details>
         {% endif %}
         {% if on_demand|selectattr(1,"equalto",program)|list %}
-            <a class="progress-link block px-5 py-2" href="#on-demand"
+            <a class="progress-link" data-on-demand href="#on-demand"
                 >On demand</a
             >
         {% endif %}

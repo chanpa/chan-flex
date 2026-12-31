@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Session history and reports (#440)
+
+`test_finished_report` checks Cancel receives focus, Cancel and Escape
+restore Delete session, and returning through the history sheet reopens the
+same report. It intercepts one POST, verifies the disabled button, busy
+state, Saving announcement and prevented second submission, then sends a
+real deletion and checks the history destination and a 404 for the report.
+
 `test_session_history_links_summaries_deletion_and_empty_state` starts a second attempt before confirming deletion of the first. The Done row disappears and the former detail returns HTTP 404. The surviving In Progress row opens the second attempt at its distinct URL and logging a set succeeds.
 
 `e2e/test_application_journeys.py::test_filter_session_history_and_return` dismisses the permanent deletion warning and checks the original set note remains visible before returning to the same filtered attempt. Confirmation and former-address rejection are covered by `test_session_history_links_summaries_deletion_and_empty_state`.

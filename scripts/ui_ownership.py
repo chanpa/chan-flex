@@ -121,6 +121,10 @@ def template(path, key, entry, text, source, components):
             )
     # Only the owning macro can load its versioned external renderer.
     asset = {
+        ("templates/sessions/_history.html", "history-filters"): (
+            "history.js",
+            "history-behavior",
+        ),
         ("templates/components/schedule.html", "schedule-controls"): (
             "schedule.js",
             "personal-schedule-controls",
@@ -219,6 +223,23 @@ def template(path, key, entry, text, source, components):
         )
     if (path, key) == ("templates/workouts/next_targets.html", "next-targets"):
         text = text.replace("Next targets — {{ workout.name }}", "Next targets", 1)
+    if (path, key) == ("templates/sessions/detail.html", "report-frame"):
+        # The report frame wraps registered calls. Only its title, opening
+        # and closing boundaries belong to the frame in this route.
+        if text.strip() in {
+            """{% extends "base.html" %}
+{% block title %}
+    {{ ws.display_workout_name }}
+    —
+    {{ local_datetime(ws.finished_at or ws.started_at, current_user.timezone).strftime('%b %d, %Y') }}
+{% endblock %}
+
+{% block content %}
+    <div class="session-report" {% if just_finished %}data-finished{% endif %}>""",
+            "</div>\n{% endblock %}",
+        }:
+            return
+        return "compose the report from registered components"
     # Inheriting pages supply title data and direct component calls only.
     text = re.sub(
         r'^\s*{% extends "base\.html" %}\s*{% block title %}'

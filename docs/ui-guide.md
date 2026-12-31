@@ -659,6 +659,60 @@ Run `test_dashboard_visit` for the reminder, visit planner and handoff.
 In the ownership fixtures a second
 `previewVisit` or a local `.reminder-sheet .input-field` rule must fail.
 
+## Sessions and Finished Session reports
+
+Start with [history filters](ui.md#history-filters) for a local search over
+rendered attempts. Library’s GET search cannot restore a local reveal limit.
+[History behavior](ui.md#history-behavior) matches the saved browser entry
+to the account. It restores the filter, query and count before focusing
+the selected attempt without scrolling. Without scripts, every month and
+attempt is already present.
+
+Follow [history link](ui.md#history-link) from the five template callers
+below. Select the spacing and date variant on the row. Keep the cover,
+gap and name at their shared sources.
+
+| Caller | Check in Chromium |
+| --- | --- |
+| sessions/_history | The full searchable row distinguishes Resume and completed attempts. |
+| home/_recent | Compact recent results retain the top divider. |
+| home/_week | Open Today to see a local finish time and a link for that attempt. |
+| progress/_history | Change the chart measure twice on Exercises, Workouts and Programs. Open Session history after each swap. Selecting an Exercise or Workout point also copies its row into the in-page attempt details. |
+| progress/_focused | Select a period in Overview or a training week in Programs. The date describes the link. |
+
+The Progress sheet lists attempts. Its link and the in-page details link
+open the same [report](ui.md#report-frame) at the session address.
+Back returns to the selected attempt. [Next targets](ui.md#target-review)
+opens a separate sheet from the report. The completion view uses
+[finish navigation](ui.md#finish-navigation) and Done. Reopening the report
+uses the shared collection heading and contextual return link.
+
+Use [report sets](ui.md#report-sets) for strength sides and holds.
+[Saved measurements](ui.md#saved-measurements) keeps editable Cardio, legacy
+read-only Cardio and finished occurrences together. Only editable results
+need destinations for live updates. Pass the saved units through unchanged.
+[Confirmation](ui.md#confirmation) with `delete_finished=true` gives Cancel
+initial focus and submits the required intent with the shared save guard.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_session_history.py e2e/test_cardio_exercise_progress.py::test_saved_result_propagation e2e/test_ui_regressions.py::test_ui_screenshots_finish`.
+Use both themes at 390 and 1280 px. These checks use production routes
+with synthetic attempts and no gallery examples.
+
+- Mark the Workout name once in the row and add a magenta inset shadow
+  to the visible row rule in a disposable build. Check all rows above,
+  including the returned HTML and inserted results. Dashboard’s View all
+  and the chart history entries keep their text, destinations and shadow.
+- Mark the confirmation heading as in the Program and schedule probes.
+  Delete session gains the marker. The report values stay unchanged.
+- Mark the measurement, target, recorded result, total label and record
+  summary once each in the loader. Check both Active Session variants,
+  the three Finished Session occurrences and the corresponding chart
+  point name and tooltip. The Workout heading stays unchanged.
+
+Repeat after restoring the loader and styles. To rehearse a copied row,
+point only the focused period include to an unchanged copy in the temporary
+loader. The focused result must fail the name check even with identical CSS.
+
 ## Ask for one value
 
 Use [input-dialog](ui.md#input-dialog) for a single typed value with a

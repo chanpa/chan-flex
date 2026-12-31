@@ -53,7 +53,9 @@ async def test_separate_hold_prescription(client, workout_with_exercise):
     assert (await client.post(session + "/finish")).status_code == 303
     assert "0 sets completed" in " ".join((await client.get("/sessions")).text.split())
     saved = " ".join((await client.get(session)).text.split())
-    assert "Partial" in saved and "Right" in saved and "33 seconds" in saved
+    result = exercise_text(saved)
+    assert "1 × 30 seconds 4.5 kg Separate 20s rest" in result
+    assert "Set 1 Left 10 kg 33 seconds Set 1 Right Partial Missing —" in result
     assert (
         await client.post(right + "/log", data=dict(duration_seconds=10))
     ).status_code == 404

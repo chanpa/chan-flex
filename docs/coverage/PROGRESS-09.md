@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Session history and reports (#440)
+
+`test_finished_report` follows a selected Workout attempt to its report,
+checks Back to Progress restores the selected address and visible details,
+then uses Back from a report opened in Session history and checks the
+original link regains focus. `test_saved_result_propagation` follows the
+100 m record to Exercise Progress and verifies the exact return address.
+
 ### Dashboard and Current (#438)
 
 `test_contextual_progress_shortcuts_and_return_navigation` checks the streak,

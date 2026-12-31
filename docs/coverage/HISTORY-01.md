@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Session history and reports (#440)
+
+`test_session_filters_and_later_record` combines Independent with a Program
+query (no rows) and the standalone name (one matching attempt). In
+`test_filter_session_history_and_return`, Records shows a positive count.
+Clear filters selects All, clears search and returns keyboard focus there.
+`test_session_history_shows_more_with_program_search` checks the restored
+Finished selection, Program query, 20 matches, last-row focus and scroll
+position within three pixels of the original.
+
 ### Collection headings (#455)
 
 `test_collection_heading_keyboard` tabs to Progress with visible focus

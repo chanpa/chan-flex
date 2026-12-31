@@ -125,42 +125,43 @@ function restoreTargets() {
 }
 restoreTargets();
 
-  function openSheet(dismiss = (dialog) => dialog.close()) {
-    const dialog = document
-      .querySelector("#session-sheet")
-      .content.firstElementChild.cloneNode(true);
-    document.querySelector("main").append(dialog);
-    dialog.showModal();
-    dialog.querySelector("button").onclick = () => dismiss(dialog);
-    dialog.oncancel = (event) => {
-      event.preventDefault();
-      dismiss(dialog);
-    };
-    dialog.onclick = (event) => {
-      if (event.target === dialog) dismiss(dialog);
-    };
-    dialog.addEventListener("close", () => dialog.remove());
-    return dialog;
-  }
+function openSheet(dismiss) {
+  dismiss ??= (dialog) => dialog.close();
+  const dialog = document
+    .querySelector("#session-sheet")
+    .content.firstElementChild.cloneNode(true);
+  document.querySelector("main").append(dialog);
+  dialog.showModal();
+  dialog.querySelector("button").onclick = () => dismiss(dialog);
+  dialog.oncancel = (event) => {
+    event.preventDefault();
+    dismiss(dialog);
+  };
+  dialog.onclick = (event) => {
+    if (event.target === dialog) dismiss(dialog);
+  };
+  dialog.addEventListener("close", () => dialog.remove());
+  return dialog;
+}
 
-  function displaySheet(dialog, content) {
-    dialog.lastElementChild.replaceWith(content);
-    const title = content.querySelector("h1");
-    title.id = "sheet-title";
-    title.tabIndex = -1;
-    dialog.setAttribute("aria-labelledby", title.id);
-    title.focus();
-    dialog.scrollTop = 0;
-  }
+function displaySheet(dialog, content) {
+  dialog.lastElementChild.replaceWith(content);
+  const title = content.querySelector("h1");
+  title.id = "sheet-title";
+  title.tabIndex = -1;
+  dialog.setAttribute("aria-labelledby", title.id);
+  title.focus();
+  dialog.scrollTop = 0;
+}
 
-  function sheetError(dialog, message) {
-    const error = document.createElement("p");
-    error.className = "panel";
-    error.setAttribute("role", "alert");
-    error.textContent = message;
-    dialog.lastElementChild.replaceWith(error);
-    dialog.querySelector("button").focus();
-  }
+function sheetError(dialog, message) {
+  const error = document.createElement("p");
+  error.className = "panel";
+  error.setAttribute("role", "alert");
+  error.textContent = message;
+  dialog.lastElementChild.replaceWith(error);
+  dialog.querySelector("button").focus();
+}
 
 function setupTargetReview() {
   document.addEventListener("click", (event) => {
@@ -392,3 +393,18 @@ elapsedClock();
       trainingStart(form, false);
     }
   });
+
+function setupReport() {
+  document.addEventListener("DOMContentLoaded", () => {
+    const report = document.querySelector(".session-report");
+    if (!report) return;
+    report.querySelector("[data-show-results]")?.addEventListener("click", () => {
+      for (const result of report.querySelectorAll(".report-exercise details"))
+        result.open = true;
+    });
+    report.querySelector(".delete-link").addEventListener("click", () => {
+      report.querySelector("#delete-session").showModal();
+    });
+  });
+}
+setupReport();
