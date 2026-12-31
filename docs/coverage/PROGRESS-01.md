@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Progress filters and calendar (#441)
+
+`test_progress_steps_through_chart_and_calendar_dates` moves from a
+qualifying day to an empty date and checks zero sessions and available
+steps. `test_calendar_returns_to_chosen_finish` opens the two links for one
+day and checks the selected tile still announces two sessions after Back.
+
 ### Session history and reports (#440)
 
 `test_session_row_propagation` checks the 682 kg attempt link in Overview

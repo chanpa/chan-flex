@@ -800,3 +800,15 @@ main > .program-sheet .preview-body :focus {
     #preview .preview-actions :is(.btn-primary,.btn-ghost) { font-size: 13px; }
     .catalog-fields { grid-template-columns: minmax(0,1fr); }
 }
+
+.catalog-anatomy[data-compact] { position: static; flex: none; width: 51px; height: 53px; }
+.catalog-anatomy[data-compact] svg { height: 53px; width: 51px; }
+.catalog-anatomy[data-compact] > svg:only-child {
+    color: var(--mint); stroke: currentColor; fill: none; width: 32px; height: 45px;
+}
+@media (max-width:780px) {
+    .catalog-anatomy[data-compact], .catalog-anatomy[data-compact] svg { width: 44px; height: 46px; }
+}
+@media (max-width:365px) {
+    .catalog-anatomy[data-compact], .catalog-anatomy[data-compact] svg { width: 38px; height: 40px; }
+}

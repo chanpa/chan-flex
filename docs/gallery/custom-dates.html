@@ -1,0 +1,7 @@
+{% macro monday() %}2026-03-02{% endmacro %}
+{% macro sunday() %}2026-03-08{% endmacro %}
+{% set tab = "overview" %}
+{% set start_date = dict(isoformat=monday) if state=="Ready" else none %}
+{% set end_date = dict(isoformat=sunday) if state=="Ready" else none %}
+{% import "progress/_controls.html" as controls with context %}
+{{ controls.custom_dates(true) }}

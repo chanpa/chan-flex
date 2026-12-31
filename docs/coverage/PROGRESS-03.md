@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Progress filters and calendar (#441)
+
+`test_exercise_progress_search_filters_metrics_and_drills_into_history`
+checks matching URLs, selected values and four, three and two attempts as
+Program and Workout filters narrow results. `test_progress_controls_and_scoped_records`
+checks an empty picker search and switches to Back Squat.
+`test_retry_chart_measure_after_failed_response` checks rollback to Sessions,
+visible feedback and retry after a failed Volume request.
+
 ### One-line input dialog (#427)
 
 `test_shared_input_dialog_change` opens Choose exercise on Exercise

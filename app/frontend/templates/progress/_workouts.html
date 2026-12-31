@@ -3,56 +3,14 @@
 {% import "progress/_controls.html" as controls with context %}
 {% import "progress/_dates.html" as axis %}
 <div id="progress-view" class="card-stack plan-progress">
-    <section class="plan-report" aria-labelledby="workout-progress-title">
+    <section
+        class="plan-report"
+        data-progress-grid
+        aria-labelledby="workout-progress-title"
+    >
         {% if workouts %}
-            <form
-                id="workout-progress-filters"
-                class="progress-controls"
-                method="get"
-                action="{{ progress_nav.path }}"
-                autocomplete="off"
-                hx-get="{{ progress_nav.path }}"
-                hx-target="#progress-view"
-                hx-swap="outerHTML settle:0ms"
-                hx-sync="this:replace"
-                hx-trigger="change"
-                onchange="if (!window.htmx) this.requestSubmit()"
-            >
-                {% include "progress/_return_to.html" %}
-                {{ controls.picker("workout",workout,workouts) }}
-                <div class="plan-fields">
-                    <label class="field-label">
-                        <span>Workout</span>
-                        <select class="select-field" name="workout_id">
-                            {% for option in workouts %}
-                                <option
-                                    value="{{ option.id }}"
-                                    {% if workout and workout.id == option.id %}selected{% endif %}
-                                >
-                                    {{ option.program.name if option.program else "Catalog revision " ~ option.catalog_origin.revision if option.session_listing else "Library" }}
-                                    ·
-                                    {{ option.name }}{% if option.is_archived or (option.program and option.program.is_archived) %}{{ ' (archived)' }}{% endif %}{% if option.program and option.day_number %}{{ ' · #' ~ option.day_number }}{% endif %}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
-                    {{ controls.range_fields() }}
-                    <label class="field-label">
-                        <span>Measure</span>
-                        <select class="select-field" name="metric">
-                            {% for value, label in metric_options.items() %}
-                                <option
-                                    value="{{ value }}"
-                                    {% if metric == value %}selected{% endif %}
-                                >
-                                    {{ label }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </label>
-                    {{ controls.custom_dates() }}
-                </div>
-            </form>
+            {% from "progress/_filters.html" import progress_filters with context %}
+            {{ progress_filters() }}
 
             <div class="sr-only">
                 <p class="tag text-muted">
@@ -63,11 +21,7 @@
             </div>
 
             {% if not has_matches %}
-                {% call controls.empty_results() %}
-                    No qualifying Finished Sessions for this Workout in the
-                    selected range. Try another range or finish a session with a
-                    completed set or cardio result.
-                {% endcall %}
+                {{ controls.empty_results("No qualifying Finished Sessions for this Workout in the selected range. Try another range or finish a session with a completed set or cardio result.") }}
             {% elif not has_metric_values %}
                 <p class="text-muted p-3 text-center">
                     No {{ metric_label|lower }} measurements are available in
@@ -270,10 +224,7 @@
                 </div>
             {% endif %}
         {% else %}
-            {% call controls.empty_results(true,"workout-progress-title") %}
-                Create a Workout and finish a session with a completed set or
-                cardio result to compare attempts.
-            {% endcall %}
+            {{ controls.empty_results("Create a Workout and finish a session with a completed set or cardio result to compare attempts.", true,"workout-progress-title") }}
         {% endif %}
     </section>
     {% include "progress/_controls_script.html" %}

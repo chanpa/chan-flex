@@ -19,6 +19,7 @@ def edited_templates(env):
         "progress/_controls_script.html": {"Apply range": "Apply dates"},
         "progress/_controls.html": {
             '"Choose " ~': '"Pick " ~',
+            '"From",start_date': '"Starts on",start_date',
             "<span>Filter</span>": "<span>Scope</span>",
             switch: f"<u>{switch}</u>",
             "No results in this range": "•No results in this range",
@@ -103,6 +104,8 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
                 body = await response.text()
                 assert body.count("Apply dates") == int(edited)
                 assert body.count("Apply range") == int(not edited)
+                # The native GET and the dialog share one pair of date fields.
+                assert body.count("Starts on") == 2 * int(edited)
                 assert 'id="progress-view"' in body
                 assert ("<h1" in body) == (period == "1Y")
                 switch = page.get_by_role("group", name="Period")
@@ -126,8 +129,15 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
                     "button", name="Apply dates" if edited else "Apply range"
                 )
                 await expect(apply).to_be_visible()
+                start = dates.get_by_label("Starts on" if edited else "From")
+                await expect(start).to_be_visible()
+                if period == "Custom":
+                    await expect(start).to_have_value("2000-01-03")
+                    await expect(dates.get_by_label("Through")).to_have_value(
+                        "2000-01-09"
+                    )
                 if period == "1Y":
-                    await dates.get_by_label("From").fill("2000-01-03")
+                    await start.fill("2000-01-03")
                     await dates.get_by_label("Through").fill("2000-01-09")
                     action = apply
                 else:

@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Progress filters and calendar (#441)
+
+`test_progress_filter_history` checks 150% root text at 390 px in both
+themes without horizontal page overflow. `test_progress_visuals` checks
+the four legend colors and active day at 390 and 1280 px.
+`test_ui_screenshots_training` compares the unchanged Overview baselines.
+
 ### Editor field spacing (#454)
 
 `test_shared_field_spacing` checks both themes at 390 and 1280 px. Draft

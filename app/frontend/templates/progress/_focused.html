@@ -5,9 +5,7 @@
             class="chart-action"
             aria-label="{{ label }} date"
             {% if destination %}
-                data-destination="{{ destination }}"
-                onclick="location.assign(this.dataset.destination +
-                (location.hash === '#frequency-table' ? location.hash : ''))"
+                data-destination="{{ destination }}" data-step
             {% else %}
                 disabled
             {% endif %}
@@ -15,15 +13,10 @@
             {{ icon("next") }}
         </button>
     {% endmacro %}
-    <div
-        id="focused-sessions"
-        tabindex="-1"
-        class="panel scroll-mt-24"
-        aria-live="polite"
-    >
+    <div id="focused-sessions" tabindex="-1" class="panel" aria-live="polite">
         {% set first = selection.first if selection and selection.period else focus_start %}
         {% set last = selection.last if selection and selection.period else focus_end %}
-        <div class="period-heading">
+        <div data-period-heading>
             <div>
                 <span
                     >{{ metric_ui.count(focus_sessions|length, "sessions") }}</span
@@ -44,7 +37,6 @@
                 type="button"
                 class="chart-action"
                 aria-label="Close selection"
-                onclick="location.assign(this.dataset.destination)"
                 data-destination="{{ progress_nav.clear_period_url() }}#chart-view"
             >
                 {{ icon("close") }}
@@ -71,13 +63,4 @@
             <p class="text-muted">No qualifying sessions in this period.</p>
         {% endfor %}
     </div>
-    <script>
-        window.addEventListener(
-            "load",
-            () => {
-                document.getElementById("focused-sessions")?.focus();
-            },
-            { once: true },
-        );
-    </script>
 {% endif %}

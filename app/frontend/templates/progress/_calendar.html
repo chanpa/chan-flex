@@ -1,5 +1,5 @@
 {% from "components/icon.html" import icon %}
-<section class="panel training-calendar" aria-labelledby="activity-title">
+<section class="panel" id="training-calendar" aria-labelledby="activity-title">
     <div class="chart-heading">
         <div>
             <h2 id="activity-title">Training calendar</h2>
@@ -15,7 +15,7 @@
             title="Activity by day"
             aria-label="Activity by day"
             aria-haspopup="dialog"
-            onclick="document.getElementById('day-table').showModal()"
+            data-progress-dialog="day-table"
         >
             {{ icon("table") }}
         </button>
@@ -27,14 +27,15 @@
         Less
         {% for count in range(4) %}
             <span
-                class="activity-legend activity-level-{{ count }}"
+                class="activity-legend"
+                data-level="{{ count }}"
                 title="{{ count }}{{ '+' if count==3 else '' }} {{ 'session' if count==1 else 'sessions' }}"
             ></span>
         {% endfor %}
         More
     </div>
     <div class="calendar-grid">
-        <div class="calendar-weekdays" aria-hidden="true">
+        <div data-weekdays aria-hidden="true">
             <span>Mon</span><span>Wed</span><span>Fri</span><span>Sun</span>
         </div>
         <div
@@ -83,7 +84,8 @@
                             width="11"
                             height="11"
                             rx="2"
-                            class="activity-day activity-level-{{ item.level }}"
+                            class="activity-day"
+                            data-level="{{ item.level }}"
                         />
                         {% if focus_start == item.date == focus_end %}
                             <circle

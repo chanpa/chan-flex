@@ -384,7 +384,7 @@ and indicator for all four interactions. Template rows carry a Preview
 prefix. [Picker-row](ui.md#picker-row) clones the same markup for fetched
 Exercises and local Workout results. Use the ID as the key even when
 labels match. Workout detail’s inline finder and Progress selection have
-separate return and filtering behavior under #437 and #441.
+separate return and filtering behavior. Use [Progress picker](ui.md#progress-picker) to replace a history subject.
 
 Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_draft_pickers.py`.
 At 390 and 1280 px in both themes the isolated loader adds ★ to result
@@ -712,6 +712,57 @@ with synthetic attempts and no gallery examples.
 Repeat after restoring the loader and styles. To rehearse a copied row,
 point only the focused period include to an unchanged copy in the temporary
 loader. The focused result must fail the name check even with identical CSS.
+
+## Progress filters and calendar
+
+Follow [Progress header](ui.md#progress-header) to the collection title,
+tabs and period switch. The period variant keeps four destinations above
+the results and leaves room for the separate range control. The header
+loads [navigation](ui.md#progress-navigation) once. A direct URL and an
+HTMX GET render the same response fragment for the chosen tab. Only
+`#progress-view` changes. Keep history snapshots disabled for these
+requests. The Back and Forward paths reload the server selection.
+
+| Production fragment | Shared controls and state |
+| --- | --- |
+| [Overview](ui.md#overview-response) | Frequency and measure, local calendar, empty period and focused sessions |
+| [Programs](ui.md#programs-response) | Program picker, Run scope, weekly results and focused sessions |
+| [Workouts](ui.md#workouts-response) | Workout picker with placement context and attempt results |
+| [Exercises](ui.md#exercises-response) | Search results, Exercise picker and Program and Workout scope |
+
+[Progress filters](ui.md#progress-filters) owns the GET form, return
+destination and native fallback. [Custom dates](ui.md#custom-dates) supplies
+both date fields to the native form and required pair to the separate
+[range dialog](ui.md#custom-range). A one-value dialog cannot express this
+pair. Use the embedded [sheet heading](ui.md#sheet-heading) to avoid a
+nested form in a picker. The draft picker stages additions. The Progress
+picker applies one history subject immediately. A failure restores the
+applied values and keeps the existing chart available for retry.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_progress_propagation.py e2e/test_progress_visuals.py`.
+At 390 and 1280 px in both themes, compare the baseline, edits in an
+isolated Jinja loader and the restored sources. These are four production
+views. The gallery separately offers two synthetic states each for date
+fields, the switch and scope field.
+
+- In `progress/_controls_script.html` change Apply range to Apply dates.
+  In `progress/_controls.html` change From to Starts on. Each full page
+  and both HTMX responses carry the action once and the date label twice.
+  Open the dialog after loading one year, applying 3–9 January 2000 and
+  switching to four weeks. Check the applied dates, Escape and focus.
+  The Progress heading screenshot stays identical for each selection.
+- Underline switch labels once. Period and grouping or measure labels
+  change together. Mark the empty heading on all four tabs. Change Choose
+  to Pick in all three subject dialogs and Filter to Scope on phones
+  for Programs and Exercises. The desktop toggle stays hidden.
+- Mark the selected period heading in `progress/_focused.html`. Both
+  Overview and Programs show it. Restore the loader and check each
+  original label and heading again.
+
+The ownership rehearsal rejects a copied date dialog inside a response,
+a local field mask and duplicate filter behavior. For a manual negative
+check, point only one fragment at an unchanged copy in the temporary
+loader. Its response must fail the Apply dates comparison.
 
 ## Ask for one value
 

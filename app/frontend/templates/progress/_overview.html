@@ -3,48 +3,9 @@
 {% from "components/icon.html" import icon %}
 {% import "progress/_frequency_chart.html" as chart %}
 {% set frequency = {"daily":"day","weekly":"week","monthly":"month"}[bucket] %}
-<div id="progress-view" class="progress-overview">
-    <form
-        id="progress-filters"
-        method="get"
-        action="{{ progress_nav.path }}"
-        autocomplete="off"
-        hx-get="{{ progress_nav.path }}"
-        hx-target="#progress-view"
-        hx-swap="outerHTML settle:0ms"
-        hx-sync="this:replace"
-        hx-trigger="change"
-        onchange="if (!window.htmx) this.requestSubmit()"
-    >
-        {% include "progress/_return_to.html" %}
-        {{ controls.range_fields() }}
-        <label class="field-label"
-            >Frequency<select class="select-field" name="bucket">
-                {% for value in ["daily","weekly","monthly"] %}
-                    <option
-                        value="{{ value }}"
-                        {% if value==bucket %}selected{% endif %}
-                    >
-                        {{ value|capitalize }}
-                    </option>
-                {% endfor %}
-            </select></label
-        >
-        <label class="field-label"
-            >Measure<select class="select-field" name="metric">
-                {% for value,label in metric_options.items() %}
-                    <option
-                        value="{{ value }}"
-                        {% if value==metric %}selected{% endif %}
-                    >
-                        {{ label }}
-                    </option>
-                {% endfor %}
-            </select></label
-        >
-        {{ controls.custom_dates() }}
-        <noscript><button class="btn-primary">Apply filters</button></noscript>
-    </form>
+<div id="progress-view" class="progress-overview" data-progress-grid>
+    {% from "progress/_filters.html" import progress_filters with context %}
+    {{ progress_filters() }}
 
     {{ metric_ui.overview_cards(statistics[:4], "Overview statistics") }}
     {{ metric_ui.comparison() }}
@@ -151,15 +112,7 @@
                     </table>
                 </div>
             {% else %}
-                {% call controls.empty_results() %}
-                    {% if has_history %}
-                        No qualifying sessions in this range. Try all history or
-                        record a workout.
-                    {% else %}
-                        Finish a session with at least one logged set or cardio
-                        result to start your progress history.
-                    {% endif %}
-                {% endcall %}
+                {{ controls.empty_results("No qualifying sessions in this range. Try all history or record a workout." if has_history else "Finish a session with at least one logged set or cardio result to start your progress history.") }}
             {% endif %}
         </section>
         {% include "progress/_highlights.html" %}

@@ -2,6 +2,16 @@
 
 ## Current browser evidence
 
+### Progress filters and calendar (#441)
+
+`test_progress_propagation` checks all four production views at 390 and
+1280 px in both themes. A disposable edit changes Apply range on each
+full response and two successive HTMX responses. Each inserted dialog
+opens. The same selection’s heading screenshot stays identical before,
+during and after the edit. The [consumer inventory](../ui-guide.md#progress-filters-and-calendar)
+also covers switches, scope, pickers, focused periods and empty results.
+`test_gallery_examples_load` renders all six new synthetic states.
+
 ### Session history and reports (#440)
 
 `test_session_row_propagation` edits the shared attempt title and adds an
@@ -508,6 +518,13 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+`test_find_progress_replacements` follows the shared GET form, date pair
+and tabs through the index with no remaining #441 ranges.
+`test_progress_response_cannot_copy_filters` rejects a copied dialog
+inside the Overview response. The ownership fixtures also reject a second
+filter renderer and an input override under the Progress view. Chart and
+table migration continues in #442.
 
 For #439, `test_find_shared_choice_labels_after_schedule_migration`
 checks the direct callers and retired exceptions.

@@ -1,0 +1,209 @@
+{% macro progress_filters() %}
+    {% import "progress/_controls.html" as controls with context %}
+    {% from "components/forms.html" import action, feedback %}
+    <form
+        id="{{ '' if tab=='overview' else tab[:-1] ~ '-' }}progress-filters"
+        {% if tab != "overview" %}class="progress-controls"{% endif %}
+        method="get"
+        action="{{ progress_nav.path }}"
+        autocomplete="off"
+        hx-get="{{ progress_nav.path }}"
+        hx-target="#progress-view"
+        hx-swap="outerHTML settle:0ms"
+        hx-sync="this:replace"
+        hx-trigger="change"
+    >
+        {% if progress_nav.return_to %}
+            <input
+                type="hidden"
+                name="return_to"
+                value="{{ progress_nav.return_to }}"
+            />
+        {% endif %}
+
+        {% if tab == "programs" %}
+            {{ controls.picker("program",program,programs) }}
+            {{ progress_program() }}
+        {% elif tab == "workouts" %}
+            {{ controls.picker("workout",workout,workouts) }}
+            {{ workout_field() }}
+        {% elif tab == "exercises" %}
+            {{ progress_exercise() }}
+        {% endif %}
+        {{ controls.range_fields() }}
+        {% if tab == "overview" %}
+            <label class="field-label"
+                >Frequency<select
+                    class="select-field"
+                    data-native
+                    name="bucket"
+                >
+                    {% for value in ["daily","weekly","monthly"] %}
+                        <option
+                            value="{{ value }}"
+                            {% if value==bucket %}selected{% endif %}
+                        >
+                            {{ value|capitalize }}
+                        </option>
+                    {% endfor %}
+                </select></label
+            >
+        {% endif %}
+        {% if tab != "exercises" or (exercise and metrics) %}
+            <label class="field-label">
+                <span>{{ "Metric" if tab=="exercises" else "Measure" }}</span>
+                <select
+                    class="select-field"
+                    data-native
+                    name="metric"
+                    {% if tab=="exercises" %}aria-label="Exercise chart metric"{% endif %}
+                >
+                    {% for value in (metrics if tab=="exercises" else metric_options) %}
+                        <option
+                            value="{{ value }}"
+                            {% if metric==value %}selected{% endif %}
+                        >
+                            {{ metric_labels[value] if tab=="exercises" else metric_options[value] }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </label>
+        {% endif %}
+        {{ controls.custom_dates() }}
+        {% if tab == "exercises" and not exercise %}
+            {{ action("Search Progress","submit",symbol="search") }}
+        {% else %}
+            <noscript
+                >{{ action("Apply filters","submit",symbol="filter") }}</noscript
+            >
+        {% endif %}
+        {{ feedback("",kind="saving") }}
+    </form>
+{% endmacro %}
+
+{% macro progress_program() %}
+    {% import "progress/_controls.html" as controls with context %}
+    <div data-plan-fields>
+        <label class="field-label">
+            <span>Program</span>
+            <select class="select-field" data-native name="program_id">
+                <option value="">Choose a Program</option>
+                {% for item in programs %}
+                    <option
+                        value="{{ item.id }}"
+                        {% if program and program.id == item.id %}selected{% endif %}
+                    >
+                        {{ item.name }}{% if item.is_archived %}
+                            · Archived
+                        {% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+        {% if program %}
+            {{ controls.filter_button(run_id) }}
+            <div id="progress-scope">
+                <label class="field-label" data-scope>
+                    <span>Program run</span>
+                    <select class="input-field" data-scope name="run_id">
+                        <option value="">All runs</option>
+                        {% for run in runs %}
+                            <option
+                                value="{{ run.id }}"
+                                {% if run.id == run_id %}selected{% endif %}
+                            >
+                                Run {{ loop.index }} ·
+                                {{ local_datetime(run.started_on, current_user.timezone).strftime('%b %-d, %Y') if run.started_on else 'Unstarted' }}
+                                {% if run.paused_on %}
+                                    · Paused since
+                                    {{ run.paused_on.strftime('%b %-d, %Y') }}
+                                {% elif run.completed %}
+                                    · Completed
+                                {% elif run.is_closed %}
+                                    · Ended
+                                {% endif %}
+                                {% if run.paused_days %}
+                                    · {{ run.paused_days }}
+                                    {{ 'day' if run.paused_days == 1 else 'days' }}
+                                    on pause
+                                {% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro workout_field() %}
+    <div data-plan-fields>
+        <label class="field-label">
+            <span>Workout</span>
+            <select class="select-field" data-native name="workout_id">
+                {% for option in workouts %}
+                    <option
+                        value="{{ option.id }}"
+                        {% if workout and workout.id == option.id %}selected{% endif %}
+                    >
+                        {{ option.program.name if option.program else "Catalog revision " ~ option.catalog_origin.revision if option.session_listing else "Library" }}
+                        ·
+                        {{ option.name }}{% if option.is_archived or (option.program and option.program.is_archived) %}{{ ' (archived)' }}{% endif %}{% if option.program and option.day_number %}{{ ' · #' ~ option.day_number }}{% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+{% endmacro %}
+
+{% macro progress_exercise() %}
+    {% import "progress/_controls.html" as controls with context %}
+
+    {% if exercise %}
+        <input type="hidden" name="q" value="{{ query }}" />
+        {{ controls.picker('exercise',exercise,exercise_choices) }}
+        <noscript
+            ><a href="{{ progress_nav.change_exercise_url() }}"
+                >Change Exercise</a
+            ></noscript
+        >
+        {{ controls.filter_button(program_id or workout_id) }}
+    {% else %}
+        <label class="field-label">
+            <span>Search Exercises</span>
+            <input
+                class="input-field"
+                type="search"
+                name="q"
+                value="{{ query }}"
+                placeholder="Exercise name"
+                aria-label="Search Exercises by name"
+            />
+        </label>
+    {% endif %}
+    <div id="progress-scope">
+        {{ scope_field("Program",programs,program_id) }}
+        {{ scope_field("Workout",workouts,workout_id) }}
+    </div>
+
+    {% if exercise %}
+        <input type="hidden" name="exercise_id" value="{{ exercise.id }}" />
+    {% endif %}
+{% endmacro %}
+
+{% macro scope_field(label,items,selected) %}
+    <label class="field-label" data-scope>
+        <span>{{ label }}</span>
+        <select class="input-field" data-scope name="{{ label|lower }}_id">
+            <option value="">All {{ label }}s</option>
+            {% for option in items %}
+                <option
+                    value="{{ option.id }}"
+                    {% if selected == option.id %}selected{% endif %}
+                >
+                    {{ option.name }}{% if option.is_archived %}· Archived{% endif %}
+                </option>
+            {% endfor %}
+        </select>
+    </label>
+{% endmacro %}
