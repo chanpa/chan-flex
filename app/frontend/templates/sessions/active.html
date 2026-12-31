@@ -18,67 +18,17 @@
 {% block title %}{{ ws.display_workout_name }} — In Progress{% endblock %}
 
 {% block content %}
+    {% from "sessions/_training.html" import training_heading %}
+    {% from "sessions/_navigation.html" import attempt_title, finish_launcher, training_progress, training_symbols, exercise_navigation, training_target, next_exercise, order_link, workout_queue %}
     <div class="session-shell">
         <div class="session-bar">
-            <a
-                class="btn-ghost"
-                href="/"
-                aria-label="Minimize workout"
-                title="Minimize workout"
-                >{{ icon("down",20) }}</a
-            >
-            <div class="session-title">
-                <h1 class="font-bold wrap-anywhere">
-                    {{ ws.display_workout_name }}
-                </h1>
-                {% if ws.workout_role == "supplementary" %}
-                    <p class="text-muted">Supplementary Workout</p>
-                {% endif %}
-                <span class="session-clock"
-                    >{{ icon("clock",15) }}<span
-                        id="elapsed-time"
-                        data-started-at="{{ ws.started_at.isoformat() }}Z"
-                        >00:00</span
-                    ></span
-                >
-            </div>
-            <form
-                method="post"
-                action="/sessions/{{ ws.id }}/finish"
-                id="finish-form"
-            >
-                <button
-                    type="button"
-                    disabled
-                    data-review
-                    class="btn-ghost-accent"
-                    aria-label="Finish Workout"
-                >
-                    Finish<span class="sr-only"> Workout</span>
-                </button>
-            </form>
-            <button
-                type="button"
-                class="btn-ghost"
-                aria-label="Workout options"
-                disabled
-                aria-haspopup="dialog"
-                aria-controls="workout-options"
-            >
-                {{ icon("more") }}
-            </button>
-            <progress
-                aria-label="Workout progress"
-                id="session-progress"
-            ></progress>
+            {{ attempt_title(ws) }}
+            {{ finish_launcher(ws) }}
+            {{ training_progress() }}
         </div>
         <p id="finish-status" aria-live="polite"></p>
         {% include "sessions/_options.html" %}
-        {% for name in ["check","checkCircle","swap","down","play","next","stop","arrow","pen","timer"] %}
-            <template id="session-icon-{{ name }}"
-                >{{ icon(name,18) }}</template
-            >
-        {% endfor %}
+        {{ training_symbols() }}
         <div class="session-layout">
             <div class="session-logger min-w-0">
                 <div class="log-scroll">
@@ -111,17 +61,7 @@
                     >
                         {{ icon("back") }} Back to review
                     </button>
-                    <button
-                        id="running-effort"
-                        class="btn-ghost mb-2"
-                        type="button"
-                        hidden
-                    ></button>
-                    <p
-                        id="exercise-order-status"
-                        class="text-sm"
-                        aria-live="polite"
-                    ></p>
+                    {{ exercise_navigation() }}
                     <div
                         id="exercise-list"
                         data-result-revision="{{ ws.result_revision }}"
@@ -145,27 +85,7 @@
                                 {% include "sessions/_exercise.html" %}
                                 {% if target and card.sets %}
                                     <div class="target-line">
-                                        <b
-                                            >{{ icon("target",17) }}
-                                            {{ target.sets }}
-                                            ×
-                                            {{ (target.seconds ~ 's') if target.seconds else target.reps ~ (' rep' if target.reps == 1 else ' reps') }}{% if target.load_kg is defined and target.load_kg is not none %}
-                                                {{ " · " }}
-                                                {{ target.load_kg|compact_number }}
-                                                kg
-                                            {% endif %}{% if target.side and target.side != "together" %}
-                                                {{ " · " }}
-                                                {{ target.side | title }}
-                                            {% endif %}</b
-                                        >
-                                        {% if target.rest_seconds %}
-                                            <span
-                                                >{{ icon("timer",17) }}
-                                                {% set rest=target.rest_seconds %}
-                                                {{ rest ~ 's' if rest < 60 else (rest//60) ~ ' min' if rest%60 == 0 else "%02d:%02d"|format(rest//60,rest%60) }}
-                                                rest</span
-                                            >
-                                        {% endif %}
+                                        {{ training_target(target) }}
                                         {% if card.review_resistance %}
                                             <details data-resistance>
                                                 <summary
@@ -553,24 +473,15 @@
                         {% endfor %}
                     </div>
 
-                    <button id="up-next" hidden type="button"></button>
+                    {{ next_exercise() }}
                 </div>
                 <dialog
                     class="panel training-dialog"
+                    data-training-dialog
                     id="session-end"
                     aria-labelledby="finish-heading"
                 >
-                    <div class="flex items-center justify-between">
-                        <h2 id="finish-heading">Finish workout?</h2>
-                        <button
-                            class="btn-ghost"
-                            type="button"
-                            aria-label="Close"
-                            data-dismiss
-                        >
-                            {{ icon("close") }}
-                        </button>
-                    </div>
+                    {{ training_heading("finish-heading", "Finish workout?") }}
                     <div data-review-summary>
                         <p class="text-muted">
                             {{ ws.display_workout_name }} ·
@@ -643,49 +554,13 @@
                         </button>
                         <i></i>
                     </div>
-                    <button
-                        class="order-link"
-                        type="button"
-                        aria-haspopup="dialog"
-                    >
-                        {{ icon("list") }} Order
-                    </button>
+                    {{ order_link() }}
                     <button class="btn-primary" id="log-effort" type="button">
                         <span></span>
                     </button>
                 </div>
             </div>
-            <aside class="queue-home">
-                <section
-                    id="session-lineup"
-                    class="session-lineup"
-                    tabindex="-1"
-                >
-                    <div class="queue-heading">
-                        <h2>Workout <span></span></h2>
-                        <p id="order-help" class="text-muted"></p>
-                        <button
-                            type="button"
-                            id="reorder"
-                            aria-haspopup="dialog"
-                        >
-                            Reorder
-                        </button>
-                    </div>
-                    <ol id="session-order"></ol>
-                    {% if ws.workout.program and ws.workout.program.progression %}
-                        <details class="progress-guide">
-                            <summary>
-                                {{ icon("Progress",17) }} Progression
-                                {{ icon("down",17) }}
-                            </summary>
-                            <p class="whitespace-pre-line">
-                                {{ ws.workout.program.progression }}
-                            </p>
-                        </details>
-                    {% endif %}
-                </section>
-            </aside>
+            {{ workout_queue(ws.workout.program) }}
         </div>
     </div>
     {% if use_timers %}

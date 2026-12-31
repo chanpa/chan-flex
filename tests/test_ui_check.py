@@ -1214,6 +1214,8 @@ def test_workout_targets_inherit_only_their_retired_styles():
         ("attempt-selection", "progress.js", "bindAttempts"),
         ("visit-preview", "schedule.js", "previewVisit"),
         ("elapsed-clock", "session-dialogs.js", "elapsedClock"),
+        ("queue-row", "active-session.js", "queueItem"),
+        ("start-request", "session-dialogs.js", "listenForStarts"),
         ("workout-position", "workout-draft.js", "position"),
         ("exercise-match", "workout-details.js", "renderExerciseMatch"),
     ],
@@ -1396,3 +1398,16 @@ def test_metric_card_rejects_plan_specific_styles():
         and "override" in result.stderr
         and mask.split(" {")[0] in result.stderr
     )
+
+
+def test_training_frame_cannot_add_controls():
+    page = "sessions/active.html"
+    (PAGE.parent / "sessions").mkdir()
+    register("training-frame", page + ":1", page + ":1", "session-shell")
+    add_source(
+        "templates/" + page, '<div class="session-shell"><button>Log</button></div>'
+    )
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@training-frame"')
+    generate()
+    result = check()
+    assert result.returncode and "training-frame" in result.stderr

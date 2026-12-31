@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Active Session entry and navigation (#443)
+
+`test_training_options_and_resume` changes theme without losing an unsaved
+note. The chosen appearance and saved note survive Resume and reload.
+`test_active_navigation_propagation` verifies the training switch in each
+theme at both widths.
+
 ### Progress filters and calendar (#441)
 
 `test_progress_filter_history` checks 150% root text at 390 px in both

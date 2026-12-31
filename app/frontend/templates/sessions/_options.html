@@ -1,81 +1,85 @@
-{% macro heading(id, title) %}
-    <div class="flex items-center justify-between">
-        <h2 id="{{ id }}">{{ title }}</h2>
-        <button type="button" class="btn-ghost" aria-label="Close" data-dismiss>
-            {{ icon("close") }}
-        </button>
-    </div>
-{% endmacro %}
-{% macro option(name, title, action) %}
+{% from "sessions/_training.html" import training_heading %}
+{% macro training_option(name, title, action, detail="") %}
     <button type="button" data-option="{{ action }}" aria-haspopup="dialog">
         {{ icon(name) }}
-        <span><b>{{ title }}</b><small>{{ caller() }}</small></span>
+        <span
+            ><b>{{ title }}</b
+            ><small>
+                {% if action == "preferences" %}
+                    <span data-increment
+                        >{{ "%g"|format(current_user.weight_step_grams / 1000) }}</span
+                    >
+                    kg steps ·
+                    <span data-preparation-time
+                        >{{ current_user.hold_preparation }}</span
+                    >s preparation
+                {% else %}
+                    {{ detail }}
+                {% endif %}
+            </small></span
+        >
         {{ icon("next",16) }}
     </button>
 {% endmacro %}
+{% macro order_dialog() %}
+    <dialog
+        id="order-dialog"
+        class="panel"
+        data-training-dialog
+        aria-labelledby="order-heading"
+    >
+        {{ training_heading("order-heading", "Exercise order") }}
+    </dialog>
+{% endmacro %}
+{% macro workout_options() %}
+    {% from "_account.html" import theme_switch %}
+    {% set program=ws.workout.program %}
+    <dialog
+        class="panel"
+        data-training-dialog
+        id="workout-options"
+        aria-labelledby="options-heading"
+    >
+        {{ training_heading("options-heading", "Workout options") }}
+        <p>
+            {{ ws.display_workout_name }} ·
+            {{ program.name if program else "Independent" }}
+        </p>
+        {% if program and program.progression %}
+            <h3 class="font-bold">Program progression</h3>
+            <p class="whitespace-pre-line">{{ program.progression }}</p>
+        {% endif %}
+        <div class="training-options">
+            {{ training_option("list","Exercise order","order","Rearrange unfinished exercises") }}
+            {{ training_option("gear","Training preferences","preferences") }}
+            {{ training_option("note","Workout notes","notes","Add a note for this session") }}
+            {{ theme_switch(training=true) }}
+            {{ training_option("trash","Discard workout","discard","Remove this attempt") }}
+        </div>
+    </dialog>
+{% endmacro %}
+{% macro training_preferences() %}
+    <dialog
+        class="panel"
+        data-training-dialog
+        id="training-preferences"
+        aria-labelledby="preferences-heading"
+    >
+        {{ training_heading("preferences-heading", "Training preferences") }}
+        {% include "_weight_step.html" %}
+        {% include "_hold_preferences.html" %}
+    </dialog>
+{% endmacro %}
+{{ order_dialog() }}
+{{ workout_options() }}
+{{ training_preferences() }}
 <dialog
-    id="order-dialog"
-    class="panel training-dialog"
-    aria-labelledby="order-heading"
->
-    {{ heading("order-heading", "Exercise order") }}
-</dialog>
-{% set program=ws.workout.program %}
-<dialog
-    class="panel training-dialog"
-    id="workout-options"
-    aria-labelledby="options-heading"
->
-    {{ heading("options-heading", "Workout options") }}
-    <p>
-        {{ ws.display_workout_name }} ·
-        {{ program.name if program else "Independent" }}
-    </p>
-    {% if program and program.progression %}
-        <h3 class="font-bold">Program progression</h3>
-        <p class="whitespace-pre-line">{{ program.progression }}</p>
-    {% endif %}
-    <div class="training-options">
-        {% call option("list", "Exercise order", "order") %}
-            Rearrange unfinished exercises
-        {% endcall %}
-        {% call option("gear", "Training preferences", "preferences") %}
-            <span data-increment
-                >{{ "%g"|format(current_user.weight_step_grams / 1000) }}</span
-            >
-            kg steps ·
-            <span data-preparation-time
-                >{{ current_user.hold_preparation }}</span
-            >s preparation
-        {% endcall %}
-        {% call option("note", "Workout notes", "notes") %}
-            Add a note for this session
-        {% endcall %}
-        <button type="button" onclick="toggleTheme()">
-            <span class="theme-mark">{{ icon("sun") }}{{ icon("moon") }}</span>
-            <b data-theme-label>Switch to light mode</b
-            ><span class="theme-sample"></span>
-        </button>
-        {% call option("trash", "Discard workout", "discard") %}
-            Remove this attempt
-        {% endcall %}
-    </div>
-</dialog>
-<dialog
-    class="panel training-dialog"
-    id="training-preferences"
-    aria-labelledby="preferences-heading"
->
-    {{ heading("preferences-heading", "Training preferences") }}
-    {% include "_weight_step.html" %}
-    {% include "_hold_preferences.html" %}
-</dialog>
-<dialog
-    class="panel training-dialog"
+    class="panel"
+    data-training-dialog
     id="discard-workout"
     aria-labelledby="discard-heading"
 >
-    {{ heading("discard-heading", "Discard this workout?") }}
+    {{ training_heading("discard-heading", "Discard this workout?") }}
     <p>
         Your <span data-results></span> and notes from this attempt will be
         removed. Your plan and finished sessions stay as they are.
@@ -95,11 +99,12 @@
 </dialog>
 
 <dialog
-    class="panel training-dialog"
+    class="panel"
+    data-training-dialog
     id="result-review"
     aria-labelledby="result-heading"
 >
-    {{ heading("result-heading", "") }}
+    {{ training_heading("result-heading", "") }}
     <p data-result-description></p>
     <div data-result-list></div>
     <form id="correct-result" hidden></form>

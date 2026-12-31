@@ -16,6 +16,8 @@
             class="btn-ghost-accent training-action" data-training="row"
             title="{{ 'Resume ' ~ session.display_workout_name }}"
             {% if workout_id != session.workout_id %}aria-label="{{ 'Resume session · ' ~ session.display_workout_name }}"{% endif %}
+        {% elif variant == "conflict" %}
+            class="btn-primary" data-conflict
         {% elif variant == "guard" %}
             class="btn-primary" data-availability
         {% else %}
@@ -28,6 +30,8 @@
             <span>Resume {{ session.display_workout_name }}</span>
             {{ elapsed(session) }}
             {{ icon("arrow") }}
+        {% elif variant == "conflict" %}
+            Resume {{ session.display_workout_name }}
         {% else %}
             {{ "Resume session" if variant == "suggestion" else "Resume workout" }}
         {%- endif -%}
