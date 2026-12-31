@@ -574,8 +574,8 @@ at the sides for the narrow columns. Set the shared field background to
 magenta and check Edit Workout and Suggested schedule. Both use
 `data-aligned` for regular text under bold labels and a 44 px minimum
 height across mixed controls. Fitted selects have a fixed height that
-would prevent notes from growing. My schedule uses the separate reminder
-sheet styles tracked in #439. Main navigation must keep its text, font,
+would prevent notes from growing. My schedule uses the 46 px schedule
+variant of the shared field. Main navigation must keep its text, font,
 color, outline and width. Repeat with the original loader and CSS.
 These are production routes with synthetic records and no gallery examples.
 To rehearse a copied renderer, have only the placement import an unmodified
@@ -615,6 +615,41 @@ production routes with synthetic accounts and no local gallery examples.
 To rehearse a copy, import an unchanged copy of Resume only in the Workout
 row. The row marker comparison must fail even with unchanged styles.
 Run `test_retry_training_start` for busy feedback and focus on retry.
+
+## Schedules and visits
+
+Use [Personal schedule](ui.md#personal-schedule) for a Program’s Regular
+weekday assignments. [Reminder fields](ui.md#reminder-fields) belong to
+one Supplementary placement. Its publication advice shares the cadence
+and weekday options, while the first date and Program scope stay private.
+The field and action variants in base.css leave room for date controls
+and wrapping actions in narrow sheets. Both private forms call
+[schedule-save](ui.md#schedule-save). The reset decision needs a named
+submitter, so it uses the reset variant of [confirmation](ui.md#confirmation).
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_schedule_propagation.py e2e/test_dashboard_visit.py e2e/test_program_controls.py::test_program_propagation`.
+Compare the baseline, changed sources and restoration at 390 and 1280 px
+in both themes. These use production routes with synthetic accounts and
+no gallery examples.
+
+| Disposable change | Expected and observed uses |
+| --- | --- |
+| Mark day names and the private Save label | Dashboard, Current and Program details share all seven days. My schedule shares Save. The suggested schedule keeps its separate action. |
+| Mark the choice hint | Create on Dashboard and Current, Dashboard day links, Program runs and the due and upcoming reminder menus. |
+| Mark the row, disclosure counts and dialog description | Due, upcoming and manual entries on both lists. Menus and My schedule move the original controls into the dialog. Manual entries open the placement directly. |
+| Mark summaries, cadence labels and weekday choices | My schedule and Suggested schedule, including all seven choices after changing frequency. The confirmation heading also changes on reset and the existing archive, removal and Run decisions. |
+| Add dotted outlines at the field, primary action, compact start, weekday, description, action row, reset link and options owners | Assigned weekdays, private reminder fields, deferral date, visit picker and their actions change. Check the manual edit link and all three start states. Main navigation and the suggested frequency and Save controls keep their baseline. |
+| Mark the shared Regular name, Before, After, Omit, Start visit, order and next Workout | Dashboard, Current and Workout details, including no-script pairing on both lists and the handoff on the report and both lists. Change the generated Program separator to a star and the preview arrow to a double arrow. Omit and restore an item to recompute the order. |
+
+A regular start alone cannot express the ordering or individual destinations
+of a visit. [Visit order](ui.md#visit-order) supplies both radio and native
+select choices. [Visit handoff](ui.md#visit-handoff) appears before the
+[report grid](ui.md#report-grid). The grid opening shared the former handoff
+range, so its layout is registered independently of the remaining report content.
+
+Run `test_reminder_open_before_enhancement` with the schedule script delayed
+to check preservation of edits. In the ownership fixtures a second
+`previewVisit` or a local `.reminder-sheet .input-field` rule must fail.
 
 ## Ask for one value
 

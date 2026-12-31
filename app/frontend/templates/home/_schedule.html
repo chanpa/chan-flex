@@ -1,4 +1,5 @@
-{% from "components/icon.html" import icon %}
+{% from "components/schedule.html" import schedule_save %}
+{% from "components/forms.html" import feedback %}
 {% from "components/choice_sheet.html" import sheet_heading %}
 {% set target = "/programs/" ~ program.id ~ "/schedule?return_to=" ~ request.url.path %}
 <dialog
@@ -22,7 +23,13 @@
                 {% for day in weekdays %}
                     <label>
                         <span aria-hidden="true">{{ day[:3] }}</span>
-                        <select name="{{ day }}" aria-label="{{ day }}">
+                        <select
+                            class="input-field"
+                            data-schedule-field
+                            data-assignment
+                            name="{{ day }}"
+                            aria-label="{{ day }}"
+                        >
                             <option value="">Flexible</option>
                             {% for workout in regular %}
                                 <option
@@ -40,6 +47,7 @@
                 {% if program.schedule %}
                     <button
                         class="schedule-link"
+                        data-save-once
                         form="clear-schedule-{{ program.id }}"
                     >
                         Clear schedule
@@ -49,9 +57,7 @@
                         Clear week
                     </button>
                 {% endif %}
-                <button class="btn-primary">
-                    {{ icon("check",18) }} Save schedule
-                </button>
+                {{ schedule_save() }}
             </div>
         </form>
         {% if program.schedule %}
@@ -59,7 +65,9 @@
                 id="clear-schedule-{{ program.id }}"
                 action="{{ target }}"
                 method="post"
-            ></form>
+            >
+                {{ feedback("",kind="saving") }}
+            </form>
         {% endif %}
     </div>
 </dialog>

@@ -1,27 +1,40 @@
-{% from "components/icon.html" import icon %}
-{% if visit and visit.token and (ws is undefined or ws.id==visit.token) %}
-    <section class="panel mb-4 visit-banner" aria-label="This visit">
-        <p class="tag accent-text">
-            {{ "Try again" if visit.retry else "Next this visit" }}
-        </p>
-        <h2 class="font-bold text-xl mt-1">{{ visit.queue[0].label }}</h2>
-        {% if visit.queue|length > 1 %}
-            <p class="text-faint">
-                Then {{ visit.queue[1:]|map(attribute="label")|join(" → ") }}
-            </p>
-        {% endif %}
-        <div class="flex flex-wrap gap-3 mt-3">
-            <form method="post" action="/visits/{{ visit.token }}/start">
-                <button class="btn-primary">
-                    {{ icon("repeat" if visit.retry else "play",17) }}
-                    {{ "Retry Workout" if visit.retry else "Continue" }}
-                </button>
-            </form>
-            <form method="post" action="/visits/{{ visit.token }}/end">
-                <button class="btn-ghost">
-                    {{ icon("stop",16) }} End visit
-                </button>
-            </form>
-        </div>
-    </section>
-{% endif %}
+{% macro visit_handoff() %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/icon.html" import icon %}
+    {% if visit and visit.token and (ws is undefined or ws.id==visit.token) %}
+        <section class="panel" data-visit aria-label="This visit">
+            <div class="visit-banner">
+                <p class="tag accent-text">
+                    {{ "Try again" if visit.retry else "Next this visit" }}
+                </p>
+                <h2 class="font-bold text-xl mt-1">
+                    {{ visit.queue[0].label }}
+                </h2>
+                {% if visit.queue|length > 1 %}
+                    <p class="text-faint">
+                        Then
+                        {{ visit.queue[1:]|map(attribute="label")|join(" → ") }}
+                    </p>
+                {% endif %}
+                <div class="flex flex-wrap gap-3 mt-3">
+                    <form
+                        method="post"
+                        action="/visits/{{ visit.token }}/start"
+                    >
+                        <button class="btn-primary" data-save-once>
+                            {{ icon("repeat" if visit.retry else "play",17) }}
+                            {{ "Retry Workout" if visit.retry else "Continue" }}
+                        </button>
+                        {{ feedback("",kind="saving") }}
+                    </form>
+                    <form method="post" action="/visits/{{ visit.token }}/end">
+                        <button class="btn-ghost" data-save-once>
+                            {{ icon("stop",16) }} End visit
+                        </button>
+                        {{ feedback("",kind="saving") }}
+                    </form>
+                </div>
+            </div>
+        </section>
+    {% endif %}
+{% endmacro %}

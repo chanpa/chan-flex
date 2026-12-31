@@ -1,7 +1,7 @@
 {% macro create_menu(primary=false) %}
     <details class="create-menu relative z-10">
         {% from "components/icon.html" import icon %}
-        {% from "components/choice_sheet.html" import sheet_heading %}
+        {% from "components/choice_sheet.html" import sheet_heading, action_label %}
         <summary class="{{ 'btn-primary' if primary else 'cursor-pointer' }}">
             {{ icon("plus", 17 if primary else 16) }} Create
         </summary>
@@ -13,12 +13,7 @@
                     aria-label="New {{ item }}"
                     aria-describedby="create-{{ item|lower }}"
                 >
-                    <span>{{ icon("plus") }}</span>
-                    <span>
-                        <strong>New {{ item }}</strong>
-                        <small id="create-{{ item|lower }}">{{ hint }}</small>
-                    </span>
-                    {{ icon("next", 17) }}
+                    {{ action_label("plus", "New " ~ item, hint, "create-" ~ item|lower) }}
                 </a>
             {% endfor %}
         </div>

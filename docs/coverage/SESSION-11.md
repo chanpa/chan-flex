@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Schedules and visits (#439)
+
+In both themes at 390 and 1280 px, `test_schedule_propagation` opens
+the planner on Dashboard, Current and a Regular Workout. It verifies
+that Omit removes Practice from the live order and Before restores it
+ahead of Lift. It finishes Practice, finds the same handoff on the report
+and both training lists, and ends the visit. The no-script controls use
+the same three choices and accept Omit.
+
 `test_dashboard_visit` starts independently and checks both Supplementary copies remain due. It opens Pair workouts on Dashboard, chooses the Regular Workout when prompted, places Practice at placement 4 before Lift and omits placement 3. After resuming, discarding and retrying, a qualifying finish moves one copy to Upcoming. Lift stays next until it finishes. The weekly table then counts four sessions and links to both new attempts.
 
 The same test places Practice after Pull. Ending early and omitting it once both preserve the After preference. Completing both orders leaves placement 4 set to Before and placement 3 set to After.

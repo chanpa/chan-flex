@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Schedules and visits (#439)
+
+At 390 and 1280 px, `test_tendon_health` checks the combined routine’s
+independent date, then finishes Knee and verifies both reminder dates,
+the Regular suggestion and the same recommended return day. The
+Supplementary-only Program still has On demand and no Next Workout.
+
 ### Previews and bookmarks (#430)
 
 `test_tendon_discovery` opens Knee, Achilles, Shoulder, Elbow and Forearm,

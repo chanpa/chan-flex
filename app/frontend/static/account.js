@@ -178,10 +178,13 @@ function setSaving(button, pending) {
 
 function guardNativeSave() {
   document.addEventListener("submit", (event) => {
-    const buttons = event.target.querySelectorAll("button[data-save-once]");
+    // Include submitters linked by form=, excluding those owned by another form.
+    const buttons = Array.from(event.target.elements).filter((control) =>
+      control.matches("button[data-save-once]"),
+    );
     if (event.defaultPrevented || !buttons.length) return;
     if (event.submitter && !event.submitter.matches("button[data-save-once]")) return;
-    if (event.target.querySelector("button[data-save-once]:disabled"))
+    if (buttons.some((button) => button.disabled))
       return event.preventDefault();
     // Named choices must reach the native payload before being disabled.
     const lock = () => buttons.forEach((button) => setSaving(button, true));

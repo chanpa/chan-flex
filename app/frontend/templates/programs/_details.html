@@ -191,7 +191,6 @@
         </a>
         {% if extra and not (program.is_archived or workout.is_archived) %}
             <a
-                class="placement-reminder"
                 data-action
                 title="Reminder for {{ workout.name }}"
                 aria-label="Reminder for {{ workout.name }}"
@@ -203,7 +202,6 @@
             <form method="post" action="{{ path }}/start">
                 <button
                     type="submit"
-                    class="placement-start"
                     data-action
                     title="Start {{ workout.name }}"
                     aria-label="Start {{ workout.name }}"

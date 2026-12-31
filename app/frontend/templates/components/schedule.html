@@ -1,0 +1,70 @@
+{% macro schedule_save() %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/forms.html" import feedback %}
+    <button class="btn-primary" data-schedule-action="save" data-save-once>
+        {{ icon("check",18) }} Save schedule
+    </button>
+    {{ feedback("",kind="saving") }}
+{% endmacro %}
+
+{% macro schedule_controls() %}
+    <script
+        defer
+        src="/static/schedule.js?v={{ asset_versions['schedule.js'] }}"
+    ></script>
+{% endmacro %}
+
+{% macro visit_order(extra, fallback=false) %}
+    {% set preferred = "before" if extra.reminder.rule.placement == "before" else "after" %}
+    {% for order in ["before","after","omit"] %}
+        {% set label = order|capitalize %}
+        {% if fallback %}
+            <option
+                value="{{ order }}"
+                {% if preferred==order %}selected{% endif %}
+            >
+                {{ label }}
+            </option>
+        {% else %}
+            <label>
+                <input
+                    type="radio"
+                    name="{{ extra.id }}"
+                    value="{{ order }}"
+                    {% if preferred==order %}checked{% endif %}
+                />
+                {{ label }}
+            </label>
+        {% endif %}
+    {% endfor %}
+{% endmacro %}
+
+{% macro visit_start(fallback=false) %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/forms.html" import feedback %}
+    <button
+        class="btn-primary"
+        data-save-once
+        {% if not fallback %}data-schedule-action{% endif %}
+    >
+        Start visit {{ icon("play",16) }}
+    </button>
+    {{ feedback("",kind="saving") }}
+{% endmacro %}
+
+{% macro visit_trigger(workout,program,path,estimate,featured=false,detail=false) %}
+    {% from "components/icon.html" import icon %}
+    <button
+        hidden
+        type="button"
+        {% if detail %}class="btn-ghost"{% else %}class="{{ 'training-preview' if featured else 'progress-link' }}"{% endif %}
+        aria-haspopup="dialog"
+        {% if not detail %}aria-label="Pair workouts with {{ workout.name }}"{% endif %}
+        data-pair="{{ workout.name }}"
+        data-program="{{ program.name }}"
+        data-minutes="{{ estimate or 0 }}"
+        data-visit="{{ path }}/visit"
+    >
+        {{ icon("chain",19 if detail else 16) }} Pair workouts
+    </button>
+{% endmacro %}

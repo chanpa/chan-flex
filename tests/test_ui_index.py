@@ -156,8 +156,8 @@ def test_find_styles_by_rollout():
         ("catalog.css", ".preview-banner", "[preview-banner]"),
         ("catalog.css", ".catalog-fields", "[catalog-filters]"),
         ("catalog.css", ".collection-heading", "[collection-heading]"),
-        ("dashboard.css", ".reminder-row", "#439"),
-        ("dashboard.css", "details[open] > .reminder-toggle svg", "#439"),
+        ("dashboard.css", ".reminder-row", "[reminder-row]"),
+        ("dashboard.css", ".reminder-toggle[open] > summary svg", "[reminder-toggle]"),
         ("editors.css", ".draft-picker::backdrop", "[draft-picker]"),
         ("plans.css", ".workout-builder .draft-hero .tag", "[draft-hero]"),
         ("base.css", ".publication-panel", "[publication-panel]"),
@@ -538,3 +538,48 @@ def test_find_training_and_dashboard_destinations():
         for destination in destinations:
             assert destination in entry
     assert "#438 " not in index
+
+
+def test_find_personal_schedule_and_its_weekday_controls():
+    index = generate()
+    entry = index.split("### personal-schedule\n")[1].split("\n###")[0]
+    assert "home/_choices.html" in entry and "programs/_preferences.html" in entry
+    assert "Regular" in entry and "Flexible" in entry
+
+
+def test_find_shared_reminder_and_schedule_controls():
+    index = generate()
+    for purpose, destinations in {
+        "schedule-save": ["home/_schedule.html", "workouts/_reminder.html"],
+        "reminder-dialog": ["home/_reminders.html", "workouts/_reminder.html"],
+        "reminder-fields": ["Selected Programs", "weekdays"],
+        "confirmation": ["workouts/_reminder.html", "programs/_runs.html"],
+    }.items():
+        entry = index.split(f"### {purpose}\n")[1].split("\n###")[0]
+        for destination in destinations:
+            assert destination in entry
+
+
+def test_find_visit_choices_and_handoff():
+    index = generate()
+    for purpose, destinations in {
+        "visit-order": ["home/_arrange.html", "home/_workout_row.html"],
+        "visit-preview": ["static/schedule.js", "duration"],
+        "visit-handoff": ["home/_training.html", "sessions/detail.html"],
+    }.items():
+        entry = index.split(f"### {purpose}\n")[1].split("\n###")[0]
+        for destination in destinations:
+            assert destination in entry
+
+
+def test_find_shared_choice_labels_after_schedule_migration():
+    index = generate()
+    entry = index.split("### action-label\n")[1].split("\n###")[0]
+    for caller in (
+        "components/create.html",
+        "home/_week.html",
+        "programs/_runs.html",
+        "home/_reminders.html",
+    ):
+        assert caller in entry.split("**Consumers**")[1]
+    assert "#439 " not in index

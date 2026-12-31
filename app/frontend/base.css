@@ -1083,3 +1083,82 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
     border-radius: 50%;
     background: var(--soft);
 }
+.input-field[data-schedule-field] {
+    display: block;
+    color: var(--ink);
+    font: 500 16px Barlow, sans-serif;
+    min-width: 0;
+    min-height: 46px;
+    padding: calc(11px + var(--field-extra, 0px)) 12px;
+    border-radius: 10px;
+    text-overflow: ellipsis;
+}
+.input-field[data-schedule-field]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.input-field[data-assignment]:has(option:checked:not([value=""])) {
+    background: var(--tint);
+    border-color: var(--selected-edge);
+}
+.input-field[data-assignment] option { background: var(--card); }
+.input-field[data-schedule-field="date"] { margin-top: 9px; }
+
+.btn-primary[data-schedule-action] {
+    min-height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 0 23px;
+    font-size: 16px;
+    box-shadow: inset 0 0 0 1px light-dark(#49790445, transparent);
+}
+@media (width <= 780px) {
+    .btn-primary[data-schedule-action]:not([data-schedule-action="date"]) { padding-inline: 17px; gap: 9px; }
+}
+@media (width <= 365px) {
+    .btn-primary[data-schedule-action="save"] { font-size: 14px; padding-inline: 10px; }
+}
+.btn-ghost[data-schedule-action] {
+    min-height: 46px;
+    padding: 0 23px;
+    font-size: 16px;
+}
+@media (width <= 780px) {
+    .btn-ghost[data-schedule-action] { padding-inline: 17px; }
+}
+@media (width <= 365px) {
+    .btn-ghost[data-schedule-action] { font-size: 14px; padding-inline: 10px; }
+}
+
+.btn-primary[data-recommend] { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+@media (width >= 40rem) {
+    .btn-primary[data-recommend] { justify-self: start; }
+}
+.btn-primary[data-reminder-start] {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    padding: 0;
+    color: var(--accent);
+    background: var(--tint);
+}
+.btn-primary[data-reminder-start] svg { fill: currentColor; }
+.checkbox-option[data-schedule-choice] { padding: 0; min-height: 42px; background: none; border: 0; font-size: 15px; color: var(--ink); }
+.weekday-option[data-private] { background: var(--soft); border: none; border-radius: 10px; font-size: 15px; color: var(--ink); }
+.weekday-option[data-private]:has(:checked) { background: var(--accent); color: var(--card); box-shadow: none; }
+.weekday-option[data-private]:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.workout-fields[data-reminder] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0; }
+.workout-fields[data-reminder] > label, .workout-fields[data-reminder] legend { font-size: 15px; font-weight: 700; }
+.panel[data-plan-settings] { margin-bottom: var(--plan-gap); }
+.panel[data-reminders] { padding: 18px 22px; }
+.panel[data-visit] { margin-bottom: 16px; }
+@media (width <= 780px) {
+    .panel[data-plan-settings] { padding-bottom: 8px; }
+    .panel[data-reminders] { padding: 16px; }
+}
+.display[data-size="week"] { @apply text-2xl font-bold; }
+@media (width <= 430px) {
+    .display[data-size="week"] { font-size: 22px; line-height: 1.15; }
+}

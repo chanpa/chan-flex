@@ -3,7 +3,8 @@
 {% if active_sessions and not current %}
     {{ active_training(active_sessions,efforts,resume) }}
 {% endif %}
-{% include "sessions/_visit.html" %}
+{% from "sessions/_visit.html" import visit_handoff with context %}
+{{ visit_handoff() }}
 
 <section aria-labelledby="dashboard-followed-title">
     <div class="training-heading sr-only focus-within:not-sr-only">
@@ -76,19 +77,5 @@
 {% if due and not active_sessions and not visit %}
     {% include "home/_arrange.html" %}
 {% endif %}
-
-<script type="module">
-    for (const link of document.querySelectorAll("[data-schedule]")) {
-        link.addEventListener("click", (event) => {
-            if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-            event.preventDefault();
-            const dialog = document.getElementById(link.dataset.schedule);
-            dialog.querySelector('form[method="post"]').reset();
-            dialog.showModal();
-            if (link.dataset.weekday)
-                dialog
-                    .querySelector("select[name=" + link.dataset.weekday + "]")
-                    .focus();
-        });
-    }
-</script>
+{% from "components/schedule.html" import schedule_controls %}
+{{ schedule_controls() }}

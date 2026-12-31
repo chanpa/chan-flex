@@ -26,6 +26,7 @@
         {% endif %}
         <a
             class="{{ 'headline' if featured else 'font-bold' }} break-words training-title"
+            {% if featured %}data-featured{% endif %}
             href="{{ path }}"
             >{{ workout.name }}</a
         >
@@ -84,18 +85,8 @@
         <a class="training-preview" href="{{ path }}">Preview</a>
     {% endif %}
     {% if due and not active_sessions and not visit %}
-        <button
-            hidden
-            type="button"
-            class="{{ 'training-preview' if featured else 'progress-link' }}"
-            aria-haspopup="dialog"
-            aria-label="Pair workouts with {{ workout.name }}"
-            data-pair="{{ workout.name }}"
-            data-minutes="{{ estimate or 0 }}"
-            data-visit="{{ path }}/visit"
-        >
-            {{ glyph("chain",16) }} Pair workouts
-        </button>
+        {% from "components/schedule.html" import visit_order, visit_start, visit_trigger %}
+        {{ visit_trigger(workout,program,path,estimate,featured=featured) }}
         <noscript
             ><details>
                 <summary>Pair workouts with {{ workout.name }}</summary>
@@ -104,21 +95,12 @@
                         <label class="block"
                             >{{ plan.name }} · {{ extra.name }} · Placement
                             {{ extra.day_number }}
-                            <select class="select-field" name="{{ extra.id }}">
-                                {% for order in ["before","after","omit"] %}
-                                    <option
-                                        value="{{ order }}"
-                                        {% if ('before' if extra.reminder.rule.placement == 'before' else 'after') == order %}selected{% endif %}
-                                    >
-                                        {{ order|capitalize }}
-                                    </option>
-                                {% endfor %}
+                            <select class="input-field" name="{{ extra.id }}">
+                                {{ visit_order(extra, fallback=true) }}
                             </select>
                         </label>
                     {% endfor %}
-                    <button class="btn-primary">
-                        Start visit {{ glyph("play",17) }}
-                    </button>
+                    {{ visit_start(fallback=true) }}
                 </form>
             </details></noscript
         >

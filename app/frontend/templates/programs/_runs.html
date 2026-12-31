@@ -1,7 +1,7 @@
 {% macro run_history() %}
     {% from "components/icon.html" import icon %}
     {% from "programs/_details.html" import follow_personal with context %}
-    {% from "components/choice_sheet.html" import sheet_heading %}
+    {% from "components/choice_sheet.html" import sheet_heading, action_label %}
     {% if not program.is_archived or runs %}
         <dialog
             class="choice-sheet run-dialog"
@@ -29,19 +29,9 @@
                         class="choice-entry"
                         href="/progress/programs?program_id={{ program.id }}&amp;run_id={{ item.id }}&amp;range=all&amp;return_to=%2Fprograms%2F{{ program.id }}"
                     >
-                        <span>{{ icon("repeat") }}</span>
-                        <span>
-                            <strong
-                                >Run {{ loop.revindex }} ·
-                                {{ "Completed" if item.completed else "Stopped" if item.ended_at else "Archived" if item.is_closed else "Paused" if item.paused_on else "Current" }}</strong
-                            >
-                            <small
-                                >{{ start.strftime("%a, %-d %b %Y") if start else "No start date" }}
-                                · {{ count }}
-                                {{ "session" if count == 1 else "sessions" }}</small
-                            >
-                        </span>
-                        {{ icon("next",16) }}
+                        {% set status_label = "Completed" if item.completed else "Stopped" if item.ended_at else "Archived" if item.is_closed else "Paused" if item.paused_on else "Current" %}
+                        {% set date_label = start.strftime("%a, %-d %b %Y") if start else "No start date" %}
+                        {{ action_label("repeat", "Run " ~ loop.revindex ~ " · " ~ status_label, date_label ~ " · " ~ count ~ (" session" if count == 1 else " sessions"), compact=true) }}
                     </a>
                 {% else %}
                     <p>No previous runs.</p>

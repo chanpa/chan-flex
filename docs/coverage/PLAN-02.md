@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Schedules and visits (#439)
+
+At 390 and 1280 px in both themes, `test_schedule_propagation` assigns,
+changes and clears Friday, starting from Dashboard and then reversing
+the journey from Program details. The other screen and Current show the
+saved Workout. The selector offers only Flexible, Lift and Pull.
+Opening Friday focuses its field. Escape returns to the weekday.
+
 ### Dashboard and Current (#438)
 
 `test_training_propagation` compares the same three Program summaries and View

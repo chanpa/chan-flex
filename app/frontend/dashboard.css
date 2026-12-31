@@ -203,25 +203,25 @@ main:has(.program-grid) :is(.supplementary,#on-demand) { margin-block:20px; }
 .training-week a { background:var(--soft); font-size: 13px; color: var(--muted); text-align: center; padding: 6px 0; border-radius: 10px; }
 .training-week a:is(:hover, [aria-current]) { background: var(--tint); color: var(--accent); }
 .training-week span { display: block; min-height: 20px; }
-.home-schedule { margin: auto; width: min(94vw, 460px); max-height: 92dvh; color: var(--ink); }
-.home-schedule::backdrop { background: var(--backdrop); backdrop-filter: blur(5px); }
-.home-schedule label { display: grid; align-items: center; grid-template-columns: 90px minmax(0, 1fr); margin: 6px 0; }
-.reminder-row { position: relative; padding-block: 10px; }
-.reminder-row > div > svg {
-    padding:10px;
+/* Due, upcoming and manual Supplementary placements */
+.reminder-row {
+    position: relative;
+    padding-block: 10px;
     display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+    align-items: center;
+}
+.reminder-row > div > svg {
+    display: grid;
+    padding: 10px;
     place-items: center;
     border-radius: 12px;
-    width: 42px;
-    height: 42px;
     flex-shrink: 0;
-    background: color-mix(in srgb,var(--aqua) 10%, transparent);
-    color: var(--aqua);
-}
-.reminder-row > div > div { flex: 1; }
-.reminder-row .reminder-start, .reminder-options summary {
-    display: grid; place-items: center; border-radius: 50%;
-    width: 42px; min-width: 42px; height: 42px; padding: 0;
+    width: 46px;
+    height: 46px;
+    background: light-dark(#dbf5ea, #63dfcd12);
+    color: var(--mint);
 }
 .visit-banner { display: grid; gap: 4px 16px; align-items: center; overflow-wrap: anywhere; }
 .visit-banner > div { margin: 6px 0 0; }
@@ -230,10 +230,10 @@ main:has(.program-grid) :is(.supplementary,#on-demand) { margin-block:20px; }
     .visit-banner > div { grid-area: 1 / 2 / 4 / 3; margin: 0; }
 }
 
-.reminder-start {
-    color: var(--accent);
-    background: var(--tint);
-}
+.reminder-row > div > div { flex: 1; }
+.reminder-row > div > div > a { font-size: 18px; line-height: 1.25; }
+.reminder-row > div > div > small { margin-top: 3px; font-size: 14px; line-height: 1.45; }
+.reminder-row[data-leading] { border: 0; padding-block: 0; }
 .training-row:not(.training-lead) .tag { color: var(--muted); font-size: 13px; letter-spacing: normal; text-transform: none; }
 .training-card .progress-link, .home-stack .progress-link { text-decoration: none; }
 .training-card .progress-link:hover, .home-stack .progress-link:hover { text-decoration: underline; }
@@ -274,7 +274,7 @@ main:has(.program-grid) :is(.supplementary,#on-demand) { margin-block:20px; }
 .streak-preview small,.week-days small { color:var(--muted); }
 .streak-preview svg { color:var(--accent); }
 .week-totals svg { color:var(--muted); margin-right:4px; }
-.history-star svg,.reminder-start svg { fill:currentColor; }
+.history-star svg { fill:currentColor; }
 .home-recent .history-attempt { border-top:1px solid var(--line); padding-block:16px; }
 .home-recent .history-attempt:last-child { padding-bottom:0; }
 .history-attempt > svg { color:var(--muted); }
@@ -288,8 +288,8 @@ main:has(.program-grid) :is(.supplementary,#on-demand) { margin-block:20px; }
     .home-heading h1.display { font-size:35px; }
     .week-totals { font-weight:700; }
 }
-.supplementary .tag { font:bold 12px/1.4 monospace; letter-spacing:.12em; color:var(--aqua); }
-.supplementary .reminder-row:first-of-type { border:0; padding-block:0; }
+.supplementary h2 { font:bold 12px/1.4 monospace; letter-spacing:.12em; color:var(--aqua); }
+
 @media (width <= 600px) {
     .training-cover { min-height:290px; }
     .training-card .dashboard-program-header { padding:16px 16px 4px; }
@@ -365,8 +365,8 @@ main:has(.program-grid) :is(.supplementary,#on-demand) { margin-block:20px; }
 
 }
 @media (width <= 370px) {
-    .supplementary .tag { font-size:10px; letter-spacing:.5px; }
-    #pair-workouts { font-size:13px; gap:4px; }
+    .supplementary h2 { font-size:10px; letter-spacing:.5px; }
+    .supplementary button[data-pair-start] { font-size:13px; gap:4px; }
     .program-grid .dashboard-program-header a::before { width:50px; height:48px; }
     .program-grid .dashboard-program-header a, .program-grid .run-status > div { padding-left:62px; }
 }
@@ -384,7 +384,7 @@ main:has(.program-grid) :is(.supplementary,#on-demand) { margin-block:20px; }
     .rest-advice { margin-inline:16px; }
 }
 
-.reminder-toggle {
+.reminder-toggle > summary {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -393,7 +393,12 @@ main:has(.program-grid) :is(.supplementary,#on-demand) { margin-block:20px; }
     list-style: none;
     cursor: pointer;
 }
-.reminder-toggle::-webkit-details-marker { display:none; }
-details[open] > .reminder-toggle svg { transform: rotate(180deg); }
-:is(.training-card,.reminder-row,.training-row) .training-title:not(.headline):is(:hover,:focus-visible),
-.reminder-toggle:is(:hover,:focus-visible) { color: var(--accent); }
+.reminder-toggle > summary::-webkit-details-marker { display:none; }
+.reminder-toggle[open] > summary svg { transform: rotate(180deg); }
+.reminder-toggle > summary:hover, .reminder-toggle > summary:focus-visible { color: var(--accent); }
+.training-title:not([data-featured]):hover, .training-title:not([data-featured]):focus-visible { color: var(--accent); }
+@media (width <= 780px) {
+    .reminder-row { gap: 5px; }
+    .reminder-row > div > div > a { font-size: 16px; }
+    .reminder-row > div > svg { display: none; }
+}

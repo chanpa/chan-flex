@@ -1,5 +1,5 @@
 /* Weekly schedule, day results and private reminder dialogs. */
-.schedule-description, .reminder-sheet form > p {
+.schedule-description {
     color: var(--muted);
     font-size: 15px;
     line-height: 1.45;
@@ -14,25 +14,7 @@
     font-size: 15px;
     font-weight: 700;
 }
-.schedule-days select, .visit-picker select, .reminder-date input, .reminder-sheet :is(.input-field, .select-field) {
-    display: block;
-    color: var(--ink);
-    font: 500 16px Barlow, sans-serif;
-    min-width: 0;
-    width: 100%;
-    min-height: 46px;
-    padding: 11px 12px;
-    border-radius: 10px;
-    border: 1px solid var(--field-edge);
-    background: var(--field);
-    text-overflow: ellipsis;
-}
 .schedule-days label:has(option:checked:not([value=""])) { color: var(--accent); }
-.schedule-days select:has(option:checked:not([value=""])) {
-    background: var(--tint);
-    border-color: var(--selected-edge);
-}
-.schedule-days option { background: var(--card); }
 .schedule-actions {
     display: flex;
     align-items: center;
@@ -43,33 +25,21 @@
 }
 .schedule-link { order: -1; margin-right: auto; color: var(--accent); font-size: 15px; font-weight: 700; min-height: 44px; cursor: pointer; }
 .schedule-link:hover { text-decoration: underline; }
-.schedule-actions :is(.btn-primary,.btn-ghost), .visit-sheet .btn-primary, .reminder-date .btn-primary {
-    min-height: 46px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    padding: 0 23px;
-    font-size: 16px;
+.schedule-actions[data-reminder] { margin-top: 6px; }
+@media (width <= 390px) {
+    .schedule-actions { gap: 8px; }
 }
-:is(.schedule-actions, .visit-sheet, .reminder-date) .btn-primary { box-shadow: inset 0 0 0 1px light-dark(#49790445, transparent); }
-.training-day .history-attempt { padding-block: 16px; }
-.training-day .history-attempt:last-child { padding-bottom: 0; }
-.training-day .history-attempt p { color: var(--muted); line-height: 1.4; }
-.scheduled-title { font-weight: 700; font-size: 19px; margin: 18px 0; }
+@media (width <= 365px) {
+    .schedule-link { font-size: 14px; }
+}
+
+.training-day > div > a[href^="/sessions/"] { padding-block: 16px; }
+.training-day > div > a[href^="/sessions/"]:last-child { padding-bottom: 0; }
+.training-day > div > a[href^="/sessions/"] p { color: var(--muted); line-height: 1.4; }
+.training-day h3[data-scheduled] { font-weight: 700; font-size: 19px; margin: 18px 0; }
 
 /* Keep Start and Reminder options aligned even when names wrap. */
-.panel.supplementary { padding: 18px 22px; }
-.reminder-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 7px;
-    align-items: center;
-}
-.reminder-row > div > div > a { font-size: 18px; line-height: 1.25; }
-.reminder-row > div > div > small { margin-top: 3px; font-size: 14px; line-height: 1.45; }
-.reminder-row > div > svg { width: 46px; height: 46px; background: light-dark(#dbf5ea, #63dfcd12); color: var(--mint); }
-.reminder-edit, .reminder-options summary {
+.reminder-option {
     display: grid;
     place-items: center;
     width: 42px;
@@ -77,43 +47,35 @@
     border-radius: 50%;
     background: var(--soft);
     border: 1px solid var(--line);
+    cursor: pointer;
 }
-.reminder-options summary::-webkit-details-marker { display: none; }
-.reminder-edit:hover, .reminder-options summary:hover { color: var(--accent); }
+.reminder-option::-webkit-details-marker { display: none; }
+.reminder-option:hover { color: var(--accent); }
 /* Without dialog support the disclosure expands below the workout. */
-.reminder-options[open]:has(.reminder-actions) {
+.reminder-options[open]:has([data-reminder-controls]) {
     grid-column: 1 / -1;
     background: var(--soft);
     padding: 10px;
     border-radius: 12px;
 }
-.reminder-options[open]:has(.reminder-actions) summary { margin: 0 0 10px auto; }
-.reminder-date, .reminder-sheet .workout-fields, .reminder-sheet form[data-schedule], .visit-sheet form[method=post] {
+.reminder-options[open]:has([data-reminder-controls]) summary { margin: 0 0 10px auto; }
+.reminder-date {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-    padding: 0;
+    margin-top: 16px;
 }
-.reminder-date { margin-top: 16px; }
-.reminder-date label, .reminder-sheet .workout-fields > label, .reminder-sheet legend, .visit-sheet label {
-    font-size: 15px;
-    font-weight: 700;
-}
-.reminder-date input { margin-top: 9px; }
-.reminder-sheet .weekday-option { background: var(--soft); border: none; border-radius: 10px; font-size: 15px; color: var(--ink); }
-.reminder-sheet .weekday-option:has(:checked) { background: var(--accent); color: var(--card); box-shadow: none; }
-.reminder-sheet .weekday-option:has(:focus-visible), .reminder-sheet :is(select,input):focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-}
-.reminder-sheet [data-selected-programs] > div { grid-template-columns: 1fr; }
-.reminder-sheet .checkbox-option { padding: 0; min-height: 42px; background: none; border: 0; font-size: 15px; color: var(--ink); }
-.reminder-sheet .schedule-actions { margin-top: 6px; }
+.reminder-date label { font-size: 15px; font-weight: 700; }
+.reminder-fields { display: grid; gap: 16px; padding-bottom: 20px; }
+.reminder-fields[data-private] { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0; }
+.reminder-fields[data-private] > p { color: var(--muted); font-size: 15px; line-height: 1.45; }
 
-.visit-picker:not([hidden]) { display: grid; margin-bottom: 14px; gap: 8px; }
+.visit-sheet form[method=post] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 0; }
+.visit-sheet label { font-size: 15px; font-weight: 700; }
+.visit-sheet > div > label:not([hidden]) { display: grid; margin-bottom: 14px; gap: 8px; }
 .visit-sheet fieldset { min-width: 0; }
 .visit-sheet legend { width: 100%; padding-top: 14px; border-top: 1px solid var(--line); }
-.visit-sheet fieldset p, .visit-preview small { display: block; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.visit-sheet fieldset p, .visit-sheet small { display: block; color: var(--muted); font-size: 14px; line-height: 1.45; }
 .visit-sheet fieldset > div { display: flex; gap: 6px; margin-top: 10px; }
 .visit-sheet fieldset label {
     display: flex;
@@ -132,26 +94,15 @@
 .visit-preview output { display: block; margin-top: 5px; font-size: 18px; font-weight: 700; }
 
 @media (width <= 780px) {
-    .panel.supplementary { padding: 16px; }
-    .reminder-row { gap: 5px; }
-    .reminder-row > div > div > a { font-size: 16px; }
-    .reminder-row > div > svg { display: none; }
-    .schedule-actions :is(.btn-primary,.btn-ghost), .visit-sheet .btn-primary { padding-inline: 17px; gap: 9px; }
-    .training-day .history-attempt { gap: 11px; padding-block: 14px; }
-    .training-day .history-attempt p { font-size: 13px; }
-    .training-day .history-photo { width: 54px; height: 52px; }
+    .training-day > div > a[href^="/sessions/"] { gap: 11px; padding-block: 14px; }
+    .training-day > div > a[href^="/sessions/"] p { font-size: 13px; }
+    .training-day > div > a[href^="/sessions/"] > span:first-child { width: 54px; height: 52px; }
 }
 @media (width <= 390px) {
-    .training-day .history-attempt { gap: 9px; }
-    .training-day .history-photo { width: 46px; height: 46px; }
-    .training-day .history-attempt > svg { width: 12px; }
-    .schedule-actions { gap: 8px; }
+    .training-day > div > a[href^="/sessions/"] { gap: 9px; }
+    .training-day > div > a[href^="/sessions/"] > span:first-child { width: 46px; height: 46px; }
+    .training-day > div > a[href^="/sessions/"] > svg { width: 12px; }
 }
-@media (width <= 365px) {
-    .schedule-actions :is(.btn-primary,.btn-ghost), .schedule-link { font-size: 14px; }
-    .schedule-actions :is(.btn-primary,.btn-ghost) { padding-inline: 10px; }
-}
-
 /* Program equipment preference */
 #setup-coverage progress { accent-color: var(--accent); }
 #setup-coverage { min-width: 0; overflow-wrap: anywhere; }

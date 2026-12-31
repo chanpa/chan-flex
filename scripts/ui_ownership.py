@@ -121,6 +121,10 @@ def template(path, key, entry, text, source, components):
             )
     # Only the owning macro can load its versioned external renderer.
     asset = {
+        ("templates/components/schedule.html", "schedule-controls"): (
+            "schedule.js",
+            "personal-schedule-controls",
+        ),
         ("templates/home/_suggestions.html", "training-suggestions"): (
             "training.js",
             "create-sheet",

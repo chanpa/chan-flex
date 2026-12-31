@@ -1,5 +1,7 @@
 """Exercise the same saved schedule across its three entry points."""
 
+import asyncio
+
 import pytest
 from browser_helpers import signed_in_page
 from jinja2 import ChoiceLoader, DictLoader
@@ -432,3 +434,41 @@ async def test_schedule_propagation(
         await page.unroute("**/static/schedule.js*")
         await page.unroute("**/static/styles.css*")
     assert await journey() == baseline
+
+
+async def test_reminder_open_before_enhancement(browser, browser_app):
+    """Opening the disclosure while the script loads keeps the form reachable."""
+    page = await signed_in_page(browser, browser_app, 390)
+    base = browser_app["base_url"]
+    workout = f"{base}/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
+    await page.request.post(
+        f"{base}/sessions/{browser_app['active_session_id']}/abandon"
+    )
+    assert (
+        await page.request.post(
+            workout + "/edit", form={"name": "Practice", "role": "supplementary"}
+        )
+    ).ok
+    release = asyncio.Event()
+
+    async def delayed(route):
+        await release.wait()
+        await route.continue_()
+
+    await page.route("**/static/schedule.js*", delayed)
+    try:
+        await page.goto(workout, wait_until="commit")
+        await page.locator("summary").filter(has_text="My schedule").press("Enter")
+        await page.get_by_label("Reminder cadence").select_option("days")
+        await page.get_by_label("Interval size").fill("3")
+        release.set()
+        await page.wait_for_load_state()
+        sheet = page.get_by_role("dialog", name="Workout reminder")
+        await expect(sheet.get_by_label("Interval size")).to_have_value("3")
+        await sheet.get_by_role("button", name="Save schedule").press("Enter")
+        await expect(
+            page.locator("summary").filter(has_text="My schedule")
+        ).to_contain_text("Every 3 days")
+    finally:
+        release.set()
+        await page.close()

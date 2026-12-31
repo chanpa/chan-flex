@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Schedules and visits (#439)
+
+From Dashboard, `test_schedule_propagation` assigns Lift to Friday and
+opens the matching local day. Its link opens the Regular placement.
+Current shows Lift on Friday. Escape returns focus to that day.
+Both views show the due, upcoming and on-demand placements, including
+the Program name and reminder actions.
+
 ### Dashboard and Current (#438)
 
 `test_training_propagation` checks three Programs, one standalone Workout and

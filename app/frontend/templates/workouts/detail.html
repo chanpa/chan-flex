@@ -20,6 +20,10 @@
     {% from "workouts/_positions.html" import routine_layout with context %}
     {% from "workouts/_settings.html" import workout_settings with context %}
     {% from "workouts/_prescribe.html" import prescription_editor with context %}
+    {% if due or workout.role == "supplementary" %}
+        {% from "components/schedule.html" import schedule_controls %}
+        {{ schedule_controls() }}
+    {% endif %}
     {{ routine_cover() }}
     {{ assign_workout() }}
     {{ routine_latest() }}
