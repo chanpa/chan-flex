@@ -10,6 +10,10 @@ import ui_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "app/frontend"
+VENDOR_SCRIPTS = {
+    "static/vendor/htmx-2.0.4.min.js",
+    "static/vendor/sortable-1.15.2.min.js",
+}
 
 
 def link(location):
@@ -19,52 +23,43 @@ def link(location):
     return f"[{location}](../app/frontend/{path}#L{line})"
 
 
-def uses_component(entry, caller, lines, line):
-    text = lines[line - 1]
-    if not entry["source"].split(":")[0].endswith(".css"):
-        return ui_registry.is_consumer(entry, text)
-    return ui_registry.is_example(entry, caller, lines, line, allow_conditional=True)
-
-
-def consumers(entry):
-    for pattern in ("templates/**/*.html", "static/**/*.js"):
+def caller_sources():
+    for pattern in ("templates/**/*.html", "static/**/*.js", "static/**/*.mjs"):
         for path in sorted(FRONTEND.glob(pattern)):
             caller = path.relative_to(FRONTEND).as_posix()
-            name = caller.removeprefix("templates/")
+            if caller in VENDOR_SCRIPTS:
+                continue
             lines = path.read_text().splitlines()
-            for line, text in enumerate(lines, 1):
-                if entry["consumer"] in text and uses_component(
-                    entry, caller, lines, line
+            calls = ui_registry.example_source(caller, lines, False).split("\n")
+            yield caller, lines, calls
+
+
+def consumers(entry, sources):
+    is_style = entry["source"].split(":")[0].endswith(".css")
+    for caller, lines, calls in sources:
+        name = caller.removeprefix("templates/")
+        for line, text in enumerate(lines if is_style else calls, 1):
+            if entry["consumer"] not in text:
+                continue
+            if is_style:
+                if not ui_registry.is_example(
+                    entry, caller, lines, line, allow_conditional=True
                 ):
-                    yield link(f"{name}:{line}")
-                    break
+                    continue
+            elif not ui_registry.is_consumer(entry, text):
+                continue
+            yield link(f"{name}:{line}")
 
 
-def migration_summary(registry):
-    print("\n## Possible duplicates and proposed owners\n")
+def inventory_summary(registry):
+    print("\n## Choosing between related components\n")
     for purpose, note in registry["duplicates"].items():
         print(f"- **{purpose}** {note}")
 
     ledger = registry["ledger"]
-    print("\n## Remaining migration work by area\n")
+    print("\n## Production inventory\n")
     print(
-        "Count one numbered source range per gap, including repeated uses. "
-        "Each issue is the destination for that work. Linked component IDs are registered. "
-        "Private markup and styles stay with the named purpose. "
-        "A range is neither a page registration nor permission to add UI.\n"
-    )
-    counts = Counter(
-        label.split()[0]
-        for regions in ledger.values()
-        for label in regions.values()
-        if label.startswith("#")
-    )
-    print("| Issue | Gaps | Area |")
-    print("| --- | ---: | --- |")
-    for issue, area in registry["rollout"].items():
-        print(f"| #{issue} | {counts['#' + issue]} | {area} |")
-    print(
-        f"| **Total** | **{counts.total()}** | {len(registry['component'])} registrations |"
+        f"{len(registry['component'])} registrations · {sum(map(len, ledger.values()))} owned ranges."
     )
     files = Counter(Path(path).suffix for path in ledger)
     print(
@@ -76,8 +71,8 @@ def migration_summary(registry):
     )
 
 
-def template_references():
-    """Trace literal template references from response handlers and Jinja composition."""
+def source_references():
+    """Trace response templates, composition, script loads and style imports."""
     refs = defaultdict(list)
     app = FRONTEND.parent
     for path in [app / "application.py", *sorted((app / "routes").rglob("*.py"))]:
@@ -89,26 +84,40 @@ def template_references():
             ):
                 name = path.relative_to(app)
                 refs["templates/" + node.value].append(
-                    f"[{name}:{node.lineno}](../app/{name}#L{node.lineno})"
+                    (None, f"[{name}:{node.lineno}](../app/{name}#L{node.lineno})")
                 )
-    for path in sorted((FRONTEND / "templates").rglob("*.html")):
-        name = path.relative_to(FRONTEND / "templates")
-        for line, text in enumerate(path.read_text().splitlines(), 1):
+    for caller, _, calls in caller_sources():
+        if not caller.startswith("templates/"):
+            continue
+        name = caller.removeprefix("templates/")
+        for line, text in enumerate(calls, 1):
             for target in re.findall(
                 r"""\b(?:extends|include|from|import)\s+["']([^"']+\.html)["']""", text
             ):
-                refs["templates/" + target].append(link(f"{name}:{line}"))
+                refs["templates/" + target].append((caller, link(f"{name}:{line}")))
+            for target in re.findall(
+                r"""(?:src\s*=|from\s+|import\s+)\s*["']/(static/[^?"']+\.m?js)""", text
+            ):
+                if target not in VENDOR_SCRIPTS:
+                    refs[target].append((caller, link(f"{name}:{line}")))
+    for path in sorted(FRONTEND.glob("*.css")):
+        for line, text in enumerate(path.read_text().splitlines(), 1):
+            for target in re.findall(r"""@import\s+["']\./([^"']+\.css)["']""", text):
+                refs[target].append((path.name, link(f"{path.name}:{line}")))
     return refs
 
 
 def ledger(registry):
     print("\n## Source ledger\n")
-    print("Legacy ranges marked with issue numbers have no live example.\n")
-    refs = template_references()
+    refs = source_references()
     for path, regions in sorted(registry["ledger"].items()):
         print(f"\n### `{path}`\n")
         if path in refs:
-            print("Referenced by " + ", ".join(refs[path]) + "\n")
+            print(
+                "Referenced by "
+                + ", ".join(reference for _, reference in refs[path])
+                + "\n"
+            )
         for span, label in regions.items():
             first, last = span.split("-")
             if label.startswith("@"):
@@ -122,7 +131,7 @@ def main():
     print("# Chan Flex UI components")
     print(
         "\nGenerated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md`. "
-        "Search by purpose, filename, issue or control. See the [contributor guide](ui-guide.md) for the audit method. Start the local gallery with `make gallery`.\n"
+        "Search by purpose, filename or control. See the [contributor guide](ui-guide.md) for the audit method. Start the local gallery with `make gallery`.\n"
     )
     for key, entry in sorted(registry["component"].items()):
         print(f"- [{key}](#{key}) · {entry['purpose']}")
@@ -134,6 +143,7 @@ def main():
     print(f"\nVerify with `{dialog['verify']}`. Compare these alternatives.\n")
     for label, description in dialog["alternatives"].items():
         print(f"- **{label}** {description}")
+    sources = list(caller_sources())
     print("\n## Registered components")
     for key, entry in sorted(registry["component"].items()):
         print(f"\n### {key}\n")
@@ -149,10 +159,10 @@ def main():
             )
         else:
             print("- No live example")
-        print("- **Consumers** " + ", ".join(consumers(entry)))
+        print("- **Consumers** " + ", ".join(consumers(entry, sources)))
         print(f"- **Verify** `{entry['verify']}`")
 
-    migration_summary(registry)
+    inventory_summary(registry)
     ledger(registry)
 
 

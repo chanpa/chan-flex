@@ -7,7 +7,7 @@ from jinja2 import ChoiceLoader, DictLoader
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from ui_probe import build_probes
+from ui_probe import build_by_source
 
 from app.db.models import Exercise, Program, ProgramRun, Workout
 from app.frontend import templates
@@ -56,7 +56,6 @@ async def test_program_preferences(browser, browser_app, width):
 
 def program_templates():
     loader = templates.env.loader
-    edited = {}
     for path, changes in {
         "components/choice_sheet.html": {
             "confirm": '{{ sheet_heading(id ~ "-title",title) }}'
@@ -79,8 +78,8 @@ def program_templates():
         for marker, token in changes.items():
             assert source.count(token) == 1
             source = source.replace(token, f"★{marker} " + token)
-        edited[path] = source
-    return templates.env.overlay(loader=ChoiceLoader([DictLoader(edited), loader]))
+        overlay = ChoiceLoader([DictLoader({path: source}), loader])
+        yield set(changes), templates.env.overlay(loader=overlay)
 
 
 @pytest.fixture(scope="module")
@@ -102,7 +101,7 @@ def program_styles(tmp_path_factory):
     ):
         token = "\n" + selector + " {"
         edits.append(("plans.css", token, token + f" outline: {i}px dotted magenta;"))
-    return build_probes(tmp_path_factory, edits)
+    return build_by_source(tmp_path_factory, edits)
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -160,7 +159,7 @@ async def test_program_propagation(
     assert response.ok
     followed = response.url
 
-    async def journey(edited=False):
+    async def journey(markers=(), *, sheet=None):
         controls = []
 
         async def visit(path):
@@ -181,7 +180,10 @@ async def test_program_propagation(
         async def marks(scope, *expected):
             text = await scope.inner_text()
             actual = sorted(re.findall("★([a-z]+)", text.lower()))
-            assert actual == (sorted(expected) if edited else []), (page.url, text)
+            assert actual == sorted(mark for mark in expected if mark in markers), (
+                page.url,
+                text,
+            )
             controls.append(" ".join(re.sub("★[a-z]+", "", text.lower()).split()))
 
         async def link_sizes(*required, scope=page, program=False):
@@ -200,7 +202,11 @@ async def test_program_propagation(
                 )
             for label, size in sizes:
                 expected = 14 if label in compact else 15
-                assert size == expected + (8 if edited else 0), (page.url, label, size)
+                assert size == expected + (8 if sheet == "plans.css" else 0), (
+                    page.url,
+                    label,
+                    size,
+                )
 
         async def styles(selector, width):
             await expect(page.locator(selector).first).to_be_attached()
@@ -209,7 +215,7 @@ async def test_program_propagation(
                 return [style.outlineStyle,style.outlineWidth]
             })""")
             assert found, (page.url, selector)
-            if edited:
+            if sheet == "plans.css":
                 assert found == [["dotted", f"{width}px"]] * len(found), (
                     page.url,
                     selector,
@@ -262,7 +268,9 @@ async def test_program_propagation(
         async with page.expect_response("**/workouts/archived*") as exchange:
             await archive.press("Enter")
         response = await exchange.value
-        assert response.ok and ("★placement" in await response.text()) == edited
+        assert response.ok and ("★placement" in await response.text()) == (
+            "placement" in markers
+        )
         await expect(page.locator("#archived-list")).to_contain_text("Old")
         await marks(page.locator("#archived-list"), "placement")
         await archive.press("Enter")
@@ -272,7 +280,9 @@ async def test_program_propagation(
         for name in ("Equipment", "Progression"):
             button = page.get_by_role("button", name=name)
             await button.press("Enter")
-            limit = 520 if name == "Equipment" else (320 if edited else 460)
+            limit = (
+                520 if name == "Equipment" else (320 if sheet == "create.css" else 460)
+            )
             dialog = page.get_by_role("dialog")
             await expect(dialog).to_be_visible()
             measured = await dialog.evaluate(
@@ -381,12 +391,18 @@ async def test_program_propagation(
         return controls
 
     baseline = await journey()
-    with monkeypatch.context() as patch:
-        patch.setattr(templates, "env", program_templates())
+    for markers, env in program_templates():
+        with monkeypatch.context() as patch:
+            patch.setattr(templates, "env", env)
+            assert await journey(markers) == baseline, markers
+    for sheet, path in program_styles.items():
         await page.route(
-            "**/static/styles.css*", lambda route: route.fulfill(path=program_styles)
+            "**/static/styles.css*",
+            lambda route: route.fulfill(
+                path=path, headers={"cache-control": "no-store"}
+            ),
         )
-        assert await journey(True) == baseline
+        assert await journey(sheet=sheet) == baseline, sheet
         await page.unroute("**/static/styles.css*")
     assert await journey() == baseline
     await page.close()

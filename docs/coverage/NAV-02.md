@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_main_navigation_propagation` keeps the theme button image unchanged
+in both schemes. `test_shared_draft_focus` checks the same 2, 6 and 2 px
+focus sequence in both schemes while the brand keeps its 2 px ring.
+
 ### Active Session entry and navigation (#443)
 
 `test_training_options_and_resume` changes theme without losing an unsaved

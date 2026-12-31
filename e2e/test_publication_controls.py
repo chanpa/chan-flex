@@ -11,7 +11,7 @@ from browser_helpers import (
 )
 from jinja2 import ChoiceLoader, DictLoader
 from playwright.async_api import expect
-from ui_probe import build_probes
+from ui_probe import build_probe
 
 from app.frontend import templates
 
@@ -133,11 +133,16 @@ RULES = [
 
 @pytest.fixture(scope="module")
 def publication_styles(tmp_path_factory):
-    edits = []
+    edits = {}
     for width, (file, selector) in enumerate(RULES, 3):
         start = selector + " {"
-        edits.append((file, start, start + f" outline: {width}px dotted magenta;"))
-    return build_probes(tmp_path_factory, edits)
+        edits[selector] = build_probe(
+            tmp_path_factory,
+            start,
+            start + f" outline: {width}px dotted magenta;",
+            file,
+        )
+    return edits
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -154,7 +159,7 @@ async def test_publication_propagation(
         await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
     sources = await prepare(author, base)
 
-    async def compare(journey, edited=False):
+    async def compare(journey, phases, phase=None):
         records = []
 
         async def check(
@@ -163,8 +168,9 @@ async def test_publication_propagation(
             await expect(page.locator("html")).to_have_css("color-scheme", theme)
             await page.evaluate("document.fonts.ready")
             text = await page.locator("main").inner_text()
+            phases.update(expected.split())
             actual = re.findall("★([a-z]+)", text.lower())
-            assert sorted(actual) == (sorted(expected.split()) if edited else []), (
+            assert actual == [key for key in expected.split() if key == phase], (
                 page.url,
                 expected,
                 actual,
@@ -183,7 +189,9 @@ async def test_publication_propagation(
                      return [outlineStyle,outlineWidth]
                 })""")
                 assert len(styles) == count, (page.url, selector, styles, count)
-                if edited:
+                if count:
+                    phases.add(selector)
+                if phase == selector:
                     assert styles == [["dotted", f"{index}px"]] * len(styles), (
                         page.url,
                         selector,
@@ -202,18 +210,27 @@ async def test_publication_propagation(
         return records
 
     async def prove(journey):
-        baseline = await compare(journey)
-        with monkeypatch.context() as patch:
-            patch.setattr(templates, "env", probe())
-            pattern = "**/static/styles.css*"
-            for page in [author, reader]:
-                await page.route(
-                    pattern, lambda route: route.fulfill(path=publication_styles)
-                )
-            assert await compare(journey, True) == baseline
-            for page in [author, reader]:
-                await page.unroute(pattern)
-        assert await compare(journey) == baseline
+        phases = set()
+        baseline = await compare(journey, phases)
+        for phase in sorted(phases):
+            if phase in publication_styles:
+                pattern = "**/static/styles.css*"
+                for page in [author, reader]:
+                    await page.route(
+                        pattern,
+                        lambda route: route.fulfill(
+                            path=publication_styles[phase],
+                            headers={"cache-control": "no-store"},
+                        ),
+                    )
+                assert await compare(journey, phases, phase) == baseline, phase
+                for page in [author, reader]:
+                    await page.unroute(pattern)
+            else:
+                with monkeypatch.context() as patch:
+                    patch.setattr(templates, "env", probe(phase))
+                    assert await compare(journey, phases, phase) == baseline, phase
+        assert await compare(journey, phases) == baseline
 
     personal_program = base + "/programs/" + browser_app["program_id"]
 
@@ -478,9 +495,8 @@ async def test_publication_propagation(
     await expect(author.get_by_role("heading", level=1)).to_contain_text("Brook swim")
 
 
-def probe():
+def probe(phase):
     loader = templates.env.loader
-    edited = {}
     for path, changes in {
         "components/publication.html": {
             "heading": '<p class="publication-kind">',
@@ -507,13 +523,16 @@ def probe():
         "programs/_snapshot_rest_days.html": {"rest": "Recommended rest days"},
         "programs/_revision_changes.html": {"changes": '<ul class="revision-changes">'},
     }.items():
-        source, _, _ = loader.get_source(templates.env, path)
-        for marker, token in changes.items():
+        if phase in changes:
+            source, _, _ = loader.get_source(templates.env, path)
+            token = changes[phase]
             assert source.count(token) == 1, token
-            prefix = f"★{marker} "
-            if marker == "feedback":
+            prefix = f"★{phase} "
+            if phase == "feedback":
                 # Empty live regions stay empty until a message arrives.
                 prefix = "{% if message %}★feedback {% endif %}"
             source = source.replace(token, prefix + token)
-        edited[path] = source
-    return templates.env.overlay(loader=ChoiceLoader([DictLoader(edited), loader]))
+            return templates.env.overlay(
+                loader=ChoiceLoader([DictLoader({path: source}), loader])
+            )
+    raise AssertionError(phase)

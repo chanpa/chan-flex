@@ -3,8 +3,9 @@
 Start in the [component index](ui.md). Search by what the person wants to do.
 For example, “ask for one value” leads to the Recovery dialog, the fixed-choice
 Equipment alternative and the existing return-date preview. Search “picker” to
-compare it with accepting a search result. Search a filename for that screen’s
-remaining work, or an issue number to follow the same work across screens.
+compare it with accepting a search result. Search a filename for a screen’s
+controls and follow the ledger links back to its routes.
+See [the reconciliation](#reproduce-the-inventory) for changes by issue.
 
 ## Choose an owner
 
@@ -17,34 +18,19 @@ remaining work, or an issue number to follow the same work across screens.
    in [ui.toml](ui.toml) with its first real caller. Copy the fields from a
    similar registration. Use a unique literal class or call token as
    `consumer`. Explain the closest alternative and the reason for the choice
-   in review. Mark migrating or deprecated registrations with that status and
-   name the replacement in `alternatives`. Avoid new uses of retired designs.
+   in review. For deprecated components name the replacement in
+   `alternatives` and remove the remaining uses before retiring the owner.
 
 The source ledger uses inclusive line numbers under `app/frontend`.
-An `@id` assigns a range to a registration. A numbered item describes
-existing work for that rollout issue. It can describe an existing shared
-implementation awaiting registration. Keep it in place if it works.
-Migrate whole ranges or remove individual whole lines. Keep each remaining
-line unchanged, once and in source order within its original file and range.
-When a registered call or rule replaces the middle of a range, repeat
-the same frozen label after it. Only the remaining original lines can
-continue that range. Adjust shifted boundaries and remove obsolete entries. Never add a new
-exception or cover a page with one range. A component can own several
-ranges. Totals count outstanding ranges, so two copies of the same design
-remain visible until both migrate.
+Assign every line once to an `@id`. One component can own several ranges.
+Update ranges and source links with the implementation. A label cannot
+grant an exception, even on an unchanged line.
 
-Keep the label frozen. When retiring an issue from the rollout leaves
-unrelated work in a range, give it the specific purpose and existing rollout
-ticket that will finish it. Record the original label as the value under the
-new label in `[provenance]`. This preserves the source identity across the
-migration. Both labels stay frozen afterward. Remove the mapping with the
-last remaining range. Historical labels do not count as outstanding work.
-
-When moving layout rules, remove their legacy copies in the same change.
-An existing viewport selector using `:has()` with the component's class
-can transfer once per occurrence. Form-specific field states can consolidate
-under one existing shared parent class only when the corresponding base
-control rules retire too. New parent selectors and extra copies fail.
+Add a control by calling its registered owner. Put new rendering code
+in a separate registered macro or function. Existing ranges cannot absorb
+extra native controls, DOM creation calls or clones. Keep an existing
+compound selector at its owner. New rules must be rooted at their
+component and leave nested controls to their own owners.
 
 ## Check ownership
 
@@ -66,8 +52,8 @@ Register JavaScript renderers separately. Supply text as data and constrain
 numeric styles in the component. Avoid caller classes, free-form markup
 and string-built HTML.
 
-The check follows literal tokens, ranges and references. Review indirect
-calls, aliases, computed selectors and dynamic content by hand. Compare
+The check follows literal tokens, renamed Jinja imports, ranges and references.
+Review computed calls, selectors and dynamic content by hand. Compare
 overlapping purposes and record deliberate behavior differences. Run
 the relevant journeys to check what the browser renders.
 
@@ -79,6 +65,13 @@ collection content use one frame. A panel adds its own padding and depth.
 Use [icon](ui.md#icon) for a named symbol and keep the accessible label on
 the action. The muscle illustration accepts region data and has a separate
 [anatomy](ui.md#anatomy) owner.
+
+Change the [surface](ui.md#surfaces) value `--panel-padding` to adjust
+ordinary panels and editor sections together. Use `data-density="builder"`
+on Program and Workout sections. These retain standard corners and compact
+at 375 px. Exercise's `draft` density has 17 px corners and compacts at
+365 px. The Program recovery section keeps a shorter vertical inset.
+Use `test_shared_panel_padding` to check all three editors and Settings.
 
 Change a value at its linked source. Keep chart values, image choices and
 measured dimensions in the feature. The account menu and editor fields
@@ -995,12 +988,89 @@ git diff -- docs/ui.toml docs/ui.md
 ```
 
 The tests regenerate twice and compare the checked-in output, reconcile
-every source line, and compare issue counts with the registry. To check a
-single area independently, count matching records, for example
-`grep -c '= "#437 ' docs/ui.toml` for Workout detail ranges. Direct consumer links show
-the first matching line per template or script. Template references also
-trace literal route names, imports, inheritance and includes. Follow those
-links through the shared templates to find indirect consumers.
+every source line and follow the generated links. Direct consumer links
+show each matching line, including repeated calls within one file. Follow
+`Referenced by` links through macro imports, includes, inheritance, script
+loads and stylesheet imports to reach an entry point. The current inventory
+has 46 templates named in Python responses. Following their references
+reaches 178 templates and 21 scripts. The CSS entry point reaches 13 other
+stylesheets. The [ledger](ui.md#source-ledger) maps all 213 authored files
+to 1,679 ranges and 669 current owners.
+
+### Reconcile the original records
+
+[The first index](https://github.com/chanpa/chan-flex/blob/c4bc065/docs/ui.toml)
+listed 800 unowned ranges and eight registered ranges.
+[The reviewed inventory](https://github.com/chanpa/chan-flex/blob/14bed35/docs/ui.toml)
+split ranges by selector purpose and registered primary disclosures.
+It contained 919 unowned ranges and nine registered ranges across the
+same 164 files. All five original component IDs remain. The gallery and
+verification changes left those counts unchanged.
+
+Each link below opens the integrated change. Compare its `docs/ui.toml`
+diff with the preceding ledger. Decreases and increases are net changes
+per issue, including range splits, partial replacements and reassignment
+to a later issue. For instance, #455 registered the shared heading and
+split surrounding work across five issues. Every remaining range had to
+match unchanged original lines in order until it was replaced or deleted.
+
+| Change | Fewer ranges by issue | More ranges by issue | Unowned after | Owners |
+| --- | --- | --- | ---: | ---: |
+| [#424](https://github.com/chanpa/chan-flex/commit/9933b684860c68e224cf38cc38f3c8f51b20bc70) | #424 × 21 | — | 898 | 13 |
+| [#425](https://github.com/chanpa/chan-flex/commit/0b41a967737bf01a72899c65448d0399f75b8f7c) | #425 × 12, #434 × 1, #435 × 1, #436 × 1 | — | 883 | 30 |
+| [#426](https://github.com/chanpa/chan-flex/commit/817f19b7c93e5bc7f97f8ab56104688251a7cfe0) | #426 × 17 | #432 × 1, #434 × 9, #435 × 3 | 879 | 36 |
+| [#427](https://github.com/chanpa/chan-flex/commit/b9146b91e03b610d5c4b4296feba2a87d1346c37) | #427 × 2 | — | 877 | 38 |
+| [#428](https://github.com/chanpa/chan-flex/commit/36514612314eadf00d362c623aba648c78ad41ff) | #428 × 47 | #430 × 1 | 831 | 60 |
+| [#455](https://github.com/chanpa/chan-flex/commit/3d45366c091662b5aa83ade6bdc47a1d7c5943e5) | — | #429 × 4, #430 × 4, #436 × 1, #437 × 1, #440 × 1 | 842 | 63 |
+| [#429](https://github.com/chanpa/chan-flex/commit/5eb19633c0e5e8c893cb18a9af0e74c5cbcbb5f9) | #429 × 87, #430 × 4, #431 × 2, #441 × 1 | — | 748 | 102 |
+| [#430](https://github.com/chanpa/chan-flex/commit/ea0209cfb42a25b4528700ac5402388edae08b5d) | #430 × 50, #431 × 2, #436 × 4, #437 × 5 | #432 × 1, #443 × 1 | 689 | 133 |
+| [#431](https://github.com/chanpa/chan-flex/commit/1b1e2136f93aa0b78b150523800b91f8501d35bd) | #431 × 35 | — | 654 | 166 |
+| [#432](https://github.com/chanpa/chan-flex/commit/1e42a9f8e67ca8e9156c73ac5502311fa7e5be2b) | #432 × 38 | #434 × 3, #435 × 3 | 622 | 183 |
+| [#454](https://github.com/chanpa/chan-flex/commit/6dedbc16f5333fb6c67f18ee1b957207a4ec09e3) | #434 × 1, #439 × 1 | #435 × 1 | 621 | 189 |
+| [#433](https://github.com/chanpa/chan-flex/commit/54eb2a0591c34ed9d04f71daa838a47e7f992ff1) | #433 × 29 | #434 × 2, #437 × 1 | 595 | 203 |
+| [#434](https://github.com/chanpa/chan-flex/commit/4b2efdfcff22d25589d9d8804c4ee0b2f56ba52f) | #434 × 34 | #437 × 1 | 562 | 226 |
+| [#435](https://github.com/chanpa/chan-flex/commit/5d5115f4e203eba45eec382bbaf2cb3e8fd006a7) | #435 × 27 | — | 535 | 240 |
+| [#436](https://github.com/chanpa/chan-flex/commit/335dd1d181241e738c9ef6eca3b7176233410b5c) | #436 × 57 | #437 × 3, #439 × 1 | 482 | 275 |
+| [#437](https://github.com/chanpa/chan-flex/commit/49e5b30df64b5bbb5cc72a1659a6091b9c805b39) | #437 × 77 | #439 × 5 | 410 | 330 |
+| [#438](https://github.com/chanpa/chan-flex/commit/e428200217089a02e34aa1e6ed65b5a24d7bb31a) | #438 × 47, #439 × 2 | #443 × 2 | 363 | 368 |
+| [#439](https://github.com/chanpa/chan-flex/commit/7ae33f32c86366e53e9df79fc8c1615b06156be4) | #439 × 57 | #440 × 3 | 309 | 403 |
+| [#440](https://github.com/chanpa/chan-flex/commit/bcdf123700a5fb3c5f8aa977bfce25e30a806edc) | #440 × 35, #442 × 1, #443 × 3, #445 × 1 | — | 269 | 438 |
+| [#441](https://github.com/chanpa/chan-flex/commit/5cc262b6103102136f084086d904abaddea90ef1) | #441 × 46, #442 × 2 | — | 221 | 481 |
+| [#442](https://github.com/chanpa/chan-flex/commit/8e86fa0580b7965571381aa09790de8f88b982c0) | #442 × 77 | — | 144 | 545 |
+| [#443](https://github.com/chanpa/chan-flex/commit/0e37bbb1f9c28135225e7f8d3195dd005855b58d) | #443 × 57 | — | 87 | 593 |
+| [#444](https://github.com/chanpa/chan-flex/commit/061e8ff80bf693f8c2e625b9334975bb89acdcda) | #444 × 46, #446 × 1 | #445 × 1 | 41 | 625 |
+| [#445](https://github.com/chanpa/chan-flex/commit/583f4f658f9e31c36b6e9737f12f81d3442fa90d) | #445 × 25, #446 × 2 | — | 14 | 653 |
+| [#446](https://github.com/chanpa/chan-flex/commit/3cc60e79e706a338ec742f932d8e9c90aa7f9c65) | #446 × 14 | — | 0 | 669 |
+
+Use `git log --first-parent --reverse -p 14bed35..3cc60e7 -- docs/ui.toml`
+to replay each change. Compare `git diff --name-status 14bed35..HEAD -- app/frontend`
+with the ledger. Of the original 164 sources, 157 remain. The 56 new sources
+include 48 templates and eight scripts. Seven templates retired.
+
+| Removed template under `app/frontend/templates` | Disposition |
+| --- | --- |
+| programs/_catalog_cards.html | Library and Discover share [collection tiles](#collection-results). |
+| programs/_save_action.html | [Bookmark controls](#preview-navigation) serve cards and previews. |
+| programs/_official_attribution.html | No caller remained. See [publication review](#publication-review) for current credit. |
+| programs/_totals.html | [Program totals](ui.md#program-totals) belong to the detail presentation. |
+| progress/_return_to.html and progress/_tabs.html | [Progress navigation and filters](#progress-filters-and-calendar) preserve the return link and share collection tabs. |
+| progress/_attempt_script.html | [Attempt selection](ui.md#attempt-selection) in progress.js runs after replacements. |
+
+The initial overlap review covered eight purposes. The two editor prompts
+share [draft-empty](ui.md#draft-empty). Library and Discover share
+[library-empty](ui.md#library-empty) while history offers a different Library
+destination. [Actions](#compose-a-form) and [account fields](#compose-a-page)
+share native controls and document their variants. Empty history and move
+actions use [icon](ui.md#icon). See [related components](ui.md#choosing-between-related-components)
+for the remaining picker, confirmation and navigation choices.
+
+Run `uv run --locked pytest -q tests/test_ui_check.py -k 'new_control_inside or parent_cannot_mask'`
+to rehearse a new native button inside an existing macro, a button created
+inside an existing renderer and a parent rule changing input padding by
+tag, descendant attribute or direct-child attribute.
+Each disposable repository regenerates the index, runs `make check-ui BASE=HEAD`,
+commits the defect and repeats the CI command with `BASE=HEAD^`.
+Both checks must reject each defect at the affected source.
 
 ## Review a journey
 
@@ -1023,10 +1093,16 @@ Compare the result with the dialog section in the index.
 
 The ledger records authored sources. Generated CSS is traced through
 `input_styles.css`. The two vendored scripts are libraries. Their UI hooks
-live in the Progress header and Active Session order controls. The original
-audit found no direct callers for
-`programs/_official_attribution.html`, and no reference to `static/rubber.svg`.
-Check for indirect use before removing them.
+live in the Progress header and Active Session order controls.
+The source and asset review found no consumers for
+`static/rubber.svg` or the `.home-schedule` and `.workout-settings` branches
+of the plan action selector. All three are removed. The production replay
+also exposed a dormant Start form and label in `programs/_run.html`.
+No server or template supplies `first_workout`. Removing them retired
+the last `.truncate` utility from the generated CSS. Check dynamic uses
+before removing a token. The Workout Progress filter ID is assembled in
+`progress/_filters.html`, and `sheetError` sets `data-sheet-error` through
+the JavaScript dataset API.
 
 Line coverage cannot judge whether a label describes the right purpose,
 whether two designs are duplicates, or whether a same-size edit changed
@@ -1045,8 +1121,9 @@ Select light or dark and a 390 or 1280 px frame. Scroll across the frame
 if the desktop example is wider than your window. Tab from Width into the
 preview to inspect focus. In picker-row, select Retry, retry the search,
 choose a Workout and add it. In rest-preview, choose Validation error,
-correct the number and press Escape. Search also finds legacy ranges under
-their own heading. Entries without an example show their metadata only.
+correct the number and press Escape. Compare Program and Workout in
+[draft-empty](gallery/draft-empty.html). Entries without an example show
+their metadata only.
 
 To add a live example, include `gallery = ["Ready", "Disabled"]` with
 appropriate state names in the component registration. Add

@@ -199,3 +199,46 @@ async def test_main_navigation_propagation(
         assert changed != baseline
         assert unrelated == controls
     assert await visit() == (baseline, controls)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_sign_in_propagation(browser, browser_app, theme, width, monkeypatch):
+    page = await browser.new_page(viewport={"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
+    base = browser_app["base_url"]
+    original = templates.env
+    owner = "components/shell.html"
+    source, _, _ = original.loader.get_source(original, owner)
+    token = 'else "Sign In" }}'
+    assert source.count(token) == 1
+    loader = ChoiceLoader(
+        [DictLoader({owner: source.replace(token, token + " ◆")}), original.loader]
+    )
+    changed = original.overlay(loader=loader)
+    for phase in ("baseline", "edit", "restore"):
+        suffix = " ◆" if phase == "edit" else ""
+        monkeypatch.setattr(templates, "env", changed if suffix else original)
+        for path, code, labels in (
+            ("/", 200, ["Sign In", "Sign in with Google"]),
+            ("/programs", 403, ["Sign In", "Sign In"]),
+            ("/missing-page", 404, ["Sign In"]),
+        ):
+            assert (await page.goto(base + path)).status == code
+            await expect(page.locator("html")).to_have_css("color-scheme", theme)
+            await expect(page.get_by_role("navigation", name="Main")).to_have_count(0)
+            links = page.locator('a[href="/auth/login"]')
+            await expect(links).to_have_text([label + suffix for label in labels])
+            for link in await links.all():
+                await expect(link).to_be_visible()
+            await expect(
+                page.get_by_role("link", name="CHAN FLEX", exact=True)
+            ).to_have_attribute("href", "/")
+            if code == 403:
+                await expect(
+                    page.get_by_role("link", name="Go Home", exact=True)
+                ).to_have_attribute("href", "/")
+            if code == 404:
+                await expect(
+                    page.get_by_role("link", name="Browse Exercises", exact=True)
+                ).to_have_attribute("href", "/discover/exercises")

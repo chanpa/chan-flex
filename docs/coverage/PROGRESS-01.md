@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_progress_propagation` verifies one request per range change, one
+rendered view and matching URLs on Overview. A custom interval has an empty
+heading in the response and DOM, then 4W clears both.
+
 ### Progress charts and attempts (#442)
 
 `test_metric_propagation` checks 1,162 kg across the selected range and 682 kg in

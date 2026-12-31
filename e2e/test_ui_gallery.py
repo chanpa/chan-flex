@@ -6,8 +6,12 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
+from browser_helpers import signed_in_page
+from jinja2 import ChoiceLoader, FileSystemLoader
 from playwright.async_api import expect
 from ui_probe import input_dialog_probe as input_dialog_probe
+
+from app.frontend import templates
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,21 +79,134 @@ def gallery_copy(tmp_path):
     return tmp_path
 
 
-async def test_gallery_legacy_search(browser, gallery_copy):
-    with (gallery_copy / "docs/ui.toml").open("a") as out:
-        out.write("""
-[ledger."templates/sample.html"]
-"1-3" = "#100 Sample breadcrumb"
-"4-6" = "#101 Sample toolbar"
-""")
-    page = await browser.new_page()
-    with serving(gallery_copy) as url:
+def template_phases(root, monkeypatch, component, before, after):
+    """Serve the same disposable source to the application and gallery."""
+    directory = root / "app/frontend/templates"
+    source = directory / "components" / component
+    original = source.read_text()
+    assert original.count(before) == 1
+    env = templates.env
+    loader = ChoiceLoader([FileSystemLoader(directory), env.loader])
+    for phase in ("baseline", "edit", "restore"):
+        source.write_text(
+            original.replace(before, after) if phase == "edit" else original
+        )
+        monkeypatch.setattr(templates, "env", env.overlay(loader=loader))
+        with serving(root) as url:
+            yield phase, url
+
+
+DRAFT_TITLE = "<strong>{{ title }}"
+MARKED_TITLE = "<strong>◆ {{ title }}"
+
+
+async def check_prompt(scope, title, marker):
+    prompt = scope.get_by_text(title).filter(visible=True)
+    await expect(prompt).to_be_visible()
+    actual = await prompt.inner_text()
+    assert actual == marker + title, (
+        f"{title}: expected {marker + title!r}, saw {actual!r}"
+    )
+
+
+async def test_missed_draft_caller(browser, browser_app, gallery_copy, monkeypatch):
+    # The registry and styles stay untouched. Freeze just the Workout caller
+    # at its original markup before editing the live implementation.
+    components = gallery_copy / "app/frontend/templates/components"
+    original = (components / "draft_actions.html").read_text()
+    (components / "frozen.html").write_text(original)
+    caller = components / "workout_editor.html"
+    caller.write_text(
+        caller.read_text().replace(
+            '"components/draft_actions.html" import draft_items',
+            '"components/frozen.html" import draft_items',
+        )
+    )
+    page = await signed_in_page(browser, browser_app, 390)
+    for phase, _ in template_phases(
+        gallery_copy, monkeypatch, "draft_actions.html", DRAFT_TITLE, MARKED_TITLE
+    ):
+        marker = "◆ " if phase == "edit" else ""
+        await page.goto(browser_app["base_url"] + "/programs/new")
+        await check_prompt(page, "Build your rotation", marker)
+        await page.goto(browser_app["base_url"] + "/workouts/new")
+        title = "Choose your first exercise"
+        await expect(page.get_by_text(title)).to_have_css("font-size", "18px")
+        if marker:
+            with pytest.raises(
+                AssertionError, match="Choose your first exercise: expected '◆"
+            ):
+                await check_prompt(page, title, marker)
+        else:
+            await check_prompt(page, title, marker)
+
+
+@pytest.mark.parametrize("theme", ["Light", "Dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_gallery_empty_drafts(
+    browser, browser_app, gallery_copy, monkeypatch, theme, width
+):
+    page = await browser.new_page(viewport={"width": 1440, "height": 900})
+    frame = page.frame_locator("iframe")
+    editor = await signed_in_page(browser, browser_app, width)
+    await editor.add_init_script(f"localStorage.setItem('theme','{theme.lower()}')")
+    index = (
+        (gallery_copy / "docs/ui.md")
+        .read_text()
+        .split("### draft-empty\n")[1]
+        .split("### ")[0]
+    )
+    assert "Build a rotation" in index and "choose the first Exercise" in index
+    assert "program_editor.html" in index and "workout_editor.html" in index
+    assert "gallery/draft-empty.html" in index
+    assert index.split("**Consumers**")[1].count("draft_actions.html#L") == 2
+
+    controls = {}
+    for phase, url in template_phases(
+        gallery_copy, monkeypatch, "draft_actions.html", DRAFT_TITLE, MARKED_TITLE
+    ):
+        marker = "◆ " if phase == "edit" else ""
         await page.goto(url)
-        search = page.get_by_role("searchbox")
-        await search.fill("Sample breadcrumb")
-        await expect(page.get_by_text("Legacy · no live example")).to_be_visible()
-        await expect(page.get_by_text("#100 Sample breadcrumb")).to_be_visible()
-        await expect(page.get_by_text("#101 Sample toolbar")).to_be_hidden()
+        await page.get_by_role("searchbox").fill("empty Program")
+        await page.get_by_role("link", name="draft-empty", exact=True).click()
+        await page.get_by_label("Theme").select_option(label=theme)
+        await page.get_by_label("Width").select_option(str(width))
+        for variant, title, action in (
+            ("Program", "Build your rotation", "New workout"),
+            ("Workout", "Choose your first exercise", "Add exercises"),
+        ):
+            await page.get_by_label("Example state").select_option(label=variant)
+            await editor.goto(browser_app["base_url"] + f"/{variant.lower()}s/new")
+            for scope in (editor, frame):
+                await check_prompt(scope, title, marker)
+                button = scope.get_by_role("button", name=action, exact=True)
+                await expect(button).to_be_visible()
+                assert await button.evaluate("() => innerWidth") == width
+                await expect(scope.locator("html")).to_have_css(
+                    "color-scheme", theme.lower()
+                )
+                style = await button.evaluate("""button => {
+                    const {color,backgroundColor,font} = getComputedStyle(button);
+                    return [button.innerText,color,backgroundColor,font];
+                }""")
+                if phase == "baseline":
+                    controls[scope, variant] = style
+                assert controls[scope, variant] == style
+
+            if variant == "Program":
+                await editor.get_by_role("button", name="New workout").click()
+                await check_prompt(
+                    editor.frame_locator("#child-editor iframe"),
+                    "Choose your first exercise",
+                    marker,
+                )
+        await editor.goto(
+            browser_app["base_url"]
+            + "/programs/"
+            + browser_app["program_id"]
+            + "/workouts/new"
+        )
+        await check_prompt(editor, "Choose your first exercise", marker)
 
 
 async def test_gallery_template_and_navigation(browser, gallery):
@@ -312,3 +429,58 @@ async def test_input_dialog_examples(
             await expect(field).to_have_value(value)
             await page.keyboard.press("Escape")
             await expect(trigger).to_be_focused()
+
+
+@pytest.mark.parametrize("theme", ["Light", "Dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_input_dialog_dismissal(
+    browser, browser_app, gallery_copy, monkeypatch, theme, width
+):
+    editor = await signed_in_page(browser, browser_app, width)
+    await editor.add_init_script(f"localStorage.setItem('theme','{theme.lower()}')")
+    page = await browser.new_page(viewport={"width": 1440, "height": 900})
+    frame = page.frame_locator("iframe")
+
+    async def dismiss(surface, scope, trigger, changed):
+        await trigger.click()
+        dialog = scope.get_by_role("dialog")
+        field = dialog.locator("input")
+        await expect(field).to_be_focused()
+        value = await field.input_value()
+        await field.fill("17")
+        box = await scope.locator("html").bounding_box()
+        await surface.mouse.click(box["x"] + 2, box["y"] + 2)
+        await expect(dialog).to_be_visible(visible=changed)
+        if changed:
+            await expect(field).to_have_value("17")
+            await surface.keyboard.press("Escape")
+        await expect(trigger).to_be_focused()
+        await trigger.click()
+        await expect(field).to_have_value(value)
+        await dialog.get_by_role("button", name="Close").click()
+        await expect(trigger).to_be_focused()
+
+    for phase, url in template_phases(
+        gallery_copy,
+        monkeypatch,
+        "input_dialog.html",
+        'closedby="any"',
+        'closedby="closerequest"',
+    ):
+        changed = phase == "edit"
+        await editor.goto(
+            browser_app["base_url"] + "/programs/" + browser_app["program_id"]
+        )
+        await dismiss(
+            editor, editor, editor.get_by_role("button", name="Recovery"), changed
+        )
+        progression = editor.get_by_role("button", name="Progression")
+        await progression.click()
+        await editor.mouse.click(2, 2)
+        await expect(progression).to_be_focused()
+        await page.goto(url + "#input-dialog")
+        await page.get_by_label("Theme").select_option(label=theme)
+        await page.get_by_label("Width").select_option(str(width))
+        for state, title in (("Text", "Name a group"), ("Number", "Set a limit")):
+            await page.get_by_label("Example state").select_option(label=state)
+            await dismiss(page, frame, frame.get_by_role("button", name=title), changed)

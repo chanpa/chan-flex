@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_session_row_propagation` follows the same 682 kg attempt from
+Recent Sessions and the day dialog. The changed title and shadow revert
+while View all keeps its destination and appearance.
+
 ### Session history and reports (#440)
 
 `test_session_row_propagation` checks the same attempt URL and 682 kg

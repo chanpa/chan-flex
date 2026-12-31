@@ -165,10 +165,12 @@ jobs:
       matrix:
         group: [journeys, catalog, navigation, alternatives, training, workouts, progress, remaining]
         include:
+          - group: alternatives
+            node: true
           - group: progress
-            fonts: true
+            node: true
           - group: remaining
-            fonts: true
+            node: true
     name: browser (${{ matrix.group }})
     needs: reuse
     if: needs.reuse.outputs.docs != 'true' && needs.reuse.outputs.verified != 'true'
@@ -178,13 +180,13 @@ jobs:
       - uses: astral-sh/setup-uv@v9.0.0
         with:
           version-file: .tool-versions
-      # The screenshot suite and its diagnostic rehearsal use local fonts.
+      # Stylesheet probes need Tailwind and screenshots need local fonts.
       - uses: actions/setup-node@v7
-        if: matrix.fonts
+        if: matrix.node
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: make ${{ matrix.fonts && 'browser-deps' || 'install-chromium' }}
+      - run: make ${{ matrix.node && 'browser-deps' || 'install-chromium' }}
       - name: Check Chromium system dependencies
         run: |
           # Hosted runners usually have the runtime libraries already.

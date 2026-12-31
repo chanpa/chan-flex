@@ -167,6 +167,26 @@ browser-progress := e2e/test_browser_diagnostics.py e2e/test_progress_visuals.py
 browser_groups := journeys catalog navigation alternatives training workouts progress
 browser-remaining := e2e $(addprefix --ignore=,$(foreach group,$(browser_groups),$(browser-$(group))))
 
+# Replay each indexed action, icon and feedback call once per browser setting.
+# A single process collects responses across these HTTP journeys.
+.PHONY: test-ui-replay
+test-ui-replay: check-uv
+	uv run --locked python -m pytest -q -p tests.ui_replay \
+		tests/test_alternative_progress.py tests/test_cardio_planning.py \
+		tests/test_cardio_results.py tests/test_community_publication.py \
+		tests/test_community_reports.py tests/test_dashboard_suggestions.py \
+		tests/test_exercise_creation.py tests/test_hold_preferences.py \
+		tests/test_hold_progress.py tests/test_next_targets.py \
+		tests/test_plan_archives.py tests/test_program_drafts.py \
+		tests/test_program_following.py tests/test_program_progress.py \
+		tests/test_progress_shortcuts.py tests/test_resume_link.py \
+		tests/test_run_outcomes.py tests/test_standalone_sessions.py \
+		tests/test_supplementary.py tests/test_timed_strength.py \
+		tests/test_timezone_preferences.py tests/test_ui_consumers.py \
+		tests/test_web_flows.py tests/test_workout_creation.py \
+		tests/test_workout_history.py tests/test_workout_publication.py \
+		tests/test_seed_programs.py::test_tendon_program_preview
+
 test-e2e: browser-deps
 	$(pytest_suite) e2e
 

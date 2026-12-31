@@ -2,10 +2,23 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+The [integrated report](../ui-verification.md) maps the source changes,
+journeys and controls. `test_gallery_empty_drafts` compares the index,
+gallery and real editors after a shared title edit. `test_missed_draft_caller`
+catches a frozen Workout copy with identical styling. `test_masked_field_diagnostic`
+catches the old local override. `test_input_dialog_dismissal` changes the
+backdrop default for Recovery and both local examples, then restores it.
+
+`test_progress_propagation`, `test_metric_propagation`,
+`test_effort_timer_propagation` and `test_publication_propagation` compare
+one edit at a time. The editor, discovery, training, history and schedule
+checks also separate template files from callers, stylesheets and scripts.
+
 ### Review and Finish (#446)
 
-`test_training_review_propagation` checks [shared review controls](../ui-
-guide.md#review-and-end-an-attempt) in both themes at 390 and 1280 px. Edited
+`test_training_review_propagation` checks [shared review controls](../ui-guide.md#review-and-end-an-attempt) in both themes at 390 and 1280 px. Edited
 totals, logged entries, notes, counts and actions revert on restoration. Order
 retains its original screenshot.
 
@@ -572,6 +585,35 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ## Other evidence and remaining checks
 
+### Integrated ownership (#447)
+
+`make test-ui-replay` compares independent owner edits for the 17 shared
+purposes in the report. It follows conditional class branches, counts real
+applications in Chromium and identifies the four JavaScript-only sites.
+`test_conditional_action_classes` checks the Resume, Pair workouts and
+Dashboard alternatives. `test_finish_refresh_after_another_tab_times_a_different_option`
+and `test_finished_report` change and restore Refresh session and sheet
+error outlines. `test_shared_field_spacing` covers the two generated field
+sites. `test_shared_panel_padding` verifies responsive spacing in Settings
+and all three editors including both densities at 375 px. The [report](../ui-verification.md#production-response-replay)
+distinguishes replay from live interaction. `test_invalid_picker_classification`
+covers two field errors and embedded retry. `test_unfollowed_program_with_unmatched_workout`
+covers Follow and equipment advice. `test_scheduled_unweighted_repeat` checks
+the Dashboard receipt and the next Session’s repetition cue. The publication
+journey checks Progress by copy after a second copy.
+
+`test_every_range_has_a_current_owner` and
+`test_even_unchanged_unowned_markup_is_rejected` replace checks for shrinking,
+splitting, moving or relabeling outstanding migration ranges. The gallery
+no longer presents a legacy list. The existing counts below describe the
+individual migration revisions. See the [final inventory](../ui-verification.md)
+for current totals. Disposable changes in `test_new_control_inside_an_existing_macro_requires_an_owner`,
+`test_new_control_inside_an_existing_renderer_requires_an_owner` and
+`test_parent_cannot_mask_a_shared_control` exercise
+unregistered HTML, browser-created controls and caller overrides using
+tags (including uppercase and escaped names), attributes, pseudo-classes
+and selector lists with explicit local and CI fixture bases.
+
 `test_find_session_set_controls` resolves the editor and renderer owners
 with no #444 migration work. `test_set_stepper_rejects_local_field_override`
 rejects a local padding mask. The training frame and renderer checks reject
@@ -634,8 +676,7 @@ a second registered definition.
 the editor ranges.
 `test_editor_loads_only_its_registered_renderer_inside_its_macro` rejects
 moved, duplicate, inline or substituted scripts.
-`test_only_retired_layout_selectors_transfer_once_to_their_owner` and
-`test_retired_viewport_selector_cannot_be_claimed_through_metadata` check scroll
+`test_retired_viewport_selector_cannot_be_claimed_through_metadata` checks scroll
 lock ownership.
 
 ### Publication review (#431)
@@ -670,9 +711,6 @@ from the adjacent tabs. The publication controls wrap independently of the
 single heading action and empty-state links, so their alignment has its own
 migrating CSS registration under #429.
 
-For #455, `test_registered_call_can_split_a_legacy_range_without_reusing_lines`
-checks that only untouched lines in order can surround a migration.
-
 ### Site shell and account controls (#428)
 
 `test_registered_site_shell` finds the shared heading, account template,
@@ -703,16 +741,7 @@ still need human review.
 base. The index lists 879 remaining ranges and 36 registrations. Of the
 14 remaining #426 ranges, mobile tools moved to draft-tools. The other
 13 retain their source identity under the picker (#432), Workout (#434)
-and Program (#435) tickets. `test_migration_totals_and_duplicates`
-reconciles counts and checks that no #426 entry remains in the index.
-
-`test_interleaved_migration_preserves_whole_lines_in_one_range` rejects
-partial lines, edits, insertion, duplication, reversal and range crossing.
-`test_reassign_only_residual_work_of_a_retired_issue` rejects changing
-an active label or replacing the source during reassignment.
-`test_only_retired_layout_selectors_transfer_once_to_their_owner` and
-`test_shared_layout_can_consolidate_existing_control_states` reject extra
-copies, new parent selectors and new states.
+and Program (#435) tickets. The historical transfer checks retired in #447.
 
 ### Shared form controls (#425)
 
@@ -1245,8 +1274,7 @@ fixed choices, the reminder date subform, search, notes and confirmations.
 `test_follow_response_paths` traced a Progress partial, Exercise selection,
 the error page and start conflict to their handlers.
 `test_reconcile_frontend_sources` accounted for 137 templates, 14 authored
-stylesheets and 13 application scripts. `test_migration_totals_and_duplicates`
-checked the area counts and paired editor empty states.
+stylesheets and 13 application scripts in the original review.
 `test_reproduce_component_index` matched both runs to [the index](../ui.md).
 `test_find_styles_by_rollout` matched selectors to destinations for search,
 previews, filters, reminders, editors, publication, Progress and Session states.
@@ -1271,9 +1299,9 @@ class and HTML inputs, parent selectors and extra exclusions.
 `test_stale_index` identify invalid IDs, references, missing documentation,
 obsolete examples, new retired calls and the regeneration command.
 `test_private_markup_and_named_variants`, `test_private_styles`,
-`test_first_caller`, `test_composition` and `test_migrate_part_of_range`
+`test_first_caller` and `test_composition`
 accept private rules, bounded sizing, a named variant, registered CSS
-and JS with first callers, nested calls and a shrinking exception.
+and JS with first callers and nested calls.
 `test_commit_snapshot` accepts a good index despite a broken working copy
 and rejects a bad staged line despite a local repair.
 `test_css_definition_is_not_a_caller`, `test_css_example_must_apply_the_class`
@@ -1307,7 +1335,7 @@ behavior differences still need human review.
 `make check-commit` with no uv on PATH. A stand-in installer checks the
 pinned version and records the gallery check in each case.
 
-`test_gallery_links` checks index links and the legacy label.
+`test_gallery_links` checks index links and the absence of the legacy list.
 `test_registered_gallery_example`, `test_orphan_gallery_example` and
 `test_broken_gallery_state_identifies_component` check a disposable
 registration, missing, empty and unlisted files and a broken second state.

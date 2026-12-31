@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_main_navigation_propagation` follows all five destinations with
+lowercased labels, then verifies the original links and active state.
+
 ### Active Session entry and navigation (#443)
 
 `test_training_options_and_resume` minimizes to Dashboard and reopens the

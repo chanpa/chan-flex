@@ -11,7 +11,8 @@ from PIL import Image, ImageChops
 from playwright.async_api import Page, expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
-from ui_probe import build_probe, build_probes, input_dialog_probe as input_dialog_probe
+from ui_probe import build_probe
+from ui_probe import input_dialog_probe as input_dialog_probe
 
 from app.db.models import (
     Program,
@@ -743,21 +744,34 @@ def wider_draft_focus(tmp_path_factory):
     )
 
 
-async def test_shared_draft_focus(ui_page, wider_draft_focus):
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_shared_draft_focus(ui_page, wider_draft_focus, theme, width):
     page = ui_page
-    await page.route(
-        "**/static/styles.css*", lambda route: route.fulfill(path=wider_draft_focus)
-    )
-    for section, label, multiline in (
-        ("programs", "Program name", "Description"),
-        ("workouts", "Workout name", "Notes"),
-    ):
-        await page.goto(f"/{section}/new")
-        await page.keyboard.press("Tab")
-        for field in (label, multiline):
-            control = page.get_by_label(field).first
-            await control.focus()
-            await expect(control).to_have_css("outline-width", "6px", timeout=1500)
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    pattern = "**/static/styles.css*"
+    for size in ("2px", "6px", "2px"):
+        if size == "6px":
+            await page.route(
+                pattern, lambda route: route.fulfill(path=wider_draft_focus)
+            )
+        else:
+            await page.unroute(pattern)
+        for section, label, multiline in (
+            ("programs", "Program name", "Description"),
+            ("workouts", "Workout name", "Notes"),
+            ("exercises", "Exercise name", "Description"),
+        ):
+            await page.goto(f"/{section}/new")
+            await page.keyboard.press("Tab")
+            for field in (label, multiline):
+                control = page.get_by_label(field).first
+                await control.focus()
+                await expect(control).to_have_css("outline-width", size, timeout=1500)
+            brand = page.get_by_role("link", name="CHAN FLEX", exact=True)
+            await brand.focus()
+            await expect(brand).to_have_css("outline-width", "2px")
 
 
 async def test_recovery_input_dialog(ui_page, visual_history, browser_now, monkeypatch):
@@ -824,7 +838,7 @@ async def test_shared_input_dialog_change(
         await page.get_by_role("button", name="Create workout").click()
     workout = page.url
 
-    async def check(radius, saved=""):
+    async def check(radius, saved, next_value):
         await page.goto(program)
         trigger = page.get_by_role("button", name="Recovery")
         await trigger.click()
@@ -840,13 +854,18 @@ async def test_shared_input_dialog_change(
         await expect(days).to_be_focused()
         await page.keyboard.press("Escape")
         await expect(trigger).to_be_focused()
-        if radius == "32px":
-            await trigger.click()
-            await expect(days).to_have_value("")
-            await days.fill("2")
-            await expect(dialog.get_by_role("status")).to_contain_text("Return")
+        await trigger.click()
+        await expect(days).to_have_value(saved)
+        await days.fill(next_value)
+        await expect(dialog.get_by_role("status")).to_contain_text("Return")
+        async with page.expect_navigation():
             await save.click()
-            await expect(trigger).to_contain_text("2 rest days")
+        await expect(trigger).to_contain_text(f"{next_value} rest days")
+        await page.reload()
+        await trigger.click()
+        await expect(days).to_have_value(next_value)
+        await page.keyboard.press("Escape")
+        await expect(trigger).to_be_focused()
         controls = []
         for url, opener, close in (
             (program, "Progression", "Close"),
@@ -875,12 +894,12 @@ async def test_shared_input_dialog_change(
                 await expect(page.locator("form[data-submitted]")).to_have_count(0)
         return controls
 
-    before = await check("20px")
+    before = await check("20px", "", "3")
     pattern = "**/static/styles.css*"
     await page.route(pattern, lambda route: route.fulfill(path=rounder_input_dialog))
-    assert await check("32px") == before
+    assert await check("32px", "3", "2") == before
     await page.unroute(pattern)
-    assert await check("20px", saved="2") == before
+    assert await check("20px", "2", "3") == before
 
 
 async def test_recovery_short_viewport(ui_page, visual_history):
@@ -906,21 +925,18 @@ async def test_recovery_short_viewport(ui_page, visual_history):
 
 @pytest.fixture(scope="module")
 def roomier_fields(tmp_path_factory):
-    return build_probes(
-        tmp_path_factory,
-        [
-            (
-                "base.css",
-                "calc(0.625rem + var(--field-extra",
-                "calc(1.375rem + var(--field-extra",
-            ),
-            (
-                "base.css",
-                "height:46px; padding:0 12px;",
-                "height:46px; padding:4px 12px;",
-            ),
-        ],
-    )
+    return {
+        "field": build_probe(
+            tmp_path_factory,
+            "calc(0.625rem + var(--field-extra",
+            "calc(1.375rem + var(--field-extra",
+        ),
+        "select": build_probe(
+            tmp_path_factory,
+            "height:46px; padding:0 12px;",
+            "height:46px; padding:4px 12px;",
+        ),
+    }
 
 
 async def check_padding(area, control, expected):
@@ -935,7 +951,8 @@ async def check_padding(area, control, expected):
 async def test_masked_field_diagnostic(ui_page, roomier_fields):
     page = ui_page
     await page.route(
-        "**/static/styles.css*", lambda route: route.fulfill(path=roomier_fields)
+        "**/static/styles.css*",
+        lambda route: route.fulfill(path=roomier_fields["field"]),
     )
     await page.goto("/programs/new")
     name = page.get_by_label("Program name")
@@ -951,11 +968,12 @@ async def test_masked_field_diagnostic(ui_page, roomier_fields):
     await check_padding("Program name", name, 22)
 
 
-async def measure_fields(page, program_id, width, changed=False):
+async def measure_fields(page, program_id, width, phase=None):
     records = {}
     draft = 10 if width == 390 else 12
 
     async def check(area, control, baseline=10, increase=12):
+        changed = phase == ("select" if baseline == 0 else "field")
         expected = baseline + (increase if changed else 0)
         records[area] = await check_padding(area, control, expected)
 
@@ -1046,7 +1064,9 @@ async def measure_fields(page, program_id, width, changed=False):
     await role.select_option("supplementary")
     await check("Program reminder", page.get_by_label("Remind me every"), draft)
     await page.get_by_role("button", name="New workout").click()
-    await workout("Nested Workout", page.frame_locator("#child-editor iframe"))
+    child = page.frame_locator("#child-editor iframe")
+    await expect(child.get_by_label("Workout name")).to_be_focused()
+    await workout("Nested Workout", child)
     await page.goto(f"/programs/{program_id}/workouts/new")
     await fields("Add from Library", page.locator("aside"), "source_id role")
     for name in ("source_id", "role"):
@@ -1102,8 +1122,69 @@ async def test_shared_field_spacing(
     args = page, visual_history["program_id"], width
     baseline = await measure_fields(*args)
     pattern = "**/static/styles.css*"
-    await page.route(pattern, lambda route: route.fulfill(path=roomier_fields))
-    changed = await measure_fields(*args, changed=True)
-    assert changed["Save time zone"] == baseline["Save time zone"]
-    await page.unroute(pattern)
+    for phase, path in roomier_fields.items():
+        await page.route(
+            pattern,
+            lambda route: route.fulfill(
+                path=path, headers={"cache-control": "no-store"}
+            ),
+        )
+        changed = await measure_fields(*args, phase=phase)
+        assert changed["Save time zone"] == baseline["Save time zone"]
+        await page.unroute(pattern)
     assert await measure_fields(*args) == baseline
+
+
+@pytest.fixture(scope="module")
+def roomier_panels(tmp_path_factory):
+    return build_probe(
+        tmp_path_factory, "--panel-padding: 26px", "--panel-padding: 32px"
+    )
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [375, 390, 1280])
+async def test_shared_panel_padding(ui_page, roomier_panels, theme, width):
+    page = ui_page
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    pattern = "**/static/styles.css*"
+    for extra in (0, 6, 0):
+        if extra:
+            await page.route(pattern, lambda route: route.fulfill(path=roomier_panels))
+        else:
+            await page.unroute(pattern)
+        for path, selector, count, normal in (
+            ("/settings", "main .panel", 4, 18 if width <= 780 else 26),
+            (
+                "/exercises/new",
+                ".panel[data-density=draft]",
+                2,
+                16 if width <= 780 else 25,
+            ),
+            (
+                "/programs/new",
+                "#program-draft .panel",
+                3,
+                {375: 12, 390: 16, 1280: 25}[width],
+            ),
+            (
+                "/workouts/new",
+                "#workout-draft .panel",
+                2,
+                {375: 12, 390: 16, 1280: 25}[width],
+            ),
+        ):
+            await page.goto(path)
+            panels = page.locator(selector)
+            await expect(panels).to_have_count(count)
+            padding = await panels.evaluate_all(
+                "nodes => nodes.map(node => getComputedStyle(node).padding)"
+            )
+            expected = [f"{normal + extra}px"] * count
+            if path == "/programs/new":
+                expected[-1] = f"{14 + extra}px {normal + extra}px"
+            assert padding == expected, (path, extra, padding)
+            await expect(
+                page.get_by_role("link", name="CHAN FLEX", exact=True)
+            ).to_have_css("padding", "0px")

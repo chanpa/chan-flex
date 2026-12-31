@@ -16,6 +16,19 @@ ROOT = Path(__file__).resolve().parents[1]
 START = dict(branch="test", worktree="/repo", base="a" * 40, head="a" * 40, depends=[])
 
 
+@pytest.mark.parametrize("group", ["alternatives", "progress", "remaining"])
+def test_browser_groups_that_rebuild_stylesheets_install_node_dependencies(group):
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+    browser = workflow.split("\n  browser:\n", 1)[1].split(
+        "      - name: Run Chromium tests"
+    )[0]
+    matrix, setup = browser.split("      - uses: actions/setup-node@", 1)
+    condition = setup.split("if: ", 1)[1].splitlines()[0]
+    assert f"{condition} && 'browser-deps' || 'install-chromium'" in setup
+    flag = condition.removeprefix("matrix.")
+    assert f"- group: {group}\n            {flag}: true" in matrix
+
+
 @pytest.mark.parametrize("overlap", [True, False])
 def test_order_and_review_gates(overlap):
     batch = initialize([1, 2, 3], overlap)

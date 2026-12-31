@@ -58,8 +58,15 @@ class ClassExample(HTMLParser):
             # The index includes literal Jinja alternatives. Registered examples
             # still require the class itself.
             branch = r"""(?:{{\s*|\belse\s+)["']([^"']+)["']"""
-            if self.token in re.findall(branch, classes):
-                self.found = True
+            alternatives = [classes] + [
+                value for name, value in attrs if name == "jinja-class" and value
+            ]
+            for value in alternatives:
+                if self.token in value.split() or any(
+                    self.token in alternative.split()
+                    for alternative in re.findall(branch, value)
+                ):
+                    self.found = True
 
 
 JS_TOKENS = re.compile(
@@ -85,7 +92,15 @@ def example_source(caller, lines, class_example):
 
         return JS_TOKENS.sub(javascript, source)
     if caller.startswith("templates/"):
-        return re.sub(r"{#.*?#}|<!--.*?-->", blank, source, flags=re.S)
+        source = re.sub(r"{#.*?#}|<!--.*?-->", blank, source, flags=re.S)
+        if not class_example:
+            # Follow call sites through literal Jinja "from ... import X as Y".
+            for imports in re.findall(
+                r"{%-?\s*from\s+[^%]+?\s+import\s+([^%]+)%}", source
+            ):
+                for name, alias in re.findall(r"(\w+)\s+as\s+(\w+)", imports):
+                    source = re.sub(rf"(?<![.\w]){alias}(?=\()", name, source)
+        return source
     return source
 
 
@@ -128,25 +143,30 @@ def is_example(entry, caller, lines, line, *, allow_conditional=False):
     if caller.startswith("templates/"):
         # A class attribute can be on a continuation line of an opening tag.
         markup = ClassExample(line, entry["consumer"], allow_conditional)
+        if allow_conditional:
+            # Mutually exclusive class attributes are separate index sites.
+            # Preserve line numbers when removing the surrounding Jinja tags.
+            source = re.sub(
+                r"({%-?\s*(?:else|elif)\b[^%]*%}\s*)class(?=\s*=)",
+                r"\1jinja-class",
+                source,
+                flags=re.S,
+            )
+            source = re.sub(r"{%.*?%}", blank, source, flags=re.S)
         markup.feed(source)
         return markup.found
     return False
 
 
-def registrations(registry, files, owners, template_references):
+def registrations(registry, files, owners):
     unknown = registry.keys() - {
         "ledger",
         "component",
-        "rollout",
-        "provenance",
         "dialog",
         "duplicates",
     }
     if unknown:
         raise ValueError(f"remove unsupported sections {sorted(unknown)}")
-    for path in template_references:
-        if path not in files:
-            raise ValueError(f"register missing template or fix reference to {path}")
     for source in registry["dialog"]["source"]:
         location(files, "dialog", "source", source)
     verify("dialog", registry["dialog"]["verify"])
@@ -198,7 +218,7 @@ def registrations(registry, files, owners, template_references):
                 raise ValueError(f"{key}: add an example to {scenario}")
         if extras:
             raise ValueError(f"{key}: remove unsupported fields {sorted(extras)}")
-        if entry["status"] not in {"current", "deprecated", "migrating"}:
+        if entry["status"] not in {"current", "deprecated"}:
             raise ValueError(f"{key}: correct status")
         token = entry["consumer"]
         if token in tokens:
@@ -216,3 +236,30 @@ def registrations(registry, files, owners, template_references):
                 f"{key}: replace obsolete example {entry['example']} with a real caller"
             )
         verify(key, entry["verify"])
+
+
+def check_reachable(files, references):
+    for path in references:
+        if path not in files:
+            raise ValueError(f"register missing source or fix reference to {path}")
+    # None denotes a route or application response. A dormant cycle of
+    # includes cannot make its own examples count as production callers.
+    reached = {None, "input_styles.css"}
+    pending = {
+        path
+        for path in files
+        if path.startswith(("templates/", "static/"))
+        or ("input_styles.css" in files and path.endswith(".css"))
+    } - reached
+    while pending:
+        found = {
+            path
+            for path in pending
+            if any(caller in reached for caller, _ in references.get(path, ()))
+        }
+        if not found:
+            raise ValueError(
+                f"remove orphan sources or restore production calls to {sorted(pending)}"
+            )
+        pending -= found
+        reached.update(found)

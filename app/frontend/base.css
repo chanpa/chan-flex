@@ -833,7 +833,7 @@ body > main:has(.collection-heading .breadcrumbs, .breadcrumbs + .home-heading) 
     border: 1px solid var(--panel-border);
     box-shadow: var(--panel-shadow);
     border-radius: var(--panel-radius);
-    padding: 26px;
+    --panel-padding: 26px; padding: var(--panel-padding);
 }
 .headline, h1.display {
     font-family: Anton, Impact, sans-serif;
@@ -843,7 +843,7 @@ body > main:has(.collection-heading .breadcrumbs, .breadcrumbs + .home-heading) 
     overflow-wrap: anywhere;
 }
 @media (width <= 780px) {
-    .panel { padding: 18px; }
+    .panel { padding: calc(var(--panel-padding) - 8px); }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -999,12 +999,12 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
     .checkbox-option[data-compact] { min-height:42px; }
 }
 
-.panel[data-density=draft] { padding:25px; border-radius:17px; }
-@media (max-width:780px) {
-    .panel[data-density=draft] { padding:16px; }
+.panel[data-density=draft] { border-radius:17px; }
+.panel[data-density=draft], .panel[data-density=builder] {
+    padding:calc(var(--panel-padding) - 1px);
 }
-@media (max-width:365px) {
-    .panel[data-density=draft] { padding:12px; }
+@media (max-width:780px) {
+    .panel[data-density=draft], .panel[data-density=builder] { padding:calc(var(--panel-padding) - 10px); }
 }
 
 .btn-primary[data-start] { @apply min-h-11 w-full sm:px-8; }
@@ -1256,3 +1256,11 @@ html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-ch
 .btn-primary[data-timer-action] { background:var(--tint); color:var(--accent); }
 .btn-ghost[data-timer-action="start"] { background:var(--accent-wash); color:var(--accent); }
 .btn-ghost[data-cardio-action] { margin-top:12px; }
+
+@media (max-width:365px) {
+    .panel[data-density=draft] { padding:calc(var(--panel-padding) - 14px); }
+}
+@media (max-width:375px) {
+    .panel[data-density=builder] { padding:calc(var(--panel-padding) - 14px); }
+}
+.panel[data-recovery] { padding-block:calc(var(--panel-padding) - 12px); }

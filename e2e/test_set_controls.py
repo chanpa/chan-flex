@@ -50,11 +50,11 @@ async def test_set_control_propagation(browser, browser_app, theme, width, monke
     await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
     url = f"{browser_app['base_url']}/programs/{program}/workouts/{workout}"
 
-    async def visit(edited=False):
+    async def visit(edited=False, *, script=False):
         prefix = "★ " if edited else ""
         notes = "✎ Notes & discomfort" if edited else "Notes & discomfort"
         rating = "◆ No rating" if edited else "No rating"
-        saved = "recorded ·" if edited else "saved ·"
+        saved = "recorded ·" if script else "saved ·"
         await page.goto(url)
         await start_workout(page.get_by_role("button", name="Start"))
         await expect(page.locator("html")).to_have_class(
@@ -143,17 +143,18 @@ async def test_set_control_propagation(browser, browser_app, theme, width, monke
     baseline = await visit()
     with monkeypatch.context() as patch:
         patch.setattr(templates, "env", changed_controls())
-        script = Path("app/frontend/static/session-review.js").read_text()
-        path = "**/static/session-review.js*"
-        await page.route(
-            path,
-            lambda route: route.fulfill(
-                body=script.replace(" saved · ", " recorded · "),
-                content_type="text/javascript",
-                headers={"cache-control": "no-store"},
-            ),
-        )
         assert await visit(True) == baseline
-        await page.unroute(path)
+    script = Path("app/frontend/static/session-review.js").read_text()
+    path = "**/static/session-review.js*"
+    await page.route(
+        path,
+        lambda route: route.fulfill(
+            body=script.replace(" saved · ", " recorded · "),
+            content_type="text/javascript",
+            headers={"cache-control": "no-store"},
+        ),
+    )
+    assert await visit(script=True) == baseline
+    await page.unroute(path)
     assert await visit() == baseline
     await page.close()

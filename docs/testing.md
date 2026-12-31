@@ -382,8 +382,9 @@ pass focused Python and Chromium paths to one pytest invocation after
 `make browser-deps`.
 
 The first browser run installs Playwright's Chromium headless shell.
-CI uses `make browser-deps` for the two groups that need local screenshot
-fonts and `make install-chromium` for the others. Each runner checks that
+CI runs `make browser-deps` for alternatives, progress and remaining to
+install Tailwind for stylesheet probes and local fonts for screenshots.
+Other groups run `make install-chromium`. Each runner checks that
 Chromium launches and installs system dependencies if that check fails.
 Each worker serves its temporary SQLite database in a local Uvicorn
 thread. Tests leave `chanflex.db` alone and use local sign-in.

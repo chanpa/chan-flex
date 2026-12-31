@@ -190,6 +190,7 @@ function bindNestedWorkout(state) {
     dialog.showModal();
   }
   dialog.onclose = () => {
+    if (dialog.open) return;
     frame.onload = null;
     frame.contentWindow.location.replace("about:blank");
   };

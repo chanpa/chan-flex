@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_main_navigation_propagation` compares the account control before,
+during and after the navigation edit, opens Log out and restores focus on Escape.
+
 ### Private Exercise editor (#433)
 
 `test_private_editor_keeps_parent_targets` creates a Personal Exercise in a

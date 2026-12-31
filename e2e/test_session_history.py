@@ -7,7 +7,7 @@ from browser_helpers import signed_in_page, submit_once
 from jinja2 import ChoiceLoader, DictLoader
 from playwright.async_api import expect
 from test_progress_visuals import change_chart_measure
-from ui_probe import build_probe
+from ui_probe import build_probe, check_created_control, outlined_class
 
 from app.frontend import templates
 
@@ -38,7 +38,7 @@ async def test_session_row_propagation(
     active = f'a[href="/sessions/{browser_app["active_session_id"]}"]'
     period = f"range=custom&start={day}&end={day}"
 
-    async def visit(marker=""):
+    async def visit(marker="", *, styled=False):
         controls = []
 
         async def check(scope):
@@ -52,7 +52,7 @@ async def test_session_row_propagation(
                 "rows => rows.map(row => getComputedStyle(row).boxShadow)"
             )
             assert shadows and all(
-                ("rgb(255, 0, 255)" in shadow) == bool(marker) for shadow in shadows
+                ("rgb(255, 0, 255)" in shadow) == styled for shadow in shadows
             ), shadows
             for title in await scope.locator(
                 ".history-attempt:visible h3"
@@ -123,20 +123,28 @@ async def test_session_row_propagation(
     with monkeypatch.context() as patch:
         overlay = ChoiceLoader([DictLoader({owner: edited}), loader])
         patch.setattr(templates, "env", templates.env.overlay(loader=overlay))
-        await page.route(
-            "**/static/styles.css*",
-            lambda route: route.fulfill(
-                path=row_styles, headers={"cache-control": "no-store"}
-            ),
-        )
         assert await visit("★") == baseline
-        await page.unroute("**/static/styles.css*")
+    await page.route(
+        "**/static/styles.css*",
+        lambda route: route.fulfill(
+            path=row_styles, headers={"cache-control": "no-store"}
+        ),
+    )
+    assert await visit(styled=True) == baseline
+    await page.unroute("**/static/styles.css*")
     assert await visit() == baseline
+
+
+@pytest.fixture(scope="module")
+def recovery_styles(tmp_path_factory):
+    return outlined_class(tmp_path_factory, "panel")
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize("width", [390, 1280])
-async def test_finished_report(browser, browser_app, theme, width, monkeypatch):
+async def test_finished_report(
+    browser, browser_app, recovery_styles, theme, width, monkeypatch
+):
     page = await signed_in_page(browser, browser_app, width)
     await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
     base = browser_app["base_url"]
@@ -178,6 +186,12 @@ async def test_finished_report(browser, browser_app, theme, width, monkeypatch):
     await expect(sheet.get_by_role("status")).to_have_text("Loading…")
     await route.abort()
     await expect(sheet.get_by_role("alert")).to_contain_text("Could not verify targets")
+    await check_created_control(
+        page,
+        sheet.get_by_role("alert"),
+        sheet.get_by_role("button", name="Close"),
+        recovery_styles,
+    )
     await expect(sheet.get_by_role("button", name="Close")).to_be_focused()
     await page.keyboard.press("Escape")
     await expect(link).to_be_focused()

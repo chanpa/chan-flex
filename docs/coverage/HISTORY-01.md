@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_session_row_propagation` follows the shared title and shadow
+through Sessions, Dashboard and Progress while the Active Session retains Resume.
+
 ### Review and Finish (#446)
 
 `test_dashboard_visit` checks the Sessions breadcrumb on the reloaded Practice

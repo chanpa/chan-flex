@@ -102,23 +102,17 @@ def test_reconcile_frontend_sources():
                 assert len(ranges) > 1, name
 
 
-def test_migration_totals_and_duplicates():
+def test_every_range_has_a_current_owner():
     import tomllib
-    from collections import Counter
 
     registry = tomllib.loads((ROOT / "docs/ui.toml").read_text())
-    gaps = Counter(
-        label.split()[0]
-        for regions in registry["ledger"].values()
-        for label in regions.values()
-        if label.startswith("#")
-    )
-    index = generate()
-    for issue, count in gaps.items():
-        assert f"| {issue} | {count} |" in index
-    assert "programs/new.html" in index and "workouts/new.html" in index
-    assert "draft-empty" in index and "#426" not in index
-    assert "#429" not in gaps and "429" not in registry["rollout"]
+    assert "rollout" not in registry and "provenance" not in registry
+    assert {e["status"] for e in registry["component"].values()} == {"current"}
+    owners = {
+        label for spans in registry["ledger"].values() for label in spans.values()
+    }
+    assert owners == {"@" + key for key in registry["component"]}
+    assert "Remaining migration" not in generate()
 
 
 def test_reproduce_component_index():
@@ -200,7 +194,7 @@ def test_gallery_links():
     action = index.split("### primary-action")[1].split("\n###")[0]
     assert "http://127.0.0.1:8023/#primary-action" in action
     assert "gallery/primary-action.html" in action
-    assert "Legacy" in index.split("## Source ledger")[1]
+    assert "Legacy" not in index.split("## Source ledger")[1]
 
 
 def test_foundation_consumers_use_classes():
@@ -224,7 +218,7 @@ def test_foundation_consumers_use_classes():
 
 def test_find_shared_foundations():
     index = generate()
-    assert "| #424 | 0 |" in index
+    assert "#424 " not in index
     for owner, tokens in {
         "theme": ["--lime", "--accent", "--focus", "--chart", "--record-gold"],
         "typography": ["Barlow", "Anton"],
@@ -266,6 +260,8 @@ def test_find_shared_draft_components():
     assert "sessions/_cardio.html" not in consumers
     empty = index.split("### draft-empty\n")[1].split("\n###")[0]
     assert "components/draft_actions.html" in empty and "draft-items" in empty
+    assert "gallery/draft-empty.html" in empty and "Program, Workout" in empty
+    assert "program_editor.html#L65" in empty and "workout_editor.html#L149" in empty
     for component in ("draft-items", "draft-actions"):
         entry = index.split(f"### {component}\n")[1].split("\n###")[0]
         assert (
@@ -749,4 +745,63 @@ def test_find_training_review_and_decisions():
         for term in terms:
             assert term in entry
     assert "#446 " not in index
-    assert "| **Total** | **0** |" in index
+    assert "owned ranges" in index
+
+
+def test_follow_renamed_imports_to_production_calls():
+    index = generate()
+    for component, caller in (
+        ("icon", "home/_week.html#L67"),
+        ("icon", "components/ui.html#L10"),
+        ("personal-program-facts", "components/library_cards.html#L77"),
+    ):
+        section = index.split(f"### {component}\n")[1].split("\n###")[0]
+        consumers = section.split("**Consumers**")[1]
+        assert caller in consumers
+
+
+def test_follow_each_source_to_a_production_entry_point():
+    import re
+
+    inventory = generate().split("## Source ledger")[1]
+    paths = {}
+    for section in inventory.split("### `")[1:]:
+        name, _, body = section.partition("`\n")
+        references = body.split("\n- [")[0]
+        paths[name] = re.findall(r"\]\(\.\./app/([^#]+)#", references)
+    reachable = {"frontend/input_styles.css", "application.py"}
+    reachable.update(
+        ref for refs in paths.values() for ref in refs if ref.startswith("routes/")
+    )
+    # Follow the links outwards from entry points, excluding isolated cycles.
+    while (
+        targets := {
+            "frontend/" + name
+            for name, refs in paths.items()
+            if reachable.intersection(refs)
+        }
+        - reachable
+    ):
+        reachable.update(targets)
+    assert not [name for name in paths if "frontend/" + name not in reachable]
+
+
+def test_conditional_action_classes():
+    index = generate()
+    for owner, callers in {
+        "primary-action": [
+            "components/resume.html:20",
+            "components/resume.html:22",
+            "components/resume.html:24",
+            "home/_workout_row.html:75",
+        ],
+        "secondary-action": [
+            "components/schedule.html:60",
+            "home/_workout_row.html:75",
+        ],
+    }.items():
+        links = (
+            index.split(f"### {owner}\n")[1].split("**Consumers** ")[1].splitlines()[0]
+        )
+        for caller in callers:
+            assert f"[{caller}]" in links

@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_set_control_propagation` follows shared changes into live fields
+and cloned corrections, then verifies restoration with Order unchanged.
+
 ### Review and Finish (#446)
 
 `test_review_waits_for_prior_sets` holds a Log request or correction across the

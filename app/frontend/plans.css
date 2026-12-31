@@ -226,7 +226,7 @@ body > main:has(> .plan-cover) {
 .plan-preferences small { display: block; color: var(--muted); font-size: 13px; font-weight: 500; }
 .plan-close { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--soft); }
 .plan-close:hover { color: var(--accent); }
-:is(.home-schedule,.workout-settings,.plan-management,#assign-workout,#exercise-editor) :is(.btn-primary,.btn-ghost) {
+:is(.plan-management,#assign-workout,#exercise-editor) :is(.btn-primary,.btn-ghost) {
     display: inline-flex;
     justify-content: center;
     align-items: center;

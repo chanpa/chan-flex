@@ -96,7 +96,10 @@ async def test_plans_two_walks_around_a_lift(browser, browser_app):
     await page.get_by_role("button", name="Create Workout").click()
 
     async def select_exercise(name):
-        await page.get_by_placeholder("Search exercises...").fill(name)
+        search = page.get_by_placeholder("Search exercises...")
+        await expect(search).to_be_visible()
+        await page.wait_for_load_state("domcontentloaded")
+        await search.fill(name)
         await (
             page.locator("#exercise-results")
             .get_by_role("button", name=name)
@@ -368,10 +371,12 @@ async def test_cancel_workout_keeps_saved_exercise(browser, browser_app):
     await page.get_by_role("button", name="Add Exercise").click()
     await page.get_by_role("button", name="New private Exercise").click()
     editor = page.frame_locator('iframe[title="New private Exercise"]')
+    await expect(editor.get_by_label("Exercise Name")).to_be_focused()
     await editor.get_by_role("button", name="Cancel").press("Enter")
     await expect(page.locator("#private-editor")).to_be_hidden()
     await expect(page.get_by_label("Workout Name")).to_have_value("Unsaved strength")
     await page.get_by_role("button", name="New private Exercise").click()
+    await expect(editor.get_by_label("Exercise Name")).to_be_focused()
     await editor.get_by_label("Exercise Name").fill("Saved private press")
     await editor.get_by_role("combobox", name="Equipment").select_option("bodyweight")
     await editor.locator('[data-region="chest"]').click()

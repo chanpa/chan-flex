@@ -20,29 +20,9 @@
                 <p class="text-muted text-sm">
                     {{ 'Pausing keeps your place.' if status.established else 'Finish or abandon your session before pausing.' }}
                 </p>
-            {% elif first_workout is defined and first_workout %}
-                <p
-                    class="text-muted text-sm truncate"
-                    title="{{ first_workout.name }}"
-                >
-                    {{ first_workout.name }}
-                </p>
             {% endif %}
         </div>
-        {% if first_workout is defined and first_workout %}
-            <form
-                method="post"
-                action="/programs/{{ program.id }}/workouts/{{ first_workout.id }}/start"
-            >
-                <button
-                    class="btn-primary"
-                    type="submit"
-                    aria-label="Start {{ first_workout.name }}"
-                >
-                    {{ glyph("play",17) }} Start
-                </button>
-            </form>
-        {% elif status.run_action and not program_detail %}
+        {% if status.run_action and not program_detail %}
             {% include "programs/_pause.html" %}
         {% endif %}
     </div>
