@@ -983,6 +983,7 @@ async def measure_fields(page, program_id, width, changed=False):
         await editor.get_by_role("button", name="Add exercises").click()
         await editor.get_by_role("button", name="New private Exercise").click()
         child = editor.frame_locator('iframe[title="New private Exercise"]')
+        await expect(child.get_by_label("Exercise name")).to_be_focused()
         await exercise(area + " private", child)
         await child.get_by_role("button", name="Cancel").press("Enter")
         search = editor.get_by_role("searchbox")

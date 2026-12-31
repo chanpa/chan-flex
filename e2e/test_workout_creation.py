@@ -184,6 +184,8 @@ async def test_mixed_draft(browser, browser_app, nested):
     await choose("Add Exercise", "Playwright Bench Press")
     await draft.get_by_role("button", name="Add 1 exercise").click()
     await draft.get_by_label("Load (kg)").fill("52.5")
+    await draft.get_by_label("Rest (s)").fill("75")
+    await draft.get_by_label("Coaching notes").fill("Pause on chest")
     await choose("Add alternative", "Planning Treadmill Walk")
     await draft.get_by_role("button", name="Collapse targets").click()
     first = draft.locator("#positions summary").first
@@ -195,6 +197,9 @@ async def test_mixed_draft(browser, browser_app, nested):
     await save.click()
     await expect(error).to_contain_text("Exercise 1, choice 2")
     await expect(duration).to_be_visible()
+    await expect(draft.locator(".draft-choice :focus")).to_contain_text(
+        "Planning Treadmill Walk"
+    )
     await draft.get_by_label("Reps", exact=True).fill("8")
     await expect(error).to_contain_text("Exercise 1, choice 2")
     await draft.get_by_role("button", name="Remove choice").first.click()
@@ -211,11 +216,42 @@ async def test_mixed_draft(browser, browser_app, nested):
     await expect(draft.locator("#draft-count")).to_have_text(
         "1 exercise · Varies by choice"
     )
+    await expect(first).to_be_focused()
+    choices = draft.locator(".draft-choice")
+    await draft.get_by_role("button", name="Move choice up").last.press("Enter")
+    await expect(choices.first.locator(":focus")).to_contain_text(
+        "Planning Treadmill Walk"
+    )
+    await expect(choices.first.get_by_label("Duration (hh:mm:ss)")).to_have_value(
+        "00:12:30"
+    )
+    await expect(choices.last.get_by_label("Load (kg)")).to_have_value("52.5")
+    await expect(choices.last.get_by_label("Coaching notes")).to_have_value(
+        "Pause on chest"
+    )
     if nested:
+        await draft.get_by_role("radio", name="Supplementary").check()
         await save.click()
-        await expect(page.locator("#placements summary")).to_contain_text(
-            "Evening training"
+        placement = page.locator("#placements summary")
+        await expect(placement).to_contain_text("Evening training")
+        await expect(placement).to_contain_text("Supplementary")
+        await placement.press("Enter")
+        await page.get_by_role("button", name="Edit workout").click()
+        await expect(draft.get_by_role("radio", name="Supplementary")).to_be_checked()
+        await first.press("Enter")
+        await expect(choices.first.get_by_label("Incline (%)")).to_have_value("2")
+        await expect(choices.last.get_by_label("Rest (s)")).to_have_value("75")
+        await expect(choices.last.get_by_label("Coaching notes")).to_have_value(
+            "Pause on chest"
         )
+    await draft.get_by_role("button", name="Move choice down").first.press("Enter")
+    await expect(choices.last.locator(":focus")).to_contain_text(
+        "Planning Treadmill Walk"
+    )
+    await expect(choices.first.get_by_label("Reps", exact=True)).to_have_value("8")
+    if nested:
+        await draft.get_by_role("button", name="Update workout").click()
+        await expect(page.locator("#child-editor")).to_be_hidden()
         return
     await choose("Add Exercise", "Playwright Bench Press")
     await page.get_by_role("button", name="Add 1 exercise").click()
