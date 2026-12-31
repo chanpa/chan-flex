@@ -5938,6 +5938,17 @@ html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-ch
   opacity: .65;
   cursor: progress;
 }
+@media (width > 780px) {
+  .history-attempt[data-day-result] {
+    padding-block: 16px;
+  }
+}
+.history-attempt[data-day-result]:last-child {
+  padding-bottom: 0;
+}
+.history-attempt[data-day-result] p {
+  line-height: 1.4;
+}
 .cardio-target {
   margin-top: 0;
 }
@@ -12353,16 +12364,6 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
     font-size: 14px;
   }
 }
-.training-day > div > a[href^="/sessions/"] {
-  padding-block: 16px;
-}
-.training-day > div > a[href^="/sessions/"]:last-child {
-  padding-bottom: 0;
-}
-.training-day > div > a[href^="/sessions/"] p {
-  color: var(--muted);
-  line-height: 1.4;
-}
 .training-day h3[data-scheduled] {
   font-weight: 700;
   font-size: 19px;
@@ -12480,31 +12481,6 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
   margin-top: 5px;
   font-size: 18px;
   font-weight: 700;
-}
-@media (width <= 780px) {
-  .training-day > div > a[href^="/sessions/"] {
-    gap: 11px;
-    padding-block: 14px;
-  }
-  .training-day > div > a[href^="/sessions/"] p {
-    font-size: 13px;
-  }
-  .training-day > div > a[href^="/sessions/"] > span:first-child {
-    width: 54px;
-    height: 52px;
-  }
-}
-@media (width <= 390px) {
-  .training-day > div > a[href^="/sessions/"] {
-    gap: 9px;
-  }
-  .training-day > div > a[href^="/sessions/"] > span:first-child {
-    width: 46px;
-    height: 46px;
-  }
-  .training-day > div > a[href^="/sessions/"] > svg {
-    width: 12px;
-  }
 }
 #setup-coverage progress {
   accent-color: var(--accent);

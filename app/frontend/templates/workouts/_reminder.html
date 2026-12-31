@@ -184,13 +184,22 @@
                 <div class="schedule-actions" data-reminder>
                     {{ schedule_save() }}
                     {% if rule.mode and rule.mode != "manual" %}
-                        <noscript><p>{{ reset_warning }}</p></noscript>
+                        <noscript>
+                            <p>{{ reset_warning }}</p>
+                            <button
+                                class="schedule-link"
+                                name="action"
+                                value="reset"
+                                formnovalidate
+                            >
+                                Reset schedule
+                            </button>
+                        </noscript>
                         <button
                             class="schedule-link"
-                            data-save-once
-                            name="action"
-                            value="reset"
-                            formnovalidate
+                            type="button"
+                            hidden
+                            data-reset-reminder
                             aria-haspopup="dialog"
                         >
                             Reset schedule

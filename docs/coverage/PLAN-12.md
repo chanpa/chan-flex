@@ -8,7 +8,10 @@ In both themes, `test_schedule_propagation` opens due and upcoming actions
 from Dashboard and Current, then checks the private and suggested weekday
 controls and cancels Reset. `test_reminder_open_before_enhancement` edits
 the interval while the script loads and saves the same three-day interval
-after the disclosure moves to the dialog. `test_manage_supplementary_reminder`
+after the disclosure moves to the dialog. With a saved two-day interval,
+Reset stays unavailable until the handler loads. Cancel restores focus and
+sends no POST. Only Save submits the reminder. With scripting off,
+`test_dashboard_visit` finds the warning and native Reset together. `test_manage_supplementary_reminder`
 checks Edit reminder, postponing until tomorrow and disabling reminders.
 
 ### Dashboard and Current (#438)

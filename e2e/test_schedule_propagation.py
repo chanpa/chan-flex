@@ -39,6 +39,9 @@ def schedule_templates():
             "preview": "Visit order<span",
         },
         "sessions/_visit.html": {"handoff": "{{ visit.queue[0].label }}"},
+        "sessions/_row.html": {
+            "finish": '<time datetime="{{ finished_local.isoformat() }}"'
+        },
         "home/_schedule.html": {"day": "{{ day[:3] }}"},
         "components/schedule.html": {
             "save": '{{ icon("check",18) }} Save schedule',
@@ -105,6 +108,19 @@ def schedule_styles(tmp_path_factory):
             edits.append(
                 (source, token, token + f" outline: {len(edits) + 3}px dotted magenta;")
             )
+    for token, changed in (
+        ("width: clamp(52px, 12vw, 72px);", "width: 64px;"),
+        ("width:46px; height:46px;", "width:40px; height:46px;"),
+        (
+            "gap: 14px;\n    padding-block: 14px;",
+            "gap: 18px;\n    padding-block: 14px;",
+        ),
+        (
+            ".history-attempt:not([hidden]) { gap:9px;",
+            ".history-attempt:not([hidden]) { gap:7px;",
+        ),
+    ):
+        edits.append(("sessions.css", token, changed))
     return build_probes(tmp_path_factory, edits)
 
 
@@ -228,6 +244,25 @@ async def test_schedule_propagation(
             await outlined(save, 4)
             await marked(save, "save")
             return trigger
+
+        await open_page("/")
+        today = page.get_by_role("button", name="Today,")
+        await today.press("Enter")
+        session = f'a[href="/sessions/{browser_app["current_session_id"]}"]'
+        await marked(sheet.locator(session), "finish")
+        if width == 390:
+            photo, gap = ("40px", "7px") if edited else ("46px", "9px")
+        else:
+            photo, gap = ("64px", "18px") if edited else ("72px", "14px")
+        recent = page.get_by_role("region", name="Recent Sessions")
+        for scope in (sheet, recent):
+            row = scope.locator(session)
+            await expect(row.locator(".history-photo")).to_have_css("width", photo)
+            await expect(row).to_have_css("gap", gap)
+            if scope == sheet:
+                await page.keyboard.press("Escape")
+                await expect(today).to_be_focused()
+        await expect(recent).not_to_contain_text("★finish")
 
         for assign, change in (("/", details), (details, "/")):
             await check_week(assign, "Flexible")
@@ -467,26 +502,49 @@ async def test_reminder_open_before_enhancement(browser, browser_app):
             workout + "/edit", form={"name": "Practice", "role": "supplementary"}
         )
     ).ok
+    assert (
+        await page.request.post(
+            workout + "/reminder", form={"mode": "days", "every": 2}
+        )
+    ).ok
     release = asyncio.Event()
 
     async def delayed(route):
         await release.wait()
         await route.continue_()
 
+    submissions = []
+    page.on(
+        "request",
+        lambda request: (
+            submissions.append(request) if request.method == "POST" else None
+        ),
+    )
     await page.route("**/static/schedule.js*", delayed)
     try:
         await page.goto(workout, wait_until="commit")
         await page.locator("summary").filter(has_text="My schedule").press("Enter")
         await page.get_by_label("Reminder cadence").select_option("days")
         await page.get_by_label("Interval size").fill("3")
+        reset = page.get_by_role("button", name="Reset schedule")
+        await expect(reset).to_have_count(0, timeout=1500)
         release.set()
         await page.wait_for_load_state()
+        await reset.press("Enter")
+        confirmation = page.get_by_role("dialog", name="Reset reminder?")
+        await confirmation.get_by_role("button", name="Cancel").press("Enter")
+        await expect(reset).to_be_focused()
+        assert not submissions
+        await expect(
+            page.locator("summary").filter(has_text="My schedule")
+        ).to_contain_text("Every 2 days")
         sheet = page.get_by_role("dialog", name="Workout reminder")
         await expect(sheet.get_by_label("Interval size")).to_have_value("3")
         await sheet.get_by_role("button", name="Save schedule").press("Enter")
         await expect(
             page.locator("summary").filter(has_text="My schedule")
         ).to_contain_text("Every 3 days")
+        assert [request.url for request in submissions] == [workout + "/reminder"]
     finally:
         release.set()
         await page.close()

@@ -21,7 +21,7 @@
                         method="post"
                         action="/visits/{{ visit.token }}/start"
                     >
-                        <button class="btn-primary" data-save-once>
+                        <button class="btn-primary" data-training-start>
                             {{ icon("repeat" if visit.retry else "play",17) }}
                             {{ "Retry Workout" if visit.retry else "Continue" }}
                         </button>

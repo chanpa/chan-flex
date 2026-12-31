@@ -634,6 +634,7 @@ no gallery examples.
 
 | Disposable change | Expected and observed uses |
 | --- | --- |
+| Mark the finish time in the day variant of [history-link](ui.md#history-link) and change shared photo width and row gap | The completed Dashboard day alone shows the time marker. Today and Recent Sessions both move from 46/9 to 40/7 px on phones and from 72/14 to 64/18 px on desktop, then revert. |
 | Mark day names and the private Save label | Dashboard, Current and Program details share all seven days. My schedule shares Save. The suggested schedule keeps its separate action. |
 | Mark the choice hint | Create on Dashboard and Current, Dashboard day links, Program runs and the due and upcoming reminder menus. |
 | Mark the row, disclosure counts and dialog description | Due, upcoming and manual entries on both lists. Menus and My schedule move the original controls into the dialog. Manual entries open the placement directly. |
@@ -649,7 +650,13 @@ select choices. [Visit handoff](ui.md#visit-handoff) appears before the
 range, so its layout is registered independently of the remaining report content.
 
 Run `test_reminder_open_before_enhancement` with the schedule script delayed
-to check preservation of edits. In the ownership fixtures a second
+to check that Reset stays unavailable until confirmation is ready. Cancel
+keeps the in-progress edits and sends no request. Without scripting, the
+warning appears alongside the native Reset button. Use `data-training-start`
+on intercepted starts so the error sheet restores focus and permits retry.
+Run `test_dashboard_visit` for the reminder, visit planner and handoff.
+
+In the ownership fixtures a second
 `previewVisit` or a local `.reminder-sheet .input-field` rule must fail.
 
 ## Ask for one value

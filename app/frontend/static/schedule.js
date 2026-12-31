@@ -57,12 +57,13 @@ setupReminderDialogs();
 function setupReminderReset() {
   const confirmation = document.getElementById("reset-reminder");
   if (!confirmation) return;
-  document.querySelector("form[data-schedule] [value=reset]").onclick = () => {
-    if (!confirmation.showModal)
-      return confirm(confirmation.querySelector("p").textContent);
-    confirmation.showModal();
-    return false;
-  };
+  const reset = document.querySelector("[data-reset-reminder]");
+  reset.addEventListener("click", () => {
+    if (confirmation.showModal) confirmation.showModal();
+    else if (confirm(confirmation.querySelector("p").textContent))
+      confirmation.querySelector("[value=reset]").click();
+  });
+  reset.hidden = false;
 }
 setupReminderReset();
 

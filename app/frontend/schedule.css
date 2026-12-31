@@ -33,9 +33,6 @@
     .schedule-link { font-size: 14px; }
 }
 
-.training-day > div > a[href^="/sessions/"] { padding-block: 16px; }
-.training-day > div > a[href^="/sessions/"]:last-child { padding-bottom: 0; }
-.training-day > div > a[href^="/sessions/"] p { color: var(--muted); line-height: 1.4; }
 .training-day h3[data-scheduled] { font-weight: 700; font-size: 19px; margin: 18px 0; }
 
 /* Keep Start and Reminder options aligned even when names wrap. */
@@ -93,16 +90,6 @@
 .visit-preview { background: var(--surface); padding: 16px; border-radius: 12px; }
 .visit-preview output { display: block; margin-top: 5px; font-size: 18px; font-weight: 700; }
 
-@media (width <= 780px) {
-    .training-day > div > a[href^="/sessions/"] { gap: 11px; padding-block: 14px; }
-    .training-day > div > a[href^="/sessions/"] p { font-size: 13px; }
-    .training-day > div > a[href^="/sessions/"] > span:first-child { width: 54px; height: 52px; }
-}
-@media (width <= 390px) {
-    .training-day > div > a[href^="/sessions/"] { gap: 9px; }
-    .training-day > div > a[href^="/sessions/"] > span:first-child { width: 46px; height: 46px; }
-    .training-day > div > a[href^="/sessions/"] > svg { width: 12px; }
-}
 /* Program equipment preference */
 #setup-coverage progress { accent-color: var(--accent); }
 #setup-coverage { min-width: 0; overflow-wrap: anywhere; }

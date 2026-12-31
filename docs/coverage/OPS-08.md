@@ -8,7 +8,10 @@ At 390 and 1280 px in light and dark themes, `test_schedule_propagation`
 compares the baseline, a disposable loader, script and stylesheet, and
 the restored sources. The [consumer inventory](../ui-guide.md#schedules-and-visits)
 covers private and public controls, generated visit choices, order and
-handoff. Main navigation keeps its text, font, color, outline and width.
+handoff. The completed Dashboard day and Recent Sessions share photo
+width and row gap changes. Only the day shows the finish-time marker.
+The original day override failed the 40 px probe by keeping the photo
+at 46 px. Main navigation keeps its text, font, color, outline and width.
 `test_program_propagation` compares the other confirmation callers.
 `test_ui_screenshots_training` runs with updates disabled.
 

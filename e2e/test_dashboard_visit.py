@@ -163,6 +163,12 @@ async def test_dashboard_visit(browser, browser_app):
         await expect(
             settings.get_by_role("button", name="Save schedule")
         ).to_be_visible()
+        await expect(settings).to_contain_text(
+            "This clears your first due date", use_inner_text=True
+        )
+        await expect(
+            settings.get_by_role("button", name="Reset schedule")
+        ).to_be_visible()
         await plain.goto(url)
         await plain.get_by_text("Pair workouts with Lift", exact=True).click()
         plain_visit = plain.locator(
@@ -173,6 +179,32 @@ async def test_dashboard_visit(browser, browser_app):
             plain_visit.get_by_role("button", name="Start visit")
         ).to_be_visible()
         await fallback.close()
+
+        async def retry_start(start, pattern):
+            async def fail(route):
+                await route.fulfill(status=503, json={"detail": "Please try again"})
+
+            await page.route(pattern, fail, times=1)
+            await start.press("Enter")
+            await expect(
+                page.get_by_role("dialog").filter(has_text="Please try again")
+            ).to_be_visible()
+            await page.keyboard.press("Escape")
+            await expect(start).to_be_enabled(timeout=1500)
+            await expect(start).to_be_focused()
+            await expect(start).to_have_attribute("aria-busy", "false")
+            await expect(page.get_by_text("Saving…")).to_have_count(0)
+            await start.press("Enter")
+
+        await retry_start(
+            reminders.get_by_role("button", name="Start Practice in Rotation").first,
+            "**/workouts/*/start",
+        )
+        await expect(
+            page.get_by_role("heading", name="Practice", exact=True)
+        ).to_be_visible()
+        await discard_workout(page)
+        await page.goto(url)
         await button("Start next workout: Lift").click()
         await expect(
             page.get_by_role("heading", name="Lift", exact=True)
@@ -188,7 +220,9 @@ async def test_dashboard_visit(browser, browser_app):
         await expect(group.get_by_role("status", name="Visit order")).to_have_text(
             "Practice · Placement 4 → Lift"
         )
-        await group.get_by_role("button", name="Start visit").click()
+        await retry_start(
+            group.get_by_role("button", name="Start visit"), "**/workouts/*/visit"
+        )
         await expect(
             page.get_by_role("heading", name="Practice", exact=True)
         ).to_be_visible()
@@ -238,7 +272,7 @@ async def test_dashboard_visit(browser, browser_app):
                 )
             },
         )
-        await button("Continue").click()
+        await retry_start(button("Continue"), "**/visits/*/start")
         await expect(
             page.get_by_role("heading", name="Lift", exact=True)
         ).to_be_visible()
