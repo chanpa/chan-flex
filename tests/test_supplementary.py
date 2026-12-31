@@ -324,6 +324,11 @@ async def test_private_visit_keeps_selected_day_across_retry(
         extra + "/edit", data={"role": "supplementary", "name": "Mobility"}
     )
     await save(client, extra, mode="days", every=3)
+    detail = await client.get(regular)
+    assert (
+        "Pair workouts" in detail.text
+        and f'data-visit="{regular}/visit"' in detail.text
+    )
     response = await client.post(
         regular + "/visit", data={extra.split("/")[-1]: "before"}
     )

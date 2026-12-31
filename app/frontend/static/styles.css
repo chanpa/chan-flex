@@ -2392,7 +2392,8 @@ body > main:has(.collection-heading .breadcrumbs, .breadcrumbs + .home-heading) 
   border: 1px solid var(--panel-border);
   box-shadow: var(--panel-shadow);
   border-radius: var(--panel-radius);
-  padding: 26px;
+  --panel-padding: 26px;
+  padding: var(--panel-padding);
 }
 .headline, h1.display {
   font-family: Anton, Impact, sans-serif;
@@ -2403,7 +2404,7 @@ body > main:has(.collection-heading .breadcrumbs, .breadcrumbs + .home-heading) 
 }
 @media (width <= 780px) {
   .panel {
-    padding: 18px;
+    padding: calc(var(--panel-padding) - 8px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2735,17 +2736,14 @@ body.training {
   }
 }
 .panel[data-density=draft] {
-  padding: 25px;
   border-radius: 17px;
 }
-@media (max-width:780px) {
-  .panel[data-density=draft] {
-    padding: 16px;
-  }
+.panel[data-density=draft], .panel[data-density=builder] {
+  padding: calc(var(--panel-padding) - 1px);
 }
-@media (max-width:365px) {
-  .panel[data-density=draft] {
-    padding: 12px;
+@media (max-width:780px) {
+  .panel[data-density=draft], .panel[data-density=builder] {
+    padding: calc(var(--panel-padding) - 10px);
   }
 }
 .btn-primary[data-start] {
@@ -3423,6 +3421,19 @@ html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-ch
 }
 .btn-ghost[data-cardio-action] {
   margin-top: 12px;
+}
+@media (max-width:365px) {
+  .panel[data-density=draft] {
+    padding: calc(var(--panel-padding) - 14px);
+  }
+}
+@media (max-width:375px) {
+  .panel[data-density=builder] {
+    padding: calc(var(--panel-padding) - 14px);
+  }
+}
+.panel[data-recovery] {
+  padding-block: calc(var(--panel-padding) - 12px);
 }
 .home-heading, .home-counts, .home-links > a, .training-totals {
   display: flex;
@@ -7207,7 +7218,6 @@ body:has(.nested-builder) .site-header {
     gap: 10px;
   }
   .workout-builder .panel {
-    padding: 14px;
     margin-top: 12px;
   }
   .workout-builder .breadcrumbs {
@@ -7291,7 +7301,6 @@ body > main:has(#workout-draft) {
   cursor: default;
 }
 #workout-draft .panel {
-  padding: 25px;
   line-height: 1.2;
 }
 #workout-draft .panel.grid {
@@ -7441,9 +7450,6 @@ body > main:has(#workout-draft) {
   min-height: 42px;
 }
 @media (max-width:780px) {
-  #workout-draft .panel {
-    padding: 16px;
-  }
   #workout-draft h2 {
     font-size: 21px;
   }
@@ -7506,9 +7512,6 @@ body > main:has(#workout-draft) {
   }
 }
 @media (max-width:375px) {
-  #workout-draft .panel {
-    padding: 12px;
-  }
   #workout-draft #toggle-targets:not([hidden]) + #add-choice svg {
     display: none;
   }
@@ -7635,9 +7638,6 @@ html:has(#child-editor[open]) {
 body > main:has(#program-draft) {
   padding-bottom: 20px;
 }
-#program-draft > section {
-  padding: 25px;
-}
 #program-draft > section label {
   display: block;
   min-width: 0;
@@ -7648,9 +7648,6 @@ body > main:has(#program-draft) {
 }
 #program-draft button:disabled {
   opacity: .45;
-}
-#program-draft > section[data-recovery] {
-  padding-block: 14px;
 }
 .program-basics {
   display: grid;
@@ -7719,20 +7716,10 @@ body > main:has(#program-draft) {
 #draft-week select {
   margin-top: 7px;
 }
-@media (width <= 780px) {
-  #program-draft > section {
-    padding: 16px;
-  }
-}
 @media (width <= 600px) {
   #program-draft {
     --phone-cover: center 30%;
     --cover-gap: 12px;
-  }
-}
-@media (width <= 375px) {
-  #program-draft > section {
-    padding: 12px;
   }
 }
 @media (600px < width <= 780px) {

@@ -4,6 +4,11 @@
 
 ### Integrated verification (#447)
 
+`test_reopen_nested_editor_before_close_event` immediately opens a new Workout
+after closing the first. The discarded name clears and the new name field
+receives focus. `test_draft_feedback` reopens a saved placement by keyboard
+and checks its previous name.
+
 `test_shared_input_dialog_change` checks invalid rest days, cancellation,
 save and reload in all three phases. `test_input_dialog_dismissal` changes
 outside dismissal while Progression retains its own behavior.

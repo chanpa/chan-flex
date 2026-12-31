@@ -587,10 +587,15 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 
 ### Integrated ownership (#447)
 
-`make test-ui-replay` exercises the separate action, icon and feedback
-changes through production responses. Chromium compares the 24, 374 and
-61 indexed lines respectively, including hidden states and native fallback
-content. The [report](../ui-verification.md#production-response-replay)
+`make test-ui-replay` compares independent owner edits for the 17 shared
+purposes in the report. It follows conditional class branches, counts real
+applications in Chromium and identifies the four JavaScript-only sites.
+`test_conditional_action_classes` checks the Resume, Pair workouts and
+Dashboard alternatives. `test_finish_refresh_after_another_tab_times_a_different_option`
+and `test_finished_report` change and restore Refresh session and sheet
+error outlines. `test_shared_field_spacing` covers the two generated field
+sites. `test_shared_panel_padding` verifies responsive spacing in Settings
+and all three editors including both densities at 375 px. The [report](../ui-verification.md#production-response-replay)
 distinguishes replay from live interaction. `test_invalid_picker_classification`
 covers two field errors and embedded retry. `test_unfollowed_program_with_unmatched_workout`
 covers Follow and equipment advice. `test_scheduled_unweighted_repeat` checks
@@ -606,7 +611,8 @@ for current totals. Disposable changes in `test_new_control_inside_an_existing_m
 `test_new_control_inside_an_existing_renderer_requires_an_owner` and
 `test_parent_cannot_mask_a_shared_control` exercise
 unregistered HTML, browser-created controls and caller overrides using
-tags and attributes with explicit local and CI fixture bases.
+tags (including uppercase and escaped names), attributes, pseudo-classes
+and selector lists with explicit local and CI fixture bases.
 
 `test_find_session_set_controls` resolves the editor and renderer owners
 with no #444 migration work. `test_set_stepper_rejects_local_field_override`

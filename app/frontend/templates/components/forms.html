@@ -137,7 +137,7 @@
 {% endmacro %}
 
 {% macro program_basics(form, errors) %}
-    <section class="panel">
+    <section class="panel" data-density="builder">
         <div class="program-basics">
             <div class="program-fields">
                 <div>
@@ -172,7 +172,7 @@
 {% endmacro %}
 
 {% macro workout_basics(form, show_role) %}
-    <section class="panel">
+    <section class="panel" data-density="builder">
         <div class="workout-basics">
             {{ entry_field("name", "Workout name", form.name if form else "", "e.g. Push day A", required=true, limit=100, draft=true) }}
             {{ entry_field("notes", "Notes", form.notes if form else "", "Equipment, warm-up or technique cues…", kind="multiline", draft=true) }}

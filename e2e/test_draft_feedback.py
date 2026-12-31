@@ -91,6 +91,7 @@ async def test_draft_feedback(browser, browser_app, theme, width, monkeypatch):
             opener = parent.get_by_role("button", name="New private Exercise")
             await opener.click()
             embedded = parent.frame_locator('iframe[title="New private Exercise"]')
+            await expect(embedded.get_by_label("Exercise name")).to_be_focused()
             await embedded.get_by_label("Exercise name").fill("Bench")
             await embedded.get_by_role("radio", name="Cardio").check()
             if interrupt:
@@ -130,6 +131,7 @@ async def test_draft_feedback(browser, browser_app, theme, width, monkeypatch):
         await row.press("Enter")
         edit = page.get_by_role("button", name="Edit workout")
         await edit.press("Enter")
+        await expect(child.get_by_role("button", name="Update workout")).to_be_visible()
         await expect(child.get_by_label("Workout name")).to_have_value("Morning lift")
         await child.get_by_label("Workout name").fill("   ")
         await reject(child, "Update workout", "Name is required")
@@ -255,3 +257,22 @@ async def test_settings_and_publication_feedback(
         await expect(
             page.get_by_role("button", name="Confirm publication")
         ).to_be_enabled()
+
+
+async def test_reopen_nested_editor_before_close_event(browser, browser_app):
+    page = await signed_in_page(browser, browser_app, 390)
+    await page.goto(browser_app["base_url"] + "/programs/new")
+    opener = page.get_by_role("button", name="New workout")
+    await opener.click()
+    field = page.frame_locator("#child-editor iframe").get_by_label("Workout name")
+    await expect(field).to_be_focused()
+    await field.fill("Discard this")
+    # Reopen in the same task so the previous dialog's queued close
+    # event cannot run until the new navigation has started.
+    await opener.evaluate("""button => {
+        document.querySelector("#child-editor").close();
+        button.click();
+    }""")
+    await expect(field).to_have_value("")
+    await expect(field).to_be_focused()
+    await page.context.close()

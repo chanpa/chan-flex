@@ -747,15 +747,26 @@ def css_selectors(text):
 
 def targets_outside_root(selector):
     # Preserve root variants (including attribute word matching) and private
-    # tags. Descendants must not select nested controls by their attributes.
+    # tags. Attribute and pseudo-only descendants can target nested controls.
     depth = 0
     tokens = re.findall(
-        r"""\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[][()+~>\s]""", selector
+        r"""\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[][()+~>\s]|.""", selector
     )
     descendant = False
+    subject_start = False
     for token in tokens:
         if not depth and (token.isspace() or token == ">"):
             descendant = True
+            subject_start = True
+            continue
+        # Only plain tag names may introduce a private descendant. Reject
+        # escaped identifiers and namespace selectors instead of guessing
+        # which element an encoded selector matches.
+        if subject_start and not re.fullmatch("[a-zA-Z]", token):
+            return True
+        if descendant and (token.startswith("\\") or token == "|"):
+            return True
+        subject_start = False
         if descendant and token == "[":
             return True
         if token in "([":
@@ -786,6 +797,7 @@ def stylesheet(entry, text, existing, other_source):
         if re.search(
             r"[\s>(](?:a|button|dialog|form|input|select|summary|textarea|\*)(?![\w-])",
             suffix,
+            re.I,
         ):
             return f"remove caller override {selector!r} and style the control at its owner"
         if re.search(r"[.#][\w-]+", suffix):

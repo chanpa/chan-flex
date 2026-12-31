@@ -66,6 +66,13 @@ Use [icon](ui.md#icon) for a named symbol and keep the accessible label on
 the action. The muscle illustration accepts region data and has a separate
 [anatomy](ui.md#anatomy) owner.
 
+Change the [surface](ui.md#surfaces) value `--panel-padding` to adjust
+ordinary panels and editor sections together. Use `data-density="builder"`
+on Program and Workout sections. These retain standard corners and compact
+at 375 px. Exercise's `draft` density has 17 px corners and compacts at
+365 px. The Program recovery section keeps a shorter vertical inset.
+Use `test_shared_panel_padding` to check all three editors and Settings.
+
 Change a value at its linked source. Keep chart values, image choices and
 measured dimensions in the feature. The account menu and editor fields
 have distinct focus offsets and colors. Compare those uses when changing the shared ring. The check preserves
@@ -988,7 +995,7 @@ loads and stylesheet imports to reach an entry point. The current inventory
 has 46 templates named in Python responses. Following their references
 reaches 178 templates and 21 scripts. The CSS entry point reaches 13 other
 stylesheets. The [ledger](ui.md#source-ledger) maps all 213 authored files
-to 1,680 ranges and 669 current owners.
+to 1,679 ranges and 669 current owners.
 
 ### Reconcile the original records
 

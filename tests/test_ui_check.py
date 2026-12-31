@@ -464,6 +464,13 @@ def test_registered_range_requires_actual_class(attributes):
     replace(REGISTRY, '"1-1"="@badge"', '"1-1"="@chip"')
     replace(PAGE, "{{ badge(42) }}", f"<span {attributes}>New</span>")
     generate()
+    consumers = (
+        INDEX.read_text()
+        .split("### chip\n")[1]
+        .split("**Consumers** ")[1]
+        .splitlines()[0]
+    )
+    assert "page.html:1" not in consumers
     result = check()
     assert result.returncode and "page.html:1 (chip)" in result.stderr
 
@@ -1319,7 +1326,20 @@ def test_new_control_inside_an_existing_renderer_requires_an_owner():
     assert_local_and_ci_reject("render.js:1")
 
 
-@pytest.mark.parametrize("target", ["input", "[data-aligned]", '>[name="rest_days"]'])
+@pytest.mark.parametrize(
+    "target",
+    [
+        "input",
+        "INPUT",
+        r"\69nput",
+        ":required",
+        ":read-write",
+        ":focus",
+        "span, .badge >:focus",
+        "[data-aligned]",
+        '>[name="rest_days"]',
+    ],
+)
 def test_parent_cannot_mask_a_shared_control(target):
     add_source("badge.css", ".badge " + target + " { padding: 0 }")
     assert_local_and_ci_reject("badge.css:1")

@@ -1,12 +1,8 @@
 /* Program draft */
 body > main:has(#program-draft) { padding-bottom: 20px; }
-#program-draft > section {
-    padding:25px;
-}
 #program-draft > section label { display:block; min-width:0; line-height:1.2; }
 #program-draft input, #program-draft textarea, #program-draft select, #program-draft button, #program-draft summary { scroll-margin-block:110px; }
 #program-draft button:disabled { opacity:.45; }
-#program-draft > section[data-recovery] { padding-block:14px; }
 
 .program-basics { display:grid; gap:18px; }
 .program-fields { display:grid; gap:18px; grid-template-columns:minmax(0, 2.4fr) minmax(0, 1fr); }
@@ -45,9 +41,6 @@ body > main:has(#program-draft) { padding-bottom: 20px; }
 #draft-week { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
 #draft-week select { margin-top: 7px; }
 
-@media (width <= 780px) {
-    #program-draft > section { padding:16px; }
-}
 @media (width <= 600px) {
     #program-draft {
         --phone-cover:center 30%;
@@ -55,9 +48,6 @@ body > main:has(#program-draft) { padding-bottom: 20px; }
     }
 }
 
-@media (width <= 375px) {
-    #program-draft > section { padding:12px; }
-}
 @media (600px < width <= 780px) {
     #program-draft .draft-hero { padding: 24px; background-size: auto, auto, auto 100%; }
     #program-draft .draft-hero h1 { font-size: 38px; margin-block: 14px 10px; }

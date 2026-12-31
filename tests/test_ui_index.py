@@ -784,3 +784,24 @@ def test_follow_each_source_to_a_production_entry_point():
     ):
         reachable.update(targets)
     assert not [name for name in paths if "frontend/" + name not in reachable]
+
+
+def test_conditional_action_classes():
+    index = generate()
+    for owner, callers in {
+        "primary-action": [
+            "components/resume.html:20",
+            "components/resume.html:22",
+            "components/resume.html:24",
+            "home/_workout_row.html:75",
+        ],
+        "secondary-action": [
+            "components/schedule.html:60",
+            "home/_workout_row.html:75",
+        ],
+    }.items():
+        links = (
+            index.split(f"### {owner}\n")[1].split("**Consumers** ")[1].splitlines()[0]
+        )
+        for caller in callers:
+            assert f"[{caller}]" in links

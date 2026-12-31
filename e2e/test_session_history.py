@@ -7,7 +7,7 @@ from browser_helpers import signed_in_page, submit_once
 from jinja2 import ChoiceLoader, DictLoader
 from playwright.async_api import expect
 from test_progress_visuals import change_chart_measure
-from ui_probe import build_probe
+from ui_probe import build_probe, check_created_control, outlined_class
 
 from app.frontend import templates
 
@@ -135,9 +135,16 @@ async def test_session_row_propagation(
     assert await visit() == baseline
 
 
+@pytest.fixture(scope="module")
+def recovery_styles(tmp_path_factory):
+    return outlined_class(tmp_path_factory, "panel")
+
+
 @pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize("width", [390, 1280])
-async def test_finished_report(browser, browser_app, theme, width, monkeypatch):
+async def test_finished_report(
+    browser, browser_app, recovery_styles, theme, width, monkeypatch
+):
     page = await signed_in_page(browser, browser_app, width)
     await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
     base = browser_app["base_url"]
@@ -179,6 +186,12 @@ async def test_finished_report(browser, browser_app, theme, width, monkeypatch):
     await expect(sheet.get_by_role("status")).to_have_text("Loading…")
     await route.abort()
     await expect(sheet.get_by_role("alert")).to_contain_text("Could not verify targets")
+    await check_created_control(
+        page,
+        sheet.get_by_role("alert"),
+        sheet.get_by_role("button", name="Close"),
+        recovery_styles,
+    )
     await expect(sheet.get_by_role("button", name="Close")).to_be_focused()
     await page.keyboard.press("Escape")
     await expect(link).to_be_focused()

@@ -1064,7 +1064,9 @@ async def measure_fields(page, program_id, width, phase=None):
     await role.select_option("supplementary")
     await check("Program reminder", page.get_by_label("Remind me every"), draft)
     await page.get_by_role("button", name="New workout").click()
-    await workout("Nested Workout", page.frame_locator("#child-editor iframe"))
+    child = page.frame_locator("#child-editor iframe")
+    await expect(child.get_by_label("Workout name")).to_be_focused()
+    await workout("Nested Workout", child)
     await page.goto(f"/programs/{program_id}/workouts/new")
     await fields("Add from Library", page.locator("aside"), "source_id role")
     for name in ("source_id", "role"):
@@ -1131,3 +1133,58 @@ async def test_shared_field_spacing(
         assert changed["Save time zone"] == baseline["Save time zone"]
         await page.unroute(pattern)
     assert await measure_fields(*args) == baseline
+
+
+@pytest.fixture(scope="module")
+def roomier_panels(tmp_path_factory):
+    return build_probe(
+        tmp_path_factory, "--panel-padding: 26px", "--panel-padding: 32px"
+    )
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [375, 390, 1280])
+async def test_shared_panel_padding(ui_page, roomier_panels, theme, width):
+    page = ui_page
+    await page.set_viewport_size({"width": width, "height": 844})
+    await page.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+    pattern = "**/static/styles.css*"
+    for extra in (0, 6, 0):
+        if extra:
+            await page.route(pattern, lambda route: route.fulfill(path=roomier_panels))
+        else:
+            await page.unroute(pattern)
+        for path, selector, count, normal in (
+            ("/settings", "main .panel", 4, 18 if width <= 780 else 26),
+            (
+                "/exercises/new",
+                ".panel[data-density=draft]",
+                2,
+                16 if width <= 780 else 25,
+            ),
+            (
+                "/programs/new",
+                "#program-draft .panel",
+                3,
+                {375: 12, 390: 16, 1280: 25}[width],
+            ),
+            (
+                "/workouts/new",
+                "#workout-draft .panel",
+                2,
+                {375: 12, 390: 16, 1280: 25}[width],
+            ),
+        ):
+            await page.goto(path)
+            panels = page.locator(selector)
+            await expect(panels).to_have_count(count)
+            padding = await panels.evaluate_all(
+                "nodes => nodes.map(node => getComputedStyle(node).padding)"
+            )
+            expected = [f"{normal + extra}px"] * count
+            if path == "/programs/new":
+                expected[-1] = f"{14 + extra}px {normal + extra}px"
+            assert padding == expected, (path, extra, padding)
+            await expect(
+                page.get_by_role("link", name="CHAN FLEX", exact=True)
+            ).to_have_css("padding", "0px")

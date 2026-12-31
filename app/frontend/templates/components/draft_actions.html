@@ -9,7 +9,7 @@
 {% macro draft_items(kind) %}
     {% from "components/icon.html" import icon %}
     {% set program = kind == "program" %}
-    <section class="panel">
+    <section class="panel" data-density="builder">
         <div
             data-list="{{ kind }}"
             class="draft-items {% if not program %}exercise-order-heading{% endif %}"

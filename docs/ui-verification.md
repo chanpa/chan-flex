@@ -1,6 +1,6 @@
 # Integrated UI verification · #447
 
-The [source ledger](ui.md#source-ledger) accounts for 1,680 ranges across
+The [source ledger](ui.md#source-ledger) accounts for 1,679 ranges across
 178 templates, 21 scripts and 14 stylesheets. All 669 registrations are
 current. Every registration owns a range and every range names an owner.
 There are zero outstanding migration ranges, unowned source lines,
@@ -28,6 +28,7 @@ export UPDATE_UI_SCREENSHOTS=0
 make check-ui BASE=origin/main
 make check-coverage
 make test-ui-replay
+uv run --locked pytest -q e2e -k 'test_finish_refresh_after or test_finished_report or test_shared_field_spacing'
 uv run --locked pytest -q tests/test_ui_index.py tests/test_ui_check.py
 uv run --locked pytest -q e2e -k 'propagat or shared or draft_feedback or missed_draft or gallery_empty or input_dialog or masked_field or settings_and_publication'
 uv run --locked pytest -q e2e -k 'keyboard or large_text or navigation or without_javascript or busy_submit or retry or recovery'
@@ -65,6 +66,7 @@ caller cannot supply a missing change in a different file.
 | [Collection search](ui.md#collection-search), [result count](ui.md#result-count), [empty state](ui.md#library-empty) | Programs, Workouts and Exercises each use Unarchived, Archived, Saved, Published and Discover. Clear the query locally to reveal Search → Find → Search. In separate passes zero gains ◆ and No matches grows 23 → 29 → 23 px. Empty Saved titles follow the same size change. Section titles and reset actions keep their labels. | `test_empty_collection_propagation` |
 | [Tiles](ui-guide.md#collection-results) and [preview](ui-guide.md#preview-navigation) | The same 15 views plus the Discover alias show marked titles in Grid and List. A failed next page leaves 12 Exercises. The retry response and DOM add two marked cards and focus the first. Page headings and the separate unavailable Program stay unchanged. Floating credits gain an outline, inline credits stay plain. | `test_collection_card_propagation`, `test_preview_propagation`, `test_bookmark_propagation` |
 | [Draft prompts](ui.md#draft-empty) | Both editors show 18 → 26 → 18 px titles, with the Library miss unchanged. A separate ◆ title edit reaches New Program, standalone Workout, embedded Workout, Add Workout in an existing Program and both gallery variants. New workout and Add exercises retain their labels and styles. Add, remove and Undo toggle the prompt. | `test_shared_empty_draft_change`, `test_gallery_empty_drafts`, `test_empty_draft_transitions` |
+| [Panels](ui.md#surfaces) | Raise the shared padding by 6 px in four Settings panels, three Program sections and two sections each in Workout and Exercise. Recovery starts at 14 px vertically. At 375 px builder padding is 12 px and Exercise stays at 16 px. At 390 and 1280 px all three start at 16 and 25 px respectively. Brand padding stays zero. All measurements revert. | `test_shared_panel_padding` |
 | [Fields](ui-guide.md#change-field-spacing) | Settings, all three editors, nested frames, placement fields and generated prescriptions measure 10 → 22 → 10 px, desktop draft 12 → 24 → 12 px and fitted selects 0 → 4 → 0 px. Save time zone retains its padding and radius. Editor focus rings change 2 → 6 → 2 px while the brand retains 2 px. | `test_shared_field_spacing`, `test_shared_draft_focus` |
 | [Draft actions](ui.md#draft-actions) and [feedback](ui.md#feedback) | Mark the submit label in Program, standalone and embedded Workout and Exercise forms. Separately underline rejection messages there, in all four Settings forms and on four Program publication errors. Editor labels and heading styles stay unchanged. An invalid Settings POST returns 422 and restores the saved selection. | `test_draft_feedback`, `test_settings_and_publication_feedback`, `test_publication_propagation` |
 | [Picker rows](ui-guide.md#choose-draft-items) | The ★ suffix reaches JavaScript-created rows after search, source changes and retry. A separate count mark occurs only on Workout rows. Title color, size and weight remain unchanged. A late response cannot replace the newest query. | `test_picker_propagation`, `test_latest_picker_query` |
@@ -80,37 +82,70 @@ caller cannot supply a missing change in a different file.
 ## Production response replay
 
 `make test-ui-replay` runs the [replay plugin](../tests/ui_replay.py)
-against 477 HTTP cases. The plugin maps each executed macro to its index
-line through Jinja’s debug line mapping. The independent browser check
-uses the actual response body, a new render from the same data with only
-one macro edited, then a fresh render with the original template. It
-never resubmits a write. Each new combination of response template,
-owner and direct call line adds evidence, including indirect consumers.
-Every indexed line must be reached. A change to the expected inventory
-requires reconciling the counts with this table.
+against 478 HTTP cases. Jinja’s debug line mapping identifies macro calls.
+For CSS, a separate render adds a unique marker to each indexed class
+site. It follows conditional branches and includes. Removing these markers
+must recover the original HTML. The browser receives the unmarked response
+and swaps in each independent Tailwind build. For a macro it receives the
+actual response, a new render from the same data with only one owner
+edited, then a fresh render with the original template. Neither approach
+resubmits a write. Each new combination of response template, owner and
+direct call line adds evidence, including indirect consumers. The check
+lists missing indexed calls and rejects mismatched browser counts.
 
 | Production owner | Indexed lines | Direct and indirect examples |
 | --- | ---: | --- |
 | [Action](ui.md#action) | 24 | Settings forms, Recovery, equipment and progression saves, Exercise management, cancellation and destructive confirmation, draft and preview links, publication, Follow and restore, native Progress filters, custom dates and discard |
 | [Icon](ui.md#icon) | 374 | Shared actions, navigation, collection cards, preview and editor controls, Program Runs, unmatched equipment advice, Completed today, Progress by copy, repetition cues, Session reports and charts |
 | [Feedback](ui.md#feedback) | 61 | Required fields, embedded Exercise retry, publication warnings and receipts, Workout search and next targets, Progress retry after a failed swap, saving status, live Session and compact timer messages |
+| [Theme switch](ui.md#theme-switch) | 3 | Header icon, account menu and training options |
+| [Primary](ui.md#primary-action) and [secondary](ui.md#secondary-action) | 64 and 93 | Includes direct Add existing, New workout, Add exercises and submit buttons, conditional Resume, workout rows and Pair workouts. Refresh session is live only. |
+| [Surfaces](ui.md#surfaces) | 58 | Editor and report panels, dashboard, history, Progress, training and settings. The target sheet error is live only. |
+| [Display type](ui.md#typography) and [field labels](ui.md#field-label) | 45 and 9 | Headings including Choose reminders in the tendon preview, Progress filters and native dates |
+| [Input field](ui.md#input-field) | 66 | Includes Settings, publication, training and editor fields. Two generated draft controls are live only. |
+| [Select field](ui.md#select-field), [select form](ui.md#select-form) and [entry field](ui.md#entry-field) | 4, 1 and 6 | Account preferences, Settings and draft input or textarea labels |
+| [Choice group](ui.md#choice-group) and [checkbox](ui.md#checkbox) | 2 and 5 | Program role, Track by, schedule, equipment and catalog choices |
+| [Sheet heading](ui.md#sheet-heading) and [confirmation](ui.md#confirmation) | 12 and 8 | Embedded and dialog headers, reset, archive and deletion |
 
-Each macro independently gains a **3 px dotted magenta outline**. At 390
+In replay, each owner independently gains a **3 px dotted magenta outline**. At 390
 and 1280 px in both themes Chromium verifies that every invocation receives
 the outline and all other outlines stay equal. The skip link or page
 heading, falling back to the body on fragments, retains its font and
-colors. Removing only the probe attribute must reproduce the response
-byte for byte. Restoring the template must restore every observed style.
-The local run passed all 477 cases and replayed 300 response samples
-covering 1,287 combinations of response template, owner and call line.
-All 459 indexed lines for these three owners were reached.
-It also found an unreachable Start action in `programs/_run.html`. Neither
+colors. Removing only the macro probe attribute must reproduce the response
+byte for byte. Restoring the template or CSS must restore every observed style.
+
+**Caller reconciliation.** The 17 owners above cover
+835 indexed owner and line pairs. The replay covers 831 template sites.
+These four JavaScript sites require separate live checks at both widths and
+themes. The replay prints their names and never counts them as HTML.
+
+- `static/cardio-timers.js:248` creates Refresh session.
+  `test_finish_refresh_after_another_tab_times_a_different_option` checks the
+  secondary outline and restoration while Minutes keeps its original style.
+- `static/session-dialogs.js:159` creates the failed targets alert.
+  `test_finished_report` checks the panel outline and restoration while
+  Close retains its focus outline.
+- `static/workout-draft.js:123` and `:179` create target controls and coaching
+  notes. `test_shared_field_spacing` changes the shared spacing in both
+  editors, checks those fields and compares Save time zone through restoration.
+
+**Outstanding sites for these 17 owners** — none after running both
+sets of checks. The local replay passed 478 HTTP cases and compared 747
+samples across 2,125 combinations of response template, owner and call
+line. Sample totals depend on the response order. The other grouped
+journeys in the browser table use their own purpose-specific checks.
+A registration or screenshot alone does not count as a propagation
+experiment. The broader inventory has no automatic line-by-line replay
+for owners outside this table.
+
+The audit also found an unreachable Start action in `programs/_run.html`. Neither
 Python nor any caller supplied `first_workout`, so the unused branch and
 its last generated truncation rule were removed.
 
 Replay uses production CSS with scripts and external requests disabled.
 It includes native fallback content. Hidden controls are checked in the
-DOM and inert template contents by declared outline until cloned. It
+DOM. CSS probes clone inert template contents into hidden hosts. Macro
+probes compare declared outlines inside inert templates. It
 cannot demonstrate visibility, every data permutation or script behavior.
 The live journeys above cover dialog opening, validation, generated rows,
 network failures, partial swaps and restored interactions separately.
@@ -146,8 +181,9 @@ Name a group (text) and Set a limit (number). Its form actions are inert.
   and reports 10 px where 22 px was expected. Neither changes the checkout
   or registry. The tests require the failures and verify restoration.
 - In [ownership fixtures](../tests/test_ui_check.py), insert a control
-  inside a registered macro or JavaScript renderer, or target a child by tag
-  or attribute from its parent. Both fixture bases reject the changes even
+  inside a registered macro or JavaScript renderer, or target a child by tag,
+  attribute or pseudo-class from its parent. Cases include uppercase and
+  escaped tags, selector lists, :required, :read-write and :focus. Both fixture bases reject the changes even
   when the containing source is registered. CI runs the same checks as local verification.
 - Client state covers immediate focus, unsubmitted edits, pending locks,
   timer display and navigation. `test_busy_submit_once` prevents a second

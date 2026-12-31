@@ -184,7 +184,8 @@ test-ui-replay: check-uv
 		tests/test_supplementary.py tests/test_timed_strength.py \
 		tests/test_timezone_preferences.py tests/test_ui_consumers.py \
 		tests/test_web_flows.py tests/test_workout_creation.py \
-		tests/test_workout_history.py tests/test_workout_publication.py
+		tests/test_workout_history.py tests/test_workout_publication.py \
+		tests/test_seed_programs.py::test_tendon_program_preview
 
 test-e2e: browser-deps
 	$(pytest_suite) e2e

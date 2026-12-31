@@ -58,8 +58,15 @@ class ClassExample(HTMLParser):
             # The index includes literal Jinja alternatives. Registered examples
             # still require the class itself.
             branch = r"""(?:{{\s*|\belse\s+)["']([^"']+)["']"""
-            if self.token in re.findall(branch, classes):
-                self.found = True
+            alternatives = [classes] + [
+                value for name, value in attrs if name == "jinja-class" and value
+            ]
+            for value in alternatives:
+                if self.token in value.split() or any(
+                    self.token in alternative.split()
+                    for alternative in re.findall(branch, value)
+                ):
+                    self.found = True
 
 
 JS_TOKENS = re.compile(
@@ -136,6 +143,16 @@ def is_example(entry, caller, lines, line, *, allow_conditional=False):
     if caller.startswith("templates/"):
         # A class attribute can be on a continuation line of an opening tag.
         markup = ClassExample(line, entry["consumer"], allow_conditional)
+        if allow_conditional:
+            # Mutually exclusive class attributes are separate index sites.
+            # Preserve line numbers when removing the surrounding Jinja tags.
+            source = re.sub(
+                r"({%-?\s*(?:else|elif)\b[^%]*%}\s*)class(?=\s*=)",
+                r"\1jinja-class",
+                source,
+                flags=re.S,
+            )
+            source = re.sub(r"{%.*?%}", blank, source, flags=re.S)
         markup.feed(source)
         return markup.found
     return False

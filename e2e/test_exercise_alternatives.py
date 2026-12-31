@@ -7,6 +7,7 @@ from browser_helpers import confirm_finish, jump_to, signed_in_page, start_worko
 from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
+from ui_probe import check_created_control, outlined_class
 from workout_helpers import expect_prescription, prepare_workout
 
 from app.db.models import Exercise, User
@@ -516,10 +517,15 @@ async def test_stale_timer_controls_and_finish_review_after_reselection(
         await expect(page.get_by_text("Skipped", exact=True).first).to_be_visible()
 
 
+@pytest.fixture(scope="module")
+def recovery_styles(tmp_path_factory):
+    return outlined_class(tmp_path_factory, "btn-ghost")
+
+
 @pytest.mark.parametrize("theme", ["light", "dark"])
 @pytest.mark.parametrize("width", [390, 1280])
 async def test_finish_refresh_after_another_tab_times_a_different_option(
-    browser, browser_app, width, theme
+    browser, browser_app, recovery_styles, width, theme
 ):
     async with cardio_session(browser, browser_app, "Changed timer") as (
         page,
@@ -557,6 +563,9 @@ async def test_finish_refresh_after_another_tab_times_a_different_option(
         refresh = page.get_by_role("button", name="Refresh session")
         await expect(refresh).to_be_focused()
         await refresh.click(trial=True)
+        await check_created_control(
+            page, refresh, second.get_by_label("Minutes", exact=True), recovery_styles
+        )
         await expect(
             page.get_by_text("Refreshing discards unsaved entries.", exact=False)
         ).to_be_visible()
@@ -688,6 +697,7 @@ async def make_supplementary(page):
 async def create_private_walk(page, name):
     await page.get_by_role("button", name="New private Exercise").click()
     editor = page.frame_locator('iframe[title="New private Exercise"]')
+    await expect(editor.get_by_label("Exercise Name")).to_be_focused()
     await editor.get_by_role("radio", name="Cardio").check()
     await editor.get_by_label("Activity").select_option("walking")
     await editor.get_by_label("Exercise Name").fill(name)
@@ -1164,9 +1174,11 @@ async def test_private_editor_keeps_parent_targets(browser, browser_app, width):
         opener = page.get_by_role("button", name="New private Exercise")
         await opener.click()
         editor = page.frame_locator('iframe[title="New private Exercise"]')
+        await expect(editor.get_by_label("Exercise Name")).to_be_focused()
         await editor.get_by_label("Exercise Name").press("Escape")
         await expect(opener).to_be_focused()
         await opener.click()
+        await expect(editor.get_by_label("Exercise Name")).to_be_focused()
         await editor.get_by_label("Exercise Name").fill("Discard this")
         await editor.get_by_role("button", name="Cancel", exact=True).click()
         await expect(opener).to_be_focused()
