@@ -3,12 +3,6 @@ const finishDialog = document.getElementById("finish-timer-dialog");
 const finishStatus = document.getElementById("finish-status");
 const dialogStatus = finishDialog.querySelector('[role="status"]');
 const timerCards = new Map();
-const actions = {
-  ready: ["start"],
-  running: ["pause", "stop"],
-  paused: ["resume", "stop"],
-  stopped: ["start"],
-};
 let timers = {};
 let sampledAt = Date.now();
 let pending = false;
@@ -61,22 +55,26 @@ function updateClocks() {
     }
     entry.previous = timer ? elapsed : undefined;
     const clock = controls.querySelector("[data-timer-clock]");
-    if (target) {
-      const [label, value] = holdClock(elapsed, state, target);
-      clock.querySelector("span").textContent = label;
-      clock.querySelector("strong").textContent = value;
-      controls.querySelector("progress").value = Math.max(0, elapsed / 1000);
-    } else {
-      clock.querySelector("span").textContent =
-        state[0].toUpperCase() + state.slice(1);
-      clock.querySelector("strong").textContent = formatDuration(elapsed).padStart(5, "0");
-      const progress = controls.querySelector("progress");
-      if (progress) progress.value = elapsed / 1000;
-    }
+    const [label, value] = target
+      ? holdClock(elapsed, state, target)
+      : [
+          state[0].toUpperCase() + state.slice(1),
+          formatDuration(elapsed).padStart(5, "0"),
+        ];
+    clock.querySelector("span").textContent = label;
+    clock.querySelector("strong").textContent = value;
+    const progress = controls.querySelector("progress");
+    if (progress) progress.value = Math.max(0, elapsed / 1000);
   }
 }
 
 function showTimers(snapshot, requestedCards = timerCards, stoppedId) {
+  const actions = {
+    ready: ["start"],
+    running: ["pause", "stop"],
+    paused: ["resume", "stop"],
+    stopped: ["start"],
+  };
   // Switching away and back reuses the occurrence ID with fresh controls.
   for (const id of Object.keys(snapshot)) {
     if (!timerCards.has(id) || timerCards.get(id) !== requestedCards.get(id))
@@ -223,8 +221,6 @@ function initializeTimer(event) {
     },
   );
 }
-document.addEventListener("cardio-ready", initializeTimer);
-document.addEventListener("hold-ready", initializeTimer);
 
 function askAboutTimer(running, message = "") {
   const [id] = running;
@@ -301,20 +297,25 @@ async function finishWorkout(choice) {
   }
 }
 
-finishForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  if (pending) return;
-  const running = visibleRunningTimer();
-  if (running) askAboutTimer(running);
-  else void finishWorkout();
-});
-for (const button of finishDialog.querySelectorAll("[data-finish-timer]")) {
-  button.addEventListener("click", () =>
-    finishWorkout(button.dataset.finishTimer),
-  );
-}
+function listenForTimers() {
+  document.addEventListener("cardio-ready", event => initializeTimer(event));
+  document.addEventListener("hold-ready", event => initializeTimer(event));
+  finishForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (pending) return;
+    const running = visibleRunningTimer();
+    if (running) askAboutTimer(running);
+    else void finishWorkout();
+  });
+  for (const button of finishDialog.querySelectorAll("[data-finish-timer]")) {
+    button.addEventListener("click", () =>
+      finishWorkout(button.dataset.finishTimer),
+    );
+  }
 
-document.addEventListener("DOMContentLoaded", () => {
-  showTimers(JSON.parse(finishDialog.dataset.cardioTimers));
-});
-setInterval(updateClocks, 250);
+  document.addEventListener("DOMContentLoaded", () => {
+    showTimers(JSON.parse(finishDialog.dataset.cardioTimers));
+  });
+  setInterval(updateClocks, 250);
+}
+listenForTimers();

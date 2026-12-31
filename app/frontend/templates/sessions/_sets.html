@@ -1,6 +1,6 @@
 {% from "components/icon.html" import icon %}
 {% macro resistance_review() %}
-    <details data-resistance>
+    <details class="training-disclosure" data-resistance>
         <summary aria-label="Review resistance">
             <span>Review<span class="resistance-label"> resistance</span></span>
             {{ icon("down",15) }}
@@ -281,4 +281,10 @@
         {{ icon("check",17) }} Done
     </button>
     {{ result_line() }}
+{% endmacro %}
+{% macro skipped_efforts() %}
+    <details class="training-disclosure" data-skipped hidden>
+        <summary><span></span>{{ icon("down",16) }}</summary>
+        <p></p>
+    </details>
 {% endmacro %}

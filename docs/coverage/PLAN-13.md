@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Hold and Cardio timers (#445)
+
+`test_tendon_health` logs a 31-second Wall Sit, reopens the completed set and
+finishes Knee early at both widths. The separate-side control path uses
+synthetic Side Plank in `test_effort_timer_propagation` and
+`test_separate_plank_correction`, which checks the corrected left duration
+after reload with the right still missing.
+
 ### Schedules and visits (#439)
 
 At 390 and 1280 px, `test_tendon_health` checks the combined routine’s

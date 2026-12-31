@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Hold and Cardio timers (#445)
+
+`test_finish_refresh_after_another_tab_times_a_different_option` checks
+focused Refresh session at both widths in both themes. The other effort
+retains 05:15 until the user presses Enter. The refreshed Finish decision
+names Outdoor Walking instead of Cycling. `test_effort_timer_propagation`
+retries an interrupted Start and checks focus through Pause and Resume.
+
 `test_use_last_preserves_cardio_timer_and_validates_metres` applies a previous result to a running timer, pauses, corrects the entry and checks that saving removes the pending timer warning from Finish.
 
 `test_running_timer_keeps_focus_when_later_hold_pauses` starts a hold, switches to earlier Cardio with the keyboard and reloads. The running Cardio editor stays selected. Resuming the hold selects it again through reload.

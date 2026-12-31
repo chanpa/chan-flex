@@ -3403,6 +3403,32 @@ html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-ch
     gap: 6px;
   }
 }
+.input-field[data-density="cardio"] {
+  min-height: 46px;
+  padding-inline: 12px;
+  margin-top: 7px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.input-field[data-duration-part] {
+  padding-inline: 0;
+  font-weight: bold;
+  font-size: 20px;
+}
+.input-field[data-preparation] {
+  width: 5rem;
+}
+.btn-primary[data-timer-action] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.btn-ghost[data-timer-action="start"] {
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+.btn-ghost[data-cardio-action] {
+  margin-top: 12px;
+}
 .home-heading, .home-counts, .home-links > a, .training-totals {
   display: flex;
   align-items: center;
@@ -5521,28 +5547,28 @@ html:has(#rest-actions:not([hidden])) {
 .delete-link:hover {
   color: var(--red);
 }
-.cardio-clock {
+.effort-timer [data-clock-row] {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
 }
-.cardio-clock p {
+.effort-timer [data-timer-clock] {
   font-size: 0;
   line-height: 1.15;
 }
-.cardio-clock span {
+.effort-timer [data-timer-clock] span {
   color: var(--muted);
   font-size: 1rem;
 }
-.cardio-clock strong {
+.effort-timer strong {
   display: block;
   font-size: 42px;
   letter-spacing: -.04em;
   color: var(--accent);
 }
-.cardio-clock [data-timer-action]:not([hidden]) {
+.effort-timer [data-timer-action]:not([hidden]) {
   display: inline-flex;
   gap: 7px;
   align-items: center;
@@ -5551,11 +5577,7 @@ html:has(#rest-actions:not([hidden])) {
   padding: 0 15px;
   font-size: 16px;
 }
-.cardio-clock [data-timer-action="start"] {
-  background: var(--accent-wash);
-  color: var(--accent);
-}
-:is(.cardio-entry, [data-hold-timer]) progress {
+.effort-timer progress {
   display: block;
   width: 100%;
   margin-top: 12px;
@@ -5566,45 +5588,80 @@ html:has(#rest-actions:not([hidden])) {
   overflow: hidden;
   background: var(--soft);
 }
-:is(.cardio-entry, [data-hold-timer]) progress::-webkit-progress-bar {
+.effort-timer progress::-webkit-progress-bar {
   background: transparent;
 }
-:is(.cardio-entry, [data-hold-timer]) progress::-webkit-progress-value {
+.effort-timer progress::-webkit-progress-value {
   background: var(--accent);
 }
-:is(.cardio-entry, [data-hold-timer]) progress::-moz-progress-bar {
+.effort-timer progress::-moz-progress-bar {
   background: var(--accent);
 }
-[data-hold-timer]:not([hidden]) {
+.effort-timer {
   background: var(--surface);
   border-radius: 12px;
   padding: 16px;
 }
-[data-hold-timer] label {
+.effort-timer label {
   display: none;
 }
-[data-hold-timer]:has([data-adjust-preparation][aria-expanded=true]) label:not([hidden]) {
+.effort-timer:has([data-adjust-preparation][aria-expanded=true]) label:not([hidden]) {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-top: 12px;
 }
-[data-hold-timer] [data-preparation] {
-  width: 5rem;
-}
-[data-adjust-preparation] {
+.effort-timer [data-adjust-preparation] {
   margin: -5px 0;
   width: 32px;
   height: 28px;
   color: var(--muted);
   vertical-align: middle;
 }
-[data-adjust-preparation] svg {
+.effort-timer [data-adjust-preparation] svg {
   margin-inline: auto;
 }
-[data-hold-timer]:is([data-state="paused"],[data-state="running"]) [data-adjust-preparation] {
+.effort-timer[data-state="paused"] [data-adjust-preparation], .effort-timer[data-state="running"] [data-adjust-preparation] {
   display: none;
+}
+.effort-timer [data-adjust-preparation][aria-expanded=true] svg {
+  transform: rotate(180deg);
+}
+.effort-timer[data-cardio-timer] [data-timer-clock] {
+  line-height: 1.2;
+}
+.effort-timer[data-cardio-timer] [data-timer-clock] span {
+  line-height: 1.3;
+}
+.effort-timer[data-cardio-timer] progress {
+  height: 4px;
+}
+@media (width <= 780px) {
+  .effort-timer {
+    padding: 13px;
+  }
+  .effort-timer strong {
+    font-size: 32px;
+  }
+  .effort-timer [data-timer-action]:not([hidden]) {
+    font-size: 15px;
+    padding-inline: 10px;
+    gap: 5px;
+  }
+  .effort-timer [data-timer-clock] span {
+    font-size: 15px;
+  }
+}
+@media (width <= 365px) {
+  .effort-timer [data-timer-action]:not([hidden]) {
+    font-size: 14px;
+  }
+}
+@media (height <= 780px) {
+  .effort-timer {
+    padding: 10px 12px;
+  }
 }
 @media (width <= 480px) {
   [data-resistance]:not([open]) .resistance-label {
@@ -5618,15 +5675,6 @@ html:has(#rest-actions:not([hidden])) {
 [data-resistance][open] {
   flex-basis: 100%;
 }
-:is([data-resistance], [data-skipped]) summary {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  list-style: none;
-}
-:is([data-resistance], [data-skipped]) summary::-webkit-details-marker {
-  display: none;
-}
 [data-resistance] summary {
   font-weight: bold;
   color: var(--accent);
@@ -5635,42 +5683,25 @@ html:has(#rest-actions:not([hidden])) {
   display: block;
   margin-top: 12px;
 }
-[data-skipped] {
+.training-disclosure summary {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+}
+.training-disclosure summary::-webkit-details-marker {
+  display: none;
+}
+.training-disclosure[open] summary svg {
+  transform: rotate(180deg);
+}
+.training-disclosure[data-skipped] {
   margin-block: 14px;
   color: var(--muted);
 }
-[data-skipped] svg {
+.training-disclosure[data-skipped] svg {
   margin-left: auto;
   flex: none;
-}
-:is([data-resistance], [data-skipped])[open] summary svg, [data-adjust-preparation][aria-expanded=true] svg {
-  transform: rotate(180deg);
-}
-@media (width <= 780px) {
-  [data-hold-timer]:not([hidden]) {
-    padding: 13px;
-  }
-  .cardio-clock strong {
-    font-size: 32px;
-  }
-  .cardio-clock [data-timer-action]:not([hidden]) {
-    font-size: 15px;
-    padding-inline: 10px;
-    gap: 5px;
-  }
-  .cardio-clock span {
-    font-size: 15px;
-  }
-}
-@media (width <= 365px) {
-  .cardio-clock [data-timer-action]:not([hidden]) {
-    font-size: 14px;
-  }
-}
-@media (height <= 780px) {
-  [data-hold-timer]:not([hidden]) {
-    padding: 10px 12px;
-  }
 }
 [data-exercise-card]:has(.set-row):not(:has(.set-row:not([hidden]) details.effort-notes[open])) [data-discomfort], .set-row:has([name=weight_kg]:disabled) [data-last-weight] {
   display: none;
@@ -5989,7 +6020,7 @@ html:has(.session-sheet[open]) {
 #result-review [hidden] {
   display: none;
 }
-#result-review .effort-notes {
+#result-review details:not([data-more-measurements]) {
   margin-top: 16px;
 }
 #discard-workout [type=submit] {
@@ -6049,6 +6080,75 @@ html:has(.session-sheet[open]) {
   opacity: .65;
   cursor: progress;
 }
+.live-exercise:has([data-cardio-fields]:not([hidden]) details:not([open])) [data-discomfort] {
+  display: none;
+}
+@media (width <= 365px) {
+  .live-exercise:has([data-cardio-fields]) {
+    padding: 13px;
+  }
+}
+.set-position[data-actuals] h3 {
+  font-weight: bold;
+  font-size: 25px;
+  letter-spacing: -.035em;
+  color: var(--ink);
+}
+.set-position [data-last-cardio] {
+  min-height: 36px;
+}
+@media (width <= 780px) {
+  .set-position[data-actuals] h3 {
+    font-size: 22px;
+  }
+  .set-position [data-last-cardio] {
+    min-height: 44px;
+  }
+}
+@media (height <= 780px) {
+  .set-position [data-last-cardio] {
+    min-height: 33px;
+  }
+}
+.prior[data-cardio-prior] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: -10px;
+}
+.prior[data-cardio-prior] span {
+  margin-right: 0;
+}
+.prior[data-cardio-prior] p {
+  flex-basis: 100%;
+  color: var(--muted);
+}
+@media (width <= 780px) {
+  .prior[data-cardio-prior] {
+    margin-top: -8px;
+    font-size: 14px;
+  }
+}
+.effort-notes[data-more-measurements] {
+  padding-top: 5px;
+  margin-bottom: -9px;
+}
+.effort-notes[data-more-measurements][open] {
+  margin-bottom: 0;
+}
+.effort-notes[data-more-measurements] summary {
+  min-height: 40px;
+  padding: 0;
+  list-style: none;
+}
+.effort-notes[data-more-measurements] summary::-webkit-details-marker {
+  display: none;
+}
+@media (width <= 780px) {
+  .effort-notes[data-more-measurements] summary {
+    min-height: 44px;
+  }
+}
 .cardio-target {
   margin-top: 0;
 }
@@ -6060,90 +6160,92 @@ html:has(.session-sheet[open]) {
 .cardio-target [aria-hidden] {
   margin-right: 0;
 }
+@media (width <= 780px) {
+  .cardio-target {
+    margin-top: 7px;
+    padding: 11px 12px;
+    font-size: 14px;
+  }
+  .cardio-target b {
+    gap: 5px;
+  }
+  .cardio-target svg {
+    width: 15px;
+  }
+}
+@media (width <= 365px) {
+  .cardio-target {
+    font-size: 13px;
+    margin-top: 5px;
+  }
+}
 .cardio-entry {
   --cardio-gap: 16px;
   margin-top: 16px;
   line-height: 1.2;
 }
-.cardio-entry:not([hidden]), [data-cardio-fields]:not([hidden]) {
+.cardio-entry:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--cardio-gap);
-}
-.cardio-entry .set-position h3 {
-  font-weight: bold;
-  font-size: 25px;
-  letter-spacing: -.035em;
-  color: var(--ink);
-}
-.cardio-entry [data-last-cardio] {
-  min-height: 36px;
-}
-.cardio-entry .prior {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin-top: -10px;
-}
-.cardio-entry .prior span {
-  margin-right: 0;
-}
-.cardio-entry .prior p {
-  flex-basis: 100%;
-  color: var(--muted);
-}
-.cardio-entry [data-cardio-timer] {
-  background: var(--surface);
-  border-radius: 12px;
-  padding: 16px;
-}
-.cardio-entry .cardio-clock p {
-  line-height: 1.2;
-}
-.cardio-entry [data-timer-clock] span {
-  line-height: 1.3;
-}
-.cardio-entry .cardio-clock :is([data-timer-action=start], [data-timer-action=stop]) {
-  background: var(--tint);
-  color: var(--accent);
-}
-.cardio-entry progress {
-  height: 4px;
 }
 .cardio-entry dd {
   font-size: 16px;
   font-weight: bold;
 }
-.cardio-entry [role=status]:empty, [data-cardio-rate]:empty, .cardio-entry:has([data-cardio-fields][hidden]) .set-position, .cardio-entry:has([data-cardio-fields]:not([hidden]) details:not([open])) + [data-discomfort] {
+.cardio-entry [role=status]:empty, .cardio-entry:has([data-cardio-fields][hidden]) [data-actuals] {
   display: none;
 }
 .cardio-entry [role=status]:not(:empty) {
   margin-top: 10px;
 }
-.cardio-inputs {
+@media (width <= 780px) {
+  .cardio-entry {
+    --cardio-gap: 12px;
+    margin-top: 12px;
+  }
+}
+@media (height <= 780px) {
+  .cardio-entry {
+    --cardio-gap: 10px;
+    margin-top: 9px;
+  }
+}
+.cardio-fields:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cardio-gap);
+}
+.cardio-fields [data-measurements] {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: var(--cardio-gap);
 }
-.cardio-entry label, .duration-field legend {
+.cardio-fields details [data-measurements] {
+  margin-block: 10px 14px;
+}
+.cardio-fields label, .cardio-fields legend {
   display: block;
   min-width: 0;
   font-size: 15px;
   font-weight: bold;
 }
-.cardio-entry .input-field {
-  display: block;
-  min-width: 0;
-  min-height: 46px;
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-top: 7px;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.2;
+.cardio-fields [data-cardio-rate] {
+  color: var(--mint);
+  font-size: 15px;
 }
-.cardio-entry .input-field::placeholder {
-  color: var(--placeholder);
+.cardio-fields [data-cardio-rate]:empty {
+  display: none;
+}
+@media (width <= 780px) {
+  .cardio-fields label, .cardio-fields legend {
+    font-size: 14px;
+  }
+}
+@media (width <= 365px) {
+  .cardio-fields [data-measurements] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .duration-field {
   display: flex;
@@ -6158,73 +6260,6 @@ html:has(.session-sheet[open]) {
   gap: 3px;
   color: var(--muted);
 }
-.duration-field .input-field {
-  padding-inline: 0;
-  text-align: center;
-  font-weight: bold;
-  font-size: 20px;
-}
-[data-cardio-rate] {
-  color: var(--mint);
-  font-size: 15px;
-}
-.cardio-entry .effort-notes {
-  padding-top: 5px;
-  margin-bottom: -9px;
-}
-.cardio-entry .effort-notes[open] {
-  margin-bottom: 0;
-}
-.cardio-entry .effort-notes summary {
-  min-height: 40px;
-  padding: 0;
-  list-style: none;
-}
-.cardio-entry .effort-notes summary::-webkit-details-marker {
-  display: none;
-}
-.cardio-entry .effort-notes .cardio-inputs {
-  margin-block: 10px 14px;
-}
-#result-review .cardio-entry .effort-notes {
-  margin-top: 0;
-}
-@media (width <= 780px) {
-  .cardio-target {
-    margin-top: 7px;
-    padding: 11px 12px;
-    font-size: 14px;
-  }
-  .cardio-target b {
-    gap: 5px;
-  }
-  .cardio-target svg {
-    width: 15px;
-  }
-  .cardio-entry {
-    --cardio-gap: 12px;
-    margin-top: 12px;
-  }
-  .cardio-entry .set-position h3 {
-    font-size: 22px;
-  }
-  .cardio-entry [data-last-cardio] {
-    min-height: 44px;
-  }
-  .cardio-entry .prior {
-    margin-top: -8px;
-    font-size: 14px;
-  }
-  .cardio-entry [data-cardio-timer] {
-    padding: 13px;
-  }
-  .cardio-entry label, .duration-field legend {
-    font-size: 14px;
-  }
-  .cardio-entry .effort-notes summary {
-    min-height: 44px;
-  }
-}
 @media (width <= 480px) {
   .duration-field {
     gap: 3px;
@@ -6234,30 +6269,6 @@ html:has(.session-sheet[open]) {
   }
   .duration-field label span {
     font-size: 12px;
-  }
-}
-@media (width <= 365px) {
-  .live-exercise:has(> .cardio-entry) {
-    padding: 13px;
-  }
-  .cardio-target {
-    font-size: 13px;
-    margin-top: 5px;
-  }
-  .cardio-inputs {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (height <= 780px) {
-  .cardio-entry {
-    --cardio-gap: 10px;
-    margin-top: 9px;
-  }
-  .cardio-entry [data-cardio-timer] {
-    padding: 10px 12px;
-  }
-  .cardio-entry [data-last-cardio] {
-    min-height: 33px;
   }
 }
 body > main:has(.exercise-builder) {

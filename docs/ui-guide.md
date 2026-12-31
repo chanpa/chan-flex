@@ -889,7 +889,46 @@ and restored sources. The Order screenshot stays identical.
 Restore the loader and script and repeat the same interactions.
 `test_set_stepper_rejects_local_field_override` checks a local padding rule.
 The training frame and renderer rehearsals also reject copied controls.
-The remaining timer and Finish work is tracked in #445 and #446.
+See [Effort timers](#effort-timers) for holds and Cardio. Final review
+and discard remain in #446.
+
+## Effort timers
+
+Use [effort-timer](ui.md#effort-timer) for work under load and Cardio.
+The [session clock](ui.md#attempt-clock) tracks elapsed time independently.
+Pass a set and preparation seconds for a countdown with side identity and
+overtime. Pass a Cardio time target or no target for a stopwatch. Only a
+running Cardio effort can record its duration directly from Finish.
+
+Reuse native primary and secondary actions for the controls. Timer actions
+need room to wrap beside the clock. [Cardio fields](ui.md#cardio-fields)
+use the shared input with Cardio density and centered duration segments.
+Ordinary number fields cannot validate hours and minutes separately.
+Use compact-status feedback for the neutral, local timer messages. Hold
+uses the set status so logging and timer errors have one destination.
+[Correction](ui.md#correction-dialog) uses the same fields and focuses
+Retry changes after a failed request. [Refresh session](ui.md#timer-refresh)
+appears when the running choice has no matching controls in this tab.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_effort_timers.py e2e/test_hold_progress.py e2e/test_hold_timer.py e2e/test_cardio_session.py e2e/test_exercise_alternatives.py`.
+Use the production journeys with synthetic accounts and no gallery examples.
+At 390 and 1280 px in both themes, compare the original sources, disposable
+template loader, script and Tailwind build, then restored sources.
+
+| Single source edit | Expected and observed result |
+| --- | --- |
+| Mark the clock beside the digits in effort_timer | Both Side Plank sides and Rowing gain the star. The targets remain 30 and 120 seconds. |
+| Prefix the live value in updateClocks | Both stopped holds and the stopped Cardio clock gain the prefix. |
+| Add an inset marker to timer actions | Start, Pause, Resume and Stop change on all three efforts. Keyboard focus follows the available action. Order retains its original screenshot. |
+| Enlarge compact-status from 14 to 20 px | An interrupted Start, an interrupted Finish and a zero duration each show the larger message. Keep training returns to the timer. |
+| Mark the Duration legend and More details separately | Both the active entry and cloned correction change. A separate inset mark on Cardio density reaches the duration, distance, optional fields and notes. |
+| Prefix the term in measurement | The live two-minute result, corrected three minutes and reloaded result share the marker, 500 m and Warmup. The same row serves targets and reports through measurements. Run `test_saved_result_propagation` for the read-only paths. |
+| Widen the gap in training-disclosure from 4 to 13 px | Both Review resistance and the unfinished list in Finish change. Notes & discomfort stays at 8 px. |
+
+Restoration removes the marks and restores both sizes. For a negative
+check, give only Hold a pristine copy of the timer in the disposable loader.
+Its first changed clock must fail. The ownership fixtures reject a second
+clock, refresh or result renderer and a Cardio field padding override.
 
 ## Ask for one value
 

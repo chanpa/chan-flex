@@ -163,7 +163,7 @@ def test_find_styles_by_rollout():
         ("base.css", ".publication-panel", "[publication-panel]"),
         ("progress.css", "#training-calendar", "[training-calendar]"),
         ("sessions.css", ".history-search", "[history-filters]"),
-        ("sessions.css", ".cardio-clock", "#445"),
+        ("sessions.css", ".effort-timer", "[effort-timer]"),
         ("sessions.css", "#all-logged:focus", "#446"),
         ("sessions.css", "#finish-form [aria-disabled=", "[finish-launcher]"),
         ("base.css", ".btn-primary[data-log][aria-disabled=", "[primary-action]"),
@@ -212,7 +212,7 @@ def test_foundation_consumers_use_classes():
         index.split("### typography\n")[1].split("**Consumers**")[1].splitlines()[0]
     )
     assert "home/_dashboard.html#L5" in typography
-    assert "sessions/_cardio.html" not in typography
+    assert "sessions/_cardio.html" in typography
     assert "progress/_efforts.html" not in typography
     assert "active-session.js" not in typography
 
@@ -687,7 +687,7 @@ def test_find_training_dialog_styles():
         ("base.css#L1219-L1222", "theme-switch"),
     ):
         assert f"{rules}) [{owner}](#{owner})" in index
-    assert "sessions.css#L548-L558) #446 Discard and Finish" in index
+    assert "sessions.css#L547-L557) #446 Discard and Finish" in index
 
 
 def test_find_session_set_controls():
@@ -702,3 +702,23 @@ def test_find_session_set_controls():
     ):
         assert token in index.split(f"### {owner}\n")[1].split("\n###")[0]
     assert "#444 " not in index
+
+
+def test_find_effort_timers_and_recovery():
+    index = generate()
+    for owner, names in (
+        (
+            "effort-timer",
+            ("Hold", "Cardio", "sessions/active.html", "sessions/_cardio.html"),
+        ),
+        ("timer-clock", ("preparation", "overtime")),
+        ("timer-refresh", ("Refresh session", "cardio-timers.js")),
+        ("timer-decision", ("Finish", "discard")),
+        ("cardio-field", ("duration", "distance")),
+        ("cardio-save", ("Use last", "retry")),
+        ("cardio-measurement", ("saved", "template")),
+    ):
+        entry = index.split(f"### {owner}\n")[1].split("\n###")[0]
+        for name in names:
+            assert name in entry
+    assert "#445 " not in index

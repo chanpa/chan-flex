@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Hold and Cardio timers (#445)
+
+`test_effort_timer_propagation` opens the saved two-minute Rowing result with
+500 m and Warmup. A failed correction keeps three minutes and the distance,
+focuses Retry changes and accepts Enter. The same values and note survive
+reload.
+
 ### Session Set controls (#444)
 
 `test_retry_last_result_correction` aborts a dialog edit, checks all

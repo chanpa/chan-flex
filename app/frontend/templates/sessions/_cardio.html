@@ -1,11 +1,14 @@
-{% from "components/icon.html" import icon %}
+{% macro measurement(row) %}
+    <div>
+        <dt class="text-faint"><span>{{ row.label }}</span></dt>
+        <dd>{{ row.display }}</dd>
+    </div>
+{% endmacro %}
+
 {% macro measurements(rows) %}
     <dl class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
         {% for row in rows %}
-            <div>
-                <dt class="text-faint">{{ row.label }}</dt>
-                <dd>{{ row.display }}</dd>
-            </div>
+            {{ measurement(row) }}
         {% endfor %}
     </dl>
 {% endmacro %}
@@ -26,10 +29,13 @@
                         pattern="{{ '[0-9]+' if name == 'hours' else '[0-5]?[0-9]' }}"
                         title="{{ 'Enter whole hours' if name == 'hours' else 'Enter a whole number from 0 to 59' }}"
                         name="{{ name }}"
+                        data-centered
+                        data-duration-part
                         aria-label="{{ name|title }}"
                         value="{{ '%02d'|format(value) if field.value is not none else '' }}"
                         placeholder="00"
                         class="input-field"
+                        data-density="cardio"
                     />
                     <span aria-hidden="true">{{ name[0] }}</span>
                 </label>
@@ -44,6 +50,7 @@
                 value="{{ field.value if field.value is not none else '' }}"
                 placeholder="Optional"
                 class="input-field"
+                data-density="cardio"
                 type="number"
                 autocomplete="off"
                 inputmode="{{ 'numeric' if field.name in ('floors', 'jumps') else 'decimal' }}"
@@ -65,18 +72,12 @@
 {% endmacro %}
 
 {% macro active(cardio, session_id, occurrence_id) %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/icon.html" import icon %}
     {% set previous = cardio.previous %}
-    <div class="target-line cardio-target" role="group" aria-label="Targets">
-        <b
-            >{{ icon("target",17) }}
-            {{ cardio.target_summary or "Open target" }}</b
-        >
-    </div>
-    {% if cardio.target_notes %}
-        <p class="movement-note">{{ cardio.target_notes }}</p>
-    {% endif %}
+    {{ cardio_target(cardio) }}
     <div class="cardio-entry">
-        <div class="set-position">
+        <div class="set-position" data-actuals>
             <h3>Actuals</h3>
             {% if previous %}
                 <button
@@ -88,7 +89,12 @@
             {% endif %}
         </div>
         {% if previous %}
-            <div class="prior" role="group" aria-label="Previous result">
+            <div
+                class="prior"
+                data-cardio-prior
+                role="group"
+                aria-label="Previous result"
+            >
                 <span
                     >Last ·
                     <time datetime="{{ previous.date }}"
@@ -103,58 +109,7 @@
         {% endif %}
         {{ saved_measurements(cardio, editable=true) }}
         {% if not cardio.result %}
-            <section data-cardio-timer hidden aria-label="Cardio timer">
-                <div class="cardio-clock">
-                    <p data-timer-clock><span></span> · <strong></strong></p>
-                    <div class="flex flex-wrap gap-2">
-                        <button
-                            type="button"
-                            class="btn-primary"
-                            data-timer-action="start"
-                        >
-                            {{ icon("play",17) }} Start timer
-                        </button>
-                        <button
-                            type="button"
-                            class="btn-ghost"
-                            data-timer-action="pause"
-                            hidden
-                        >
-                            {{ icon("pause",17) }} Pause<span class="sr-only">
-                                timer</span
-                            >
-                        </button>
-                        <button
-                            type="button"
-                            class="btn-ghost"
-                            data-timer-action="resume"
-                            hidden
-                        >
-                            {{ icon("play",17) }} Resume<span class="sr-only">
-                                timer</span
-                            >
-                        </button>
-                        <button
-                            type="button"
-                            class="btn-primary"
-                            data-timer-action="stop"
-                            hidden
-                        >
-                            {{ icon("stop",17) }} Stop<span class="sr-only">
-                                timer</span
-                            >
-                        </button>
-                    </div>
-                </div>
-                {% if cardio.target_seconds %}
-                    <progress
-                        aria-label="Time target"
-                        max="{{ cardio.target_seconds }}"
-                        value="0"
-                    ></progress>
-                {% endif %}
-                <p class="text-sm" role="status"></p>
-            </section>
+            {{ effort_timer(cardio.target_seconds) }}
         {% endif %}
         <form
             method="post"
@@ -166,57 +121,15 @@
                 data-saved-measurements="{{ cardio.result.actuals|tojson|forceescape }}"
             {% endif %}
         >
-            <div data-cardio-fields {% if cardio.result %}hidden{% endif %}>
-                <div class="cardio-inputs">
-                    {% for field in cardio.fields if field.expanded %}{{ actual_field(field, occurrence_id) }}{% endfor %}
-                </div>
-                {% if cardio.distance_unit in ("m", "km") %}
-                    <small
-                        data-cardio-rate
-                        data-distance-unit="{{ cardio.distance_unit }}"
-                        data-pace-unit="{{ cardio.pace_unit }}"
-                        data-pace-metres="{{ cardio.pace_metres }}"
-                        aria-live="polite"
-                    ></small>
-                {% endif %}
-                {% set optional = cardio.fields | rejectattr('expanded') | list %}
-                <details class="effort-notes">
-                    <summary>
-                        {{ icon("note",16) }} More details {{ icon("down",15) }}
-                    </summary>
-                    {% if optional %}
-                        <div class="cardio-inputs">
-                            {% for field in optional %}{{ actual_field(field, occurrence_id) }}{% endfor %}
-                        </div>
-                    {% endif %}
-                    <label for="cardio-notes-{{ occurrence_id }}"
-                        >Effort notes</label
-                    >
-                    <textarea
-                        id="cardio-notes-{{ occurrence_id }}"
-                        name="notes"
-                        rows="2"
-                        class="input-field"
-                        placeholder="How did it feel?"
-                    >
-{{ cardio.result.notes or '' if cardio.result else '' }}</textarea
-                    >
-                    {% if previous and previous.rates %}
-                        <p class="text-muted text-sm mt-3" data-previous-rates>
-                            Last ·
-                            {{ previous.rates|map(attribute="display")|join(" · ") }}
-                        </p>
-                    {% endif %}
-                </details>
-            </div>
+            {{ cardio_fields(cardio, occurrence_id) }}
             <button
                 type="{{ 'button' if cardio.result else 'submit' }}"
                 data-cardio-action
-                class="btn-ghost mt-3"
+                class="btn-ghost"
             >
                 {{ 'Edit result' if cardio.result else 'Save effort' }}
             </button>
-            <p class="text-sm" role="status"></p>
+            {{ feedback(none,kind="compact-status") }}
         </form>
     </div>
 {% endmacro %}
@@ -228,6 +141,9 @@
     >
         <h3 class="tag text-muted mb-2">Recorded result</h3>
         {{ measurements(cardio.saved_rows) }}
+        {% if editable %}
+            <template>{{ measurement(dict(label="",display="")) }}</template>
+        {% endif %}
         {% if editable or cardio.result.notes %}
             <p
                 {% if editable %}data-cardio-notes{% endif %}
@@ -245,5 +161,183 @@
             {{ targets(cardio) }}
         {% endif %}
         {% if cardio.result %}{{ saved_measurements(cardio) }}{% endif %}
+    </div>
+{% endmacro %}
+
+{% macro effort_timer(seconds, s=none, preparation=none) %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/icon.html" import icon %}
+    <section
+        hidden
+        class="effort-timer"
+        {% if s %}
+            data-hold-timer="hold:{{ s.workout_exercise_id }}:{{ s.id }}"
+            data-target="{{ seconds }}" data-label="Set {{ s.set_number }}
+            {{ s.side | title if s.side != 'together' else '' }}"
+            aria-label="Hold timer"
+        {% else %}
+            data-cardio-timer aria-label="Cardio timer"
+        {% endif %}
+    >
+        <div data-clock-row>
+            <p data-timer-clock>
+                <span></span>
+                {%- if s %}
+                    <button
+                        type="button"
+                        aria-controls="preparation-{{ s.id }}"
+                        data-adjust-preparation
+                        aria-expanded="false"
+                        aria-label="Adjust hold preparation"
+                        title="Adjust hold preparation"
+                    >
+                        {{ icon("down",16) }}
+                    </button>
+                {% endif %}
+                {{- " · " -}}<strong></strong>
+            </p>
+            <div class="flex flex-wrap gap-2">
+                {% for action, symbol in [("start","play"), ("pause","pause"), ("resume","play"), ("stop","stop")] %}
+                    <button
+                        type="button"
+                        class="{{ 'btn-primary' if not s and action in ('start','stop') else 'btn-ghost' }}"
+                        data-timer-action="{{ action }}"
+                        {% if action != "start" %}hidden{% endif %}
+                    >
+                        {{ icon(symbol,17) }} {{ action | title }}
+                        {% if s %}
+                            hold
+                        {% elif action == "start" %}
+                            timer
+                        {% else %}
+                            <span class="sr-only">timer</span>
+                        {% endif %}
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+        {% if s %}
+            <label id="preparation-{{ s.id }}" class="text-sm">
+                Preparation (seconds)
+                <input
+                    data-preparation
+                    class="input-field"
+                    type="number"
+                    value="{{ preparation }}"
+                    min="0"
+                    max="3600"
+                    required
+                />
+            </label>
+        {% endif %}
+        {% if seconds %}
+            <progress
+                aria-label="{{ 'Hold' if s else 'Time' }} target"
+                max="{{ seconds }}"
+                value="0"
+            ></progress>
+        {% endif %}
+        {% if not s %}{{ feedback(none,kind="compact-status") }}{% endif %}
+    </section>
+{% endmacro %}
+
+{% macro timer_decision(cardio_timers) %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/icon.html" import icon %}
+    <dialog
+        id="finish-timer-dialog"
+        aria-labelledby="finish-timer-title"
+        data-cardio-timers="{{ cardio_timers | tojson | forceescape }}"
+        class="m-auto w-[min(90%,28rem)] border border-theme bg-elevated p-4"
+    >
+        <h2 id="finish-timer-title" class="display" data-size="section">
+            Finish with a running timer?
+        </h2>
+        <p class="my-3 text-sm">
+            <span data-review-instruction>Record the elapsed duration for</span>
+            <strong data-timed-exercise></strong>, or discard the timer. Keep
+            logged results and session notes. Other unfinished efforts will be
+            skipped. <span data-unfinished></span>
+        </p>
+        {{ feedback(none,kind="compact-status") }}
+        <div class="mt-4 flex flex-wrap gap-2">
+            <button
+                type="button"
+                class="btn-primary"
+                data-finish-timer="record"
+            >
+                {{ icon("check",17) }} Record duration and finish
+            </button>
+            <button type="button" class="btn-ghost" data-finish-timer="discard">
+                Discard timer and finish
+            </button>
+            <form method="dialog">
+                <button class="btn-ghost" autofocus>Keep training</button>
+            </form>
+        </div>
+    </dialog>
+{% endmacro %}
+
+{% macro cardio_target(cardio) %}
+    {% from "components/icon.html" import icon %}
+    <div class="target-line cardio-target" role="group" aria-label="Targets">
+        <b
+            >{{ icon("target",17) }}
+            {{ cardio.target_summary or "Open target" }}</b
+        >
+    </div>
+    {% if cardio.target_notes %}
+        <p class="movement-note">{{ cardio.target_notes }}</p>
+    {% endif %}
+{% endmacro %}
+
+{% macro cardio_fields(cardio, occurrence_id) %}
+    {% from "components/icon.html" import icon %}
+    {% set previous = cardio.previous %}
+    <div
+        class="cardio-fields"
+        data-cardio-fields
+        {% if cardio.result %}hidden{% endif %}
+    >
+        <div data-measurements>
+            {% for field in cardio.fields if field.expanded %}{{ actual_field(field, occurrence_id) }}{% endfor %}
+        </div>
+        {% if cardio.distance_unit in ("m", "km") %}
+            <small
+                data-cardio-rate
+                data-distance-unit="{{ cardio.distance_unit }}"
+                data-pace-unit="{{ cardio.pace_unit }}"
+                data-pace-metres="{{ cardio.pace_metres }}"
+                aria-live="polite"
+            ></small>
+        {% endif %}
+        {% set optional = cardio.fields | rejectattr('expanded') | list %}
+        <details class="effort-notes" data-more-measurements>
+            <summary>
+                {{ icon("note",16) }} More details {{ icon("down",15) }}
+            </summary>
+            {% if optional %}
+                <div data-measurements>
+                    {% for field in optional %}{{ actual_field(field, occurrence_id) }}{% endfor %}
+                </div>
+            {% endif %}
+            <label for="cardio-notes-{{ occurrence_id }}">Effort notes</label>
+            <textarea
+                id="cardio-notes-{{ occurrence_id }}"
+                name="notes"
+                rows="2"
+                class="input-field"
+                data-density="cardio"
+                placeholder="How did it feel?"
+            >
+{{ cardio.result.notes or '' if cardio.result else '' }}</textarea
+            >
+            {% if previous and previous.rates %}
+                <p class="text-muted text-sm mt-3" data-previous-rates>
+                    Last ·
+                    {{ previous.rates|map(attribute="display")|join(" · ") }}
+                </p>
+            {% endif %}
+        </details>
     </div>
 {% endmacro %}

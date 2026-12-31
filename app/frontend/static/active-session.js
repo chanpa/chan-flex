@@ -150,7 +150,7 @@ function initializeSetRow(row) {
       button.removeAttribute("aria-disabled");
       if (!correction) labelAction("Retry");
       status.textContent = "Could not save this set. Try again.";
-      return;
+      return false;
     } finally {
       pending = false;
     }
@@ -217,15 +217,12 @@ function moveCompletedExercise(record, completionIndex) {
 function showCardioResult(form, saved) {
   const recorded = form.parentElement.querySelector("[data-cardio-saved]");
   const list = recorded.querySelector("dl");
+  const template = recorded.querySelector("template");
   list.replaceChildren();
   for (const row of saved.rows) {
-    const item = document.createElement("div");
-    const label = document.createElement("dt");
-    const value = document.createElement("dd");
-    label.className = "text-faint";
-    label.textContent = row.label;
-    value.textContent = row.display;
-    item.append(label, value);
+    const item = template.content.cloneNode(true);
+    item.querySelector("dt span").textContent = row.label;
+    item.querySelector("dd").textContent = row.display;
     list.append(item);
   }
   recorded.querySelector("[data-cardio-notes]").textContent = saved.notes ?? "";
@@ -274,18 +271,21 @@ function updateCardioRate(form) {
   rate.textContent = paceTime + " " + rate.dataset.paceUnit + " · " + speedKmh.format(speed.toPrecision(17)) + " km/h";
 }
 
-// Both the inline editor and the correction dialog use these same fields.
-document.addEventListener("input", event => {
-  if (event.target.matches(".duration-field input, [data-cardio-fields] [name=distance]"))
-    updateCardioRate(event.target.form);
-});
-document.addEventListener("focusin", event => {
-  if (event.target.matches(".duration-field input")) event.target.select();
-});
-document.addEventListener("invalid", event => {
-  const details = event.target.closest("[data-cardio-fields] details");
-  if (details) details.open = true;
-}, true);
+function listenForMeasurements() {
+  // Both the inline editor and the correction dialog use these same fields.
+  document.addEventListener("input", event => {
+    if (event.target.matches(".duration-field input, [data-cardio-fields] [name=distance]"))
+      updateCardioRate(event.target.form);
+  });
+  document.addEventListener("focusin", event => {
+    if (event.target.matches(".duration-field input")) event.target.select();
+  });
+  document.addEventListener("invalid", event => {
+    const details = event.target.closest("[data-cardio-fields] details");
+    if (details) details.open = true;
+  }, true);
+}
+listenForMeasurements();
 
 function initializeCardioForm(form) {
   const button = form.querySelector("[data-cardio-action]");
@@ -338,7 +338,6 @@ function initializeCardioForm(form) {
     if (fields.contains(document.activeElement)) (document.getElementById("log-effort") || button).focus();
     fields.inert = true;
     status.textContent = "Saving…";
-
     try {
       const response = await fetch(
         `${form.dataset.cardioUrl}/${editing ? "edit" : "log"}`,
@@ -370,9 +369,10 @@ function initializeCardioForm(form) {
         : "Saved.";
       if (!finished) resultSaved(form, response);
       if (!editing) moveCompletedExercise(form, savedCompletionIndex(response));
-      return !finished;
+      if (!finished) return true;
     } catch {
       status.textContent = "Could not save this result. Try again.";
+      return false;
     } finally {
       pending = false;
       fields.inert = false;

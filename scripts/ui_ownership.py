@@ -82,6 +82,29 @@ def renders_directly(text, start):
 # Keep versioned imports, route composition and shared bindings literal. No
 # additional controls or statements can enter these ranges.
 TRAINING_BOUNDARIES = {
+    ("static/cardio-timers.js", "timer-bindings"): {
+        """const finishForm = document.getElementById("finish-form");
+const finishDialog = document.getElementById("finish-timer-dialog");
+const finishStatus = document.getElementById("finish-status");
+const dialogStatus = finishDialog.querySelector('[role="status"]');
+const timerCards = new Map();
+let timers = {};
+let sampledAt = Date.now();
+let pending = false;
+let reviewedTimer;""",
+    },
+    ("static/active-session.js", "duration-entry"): {
+        """const durationParts = ["hours", "minutes", "seconds"];""",
+    },
+    ("static/active-session.js", "cardio-rate"): {
+        """// Match the recorded result's round-to-even formatting. Pass enough digits
+// to distinguish an exact tie from a value just above or below it.
+const rateOptions = { useGrouping: false, roundingMode: "halfEven" };
+const paceSeconds = new Intl.NumberFormat("en-US", { ...rateOptions, maximumFractionDigits: 0 });
+const speedKmh = new Intl.NumberFormat("en-US", {
+  ...rateOptions, minimumFractionDigits: 1, maximumFractionDigits: 1,
+});""",
+    },
     ("static/active-session.js", "training-menu"): {
         "}",
     },

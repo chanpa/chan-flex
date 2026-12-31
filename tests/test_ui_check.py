@@ -1046,6 +1046,7 @@ def test_registered_macro_cannot_be_copied_into_a_second_range():
         (".workout-builder", "editors.css"),
         (".reminder-sheet", "schedule.css"),
         ("#progress-view", "progress.css"),
+        (".cardio-entry", "live-cardio.css"),
     ],
 )
 def test_field_accepts_named_density_but_rejects_registered_masks(parent, stylesheet):
@@ -1215,6 +1216,9 @@ def test_workout_targets_inherit_only_their_retired_styles():
         ("visit-preview", "schedule.js", "previewVisit"),
         ("elapsed-clock", "session-dialogs.js", "elapsedClock"),
         ("set-save", "active-session.js", "initializeSetRow"),
+        ("timer-clock", "cardio-timers.js", "updateClocks"),
+        ("timer-refresh", "cardio-timers.js", "offerSessionRefresh"),
+        ("live-measurements", "active-session.js", "showCardioResult"),
         ("correction-dialog", "session-review.js", "resultReview"),
         ("queue-row", "active-session.js", "queueItem"),
         ("start-request", "session-dialogs.js", "listenForStarts"),
