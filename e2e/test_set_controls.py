@@ -80,12 +80,11 @@ async def test_set_control_propagation(browser, browser_app, theme, width, monke
                 )
                 await expect(load).to_be_editable()
                 await expect(reps).to_be_editable()
-                if not correction:
-                    await (
-                        scope.get_by_text(notes, exact=True)
-                        .filter(visible=True)
-                        .click()
-                    )
+                notes_label = scope.get_by_text(notes, exact=True).filter(visible=True)
+                if correction:
+                    await expect(notes_label).to_be_visible()
+                else:
+                    await notes_label.click()
                 await expect(
                     scope.get_by_role("combobox").locator("option").first
                 ).to_have_text(rating)
