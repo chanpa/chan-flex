@@ -37,7 +37,7 @@ def repository(tmp_path, monkeypatch):
     for path in ("Makefile", ".tool-versions", ".nvmrc"):
         shutil.copy(ROOT / path, path)
     PAGE.parent.mkdir(parents=True)
-    PAGE.write_text('<p>Old</p>\n{{ badge("Draft") }}\n')
+    PAGE.write_text('{{ badge(42) }}\n{{ badge("Draft") }}\n')
     Path("app/application.py").write_text('render("page.html")')
     Path("test_badge.py").write_text("def test_label(): pass")
     Path("app/frontend/templates/badge.html").write_text(
@@ -66,10 +66,8 @@ source = ["page.html:1"]
 verify = "test_badge.py::test_label"
 [dialog.alternatives]
 [duplicates]
-[rollout]
-428 = "Shell"
 [ledger."templates/page.html"]
-"1-1" = "#428 Heading"
+"1-1"="@badge"
 "2-2" = "@badge"
 [ledger."templates/badge.html"]
 "1-3" = "@badge"
@@ -85,8 +83,17 @@ def check(*args):
     )
 
 
+def test_even_unchanged_unowned_markup_is_rejected():
+    replace(REGISTRY, '"1-1"="@badge"', '"1-1"="#428 Heading"')
+    replace(PAGE, "{{ badge(42) }}", "<button>Old</button>")
+    git("add", ".")
+    git("commit", "-qm", "unowned markup")
+    result = check()
+    assert result.returncode and "page.html:1" in result.stderr
+
+
 def test_same_count_replacement():
-    PAGE.write_text(PAGE.read_text().replace("<p>Old</p>", "<button>New</button>"))
+    PAGE.write_text(PAGE.read_text().replace("{{ badge(42) }}", "<button>New</button>"))
     result = check()
     assert result.returncode
     assert "page.html:1" in result.stderr and "register" in result.stderr
@@ -121,10 +128,12 @@ def test_unregistered_source(path, source):
         ("[component.badge]", "[component.badge]\n[component.badge]", "badge"),
         ('purpose = "Identify a state"', "", "purpose"),
         ("badge.html:1", "badge.html:2", "source"),
-        ("page.html:2", "page.html:1", "example"),
+        ("page.html:2", "badge.html:2", "example"),
         ("test_label", "retired", "verify"),
         ("test_badge.py::test_label", "scripts/ui_index.py::main", "verify"),
-        ("#428 Heading", "#428 New", "register"),
+        ('"1-1"="@badge"', '"1-1"="#428 New"', "register"),
+        ("[dialog]", "[rollout]\n[dialog]", "rollout"),
+        ("[dialog]", "[provenance]\n[dialog]", "provenance"),
         ("[dialog]", "[exclude]\npages = true\n[dialog]", "exclude"),
     ],
 )
@@ -200,8 +209,8 @@ def test_private_markup_and_named_variants():
 
 
 def test_page_sized_owner():
-    replace(PAGE, "<p>Old</p>", "{% extends 'badge.html' %}<nav></nav>")
-    replace(REGISTRY, '"1-1" = "#428 Heading"\n"2-2"', '"1-2"')
+    replace(PAGE, "{{ badge(42) }}", "{% extends 'badge.html' %}<nav></nav>")
+    replace(REGISTRY, '"1-1"="@badge"\n"2-2"', '"1-2"')
     generate()
     result = check()
     assert result.returncode
@@ -269,7 +278,7 @@ def test_commit_snapshot():
     PAGE.write_text("unstaged")
     result = scope("--cached")
     assert result.returncode == 0 and result.stdout == "full\n", result.stderr
-    PAGE.write_text(clean.replace("Old", "New"))
+    PAGE.write_text(clean.replace("{{ badge(42) }}", "<button>New</button>"))
     git("add", PAGE)
     PAGE.write_text(clean)
     result = scope("--cached")
@@ -290,7 +299,7 @@ def test_ci_scope_and_rules():
     assert result.returncode and "ui_index.py" in result.stderr
     generate()
     subprocess.run(command, check=True)
-    replace(PAGE, "Old", "New")
+    replace(PAGE, "{{ badge(42) }}", "<button>New</button>")
     git("add", ".")
     git("commit", "-qm", "replace")
     result = subprocess.run(command, capture_output=True, text=True)
@@ -361,6 +370,8 @@ def test_composition():
 
 
 def register(key, source, example, consumer):
+    if example == "page.html:1":
+        replace(REGISTRY, '"1-1"="@badge"', f'"1-1"="@{key}"')
     entry = REGISTRY.read_text().split("[dialog]")[0]
     entry = entry.replace("component.badge", f"component.{key}")
     entry = entry.replace("badge.html:1", source).replace("page.html:2", example)
@@ -391,8 +402,7 @@ def test_first_caller(path, implementation, caller, token):
     if path.endswith("js"):
         add_source("caller.js", caller)
     else:
-        replace(REGISTRY, "#428 Heading", "@chip")
-        replace(PAGE, "<p>Old</p>", caller)
+        replace(PAGE, "{{ badge(42) }}", caller)
     replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@chip"')
     generate()
     result = check()
@@ -419,8 +429,7 @@ def test_nested_caller_override(override):
 
 def test_data_class_does_not_identify_a_component():
     register_chip("page.html:1")
-    replace(REGISTRY, "#428 Heading", "@chip")
-    replace(PAGE, "<p>Old</p>", '<span data-class="chip" class="new">New</span>')
+    replace(PAGE, "{{ badge(42) }}", '<span data-class="chip" class="new">New</span>')
     generate()
     result = check()
     assert result.returncode and "page.html:1" in result.stderr
@@ -444,8 +453,8 @@ def test_css_example_must_apply_the_class():
 def test_registered_range_requires_actual_class(attributes):
     register_chip("badge.html:2")
     replace(BADGE, 'class="badge"', 'class="chip"')
-    replace(REGISTRY, "#428 Heading", "@chip")
-    replace(PAGE, "<p>Old</p>", f"<span {attributes}>New</span>")
+    replace(REGISTRY, '"1-1"="@badge"', '"1-1"="@chip"')
+    replace(PAGE, "{{ badge(42) }}", f"<span {attributes}>New</span>")
     generate()
     result = check()
     assert result.returncode and "page.html:1 (chip)" in result.stderr
@@ -453,10 +462,9 @@ def test_registered_range_requires_actual_class(attributes):
 
 def test_class_in_title_is_not_an_example():
     register_chip("page.html:1")
-    replace(REGISTRY, "#428 Heading", "@chip")
     replace(
         PAGE,
-        "<p>Old</p>",
+        "{{ badge(42) }}",
         """<span title='Use class="chip" here' class="new">New</span>""",
     )
     generate()
@@ -531,20 +539,6 @@ def test_css_definition_is_not_a_caller():
     assert result.returncode and "example" in result.stderr
 
 
-def test_migrate_part_of_range():
-    replace(PAGE, "<p>Old</p>", "<p>Old</p>\n<p>Next</p>")
-    replace(REGISTRY, '"1-1" = "#428 Heading"\n"2-2"', '"1-2" = "#428 Heading"\n"3-3"')
-    replace(REGISTRY, "page.html:2", "page.html:3")
-    generate()
-    git("add", ".")
-    git("commit", "-qm", "two old lines")
-    replace(PAGE, "<p>Next</p>", '{{ badge("New") }}')
-    replace(REGISTRY, '"1-2" = "#428 Heading"\n"3-3"', '"1-1" = "#428 Heading"\n"2-3"')
-    generate()
-    result = check()
-    assert result.returncode == 0, result.stderr
-
-
 @pytest.mark.parametrize(
     "extra",
     [
@@ -568,13 +562,12 @@ def test_fragment_ends_at_its_registered_root():
     register("preview", "preview.js:1", "page.html:1", "preview")
     add_source("preview.js", "function preview() {}")
     replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@preview"')
-    replace(REGISTRY, "#428 Heading", "@preview")
     replace(
         REGISTRY,
         "[component.preview]",
         '[component.preview]\nfragment = "templates/page.html"',
     )
-    replace(PAGE, "<p>Old</p>", '<div id="preview"></div>')
+    replace(PAGE, "{{ badge(42) }}", '<div id="preview"></div>')
     generate()
     result = check()
     assert result.returncode == 0, result.stderr
@@ -680,12 +673,11 @@ def test_orphan_gallery_example():
 
 def test_foundation_migration_preserves_selector_boundaries():
     register("theme", "base.css:1", "page.html:1", "text-theme")
-    replace(PAGE, "<p>Old</p>", '<p class="text-theme">Old</p>')
+    replace(PAGE, "{{ badge(42) }}", '<p class="text-theme">Old</p>')
     add_source("base.css", ":root { --ink: blue } .text-theme { color: var(--ink) }")
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#424 Palette"')
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@theme"')
     git("add", ".")
     git("commit", "-qm", "existing theme")
-    replace(REGISTRY, "#424 Palette", "@theme")
     css = Path("app/frontend/base.css")
     replace(css, "blue", "green")
     generate()
@@ -698,14 +690,13 @@ def test_foundation_migration_preserves_selector_boundaries():
 
 def test_theme_cannot_expand_startup_markup():
     register("theme", "base.css:1", "page.html:1", "text-theme")
-    replace(PAGE, "<p>Old</p>", '<p class="text-theme">Old</p>')
+    replace(PAGE, "{{ badge(42) }}", '<p class="text-theme">Old</p>')
     add_source("base.css", ".text-theme { color: blue }")
     replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@theme"')
     add_source("templates/base.html", "<html><head><script>restore()</script></head>")
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#424 Startup"')
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@theme"')
     git("add", ".")
     git("commit", "-qm", "existing startup")
-    replace(REGISTRY, "#424 Startup", "@theme")
     generate()
     result = check()
     assert result.returncode == 0, result.stderr
@@ -716,8 +707,7 @@ def test_theme_cannot_expand_startup_markup():
 
 def test_icon_paths_are_data_only():
     register("icon", "components/icon.html:2", "page.html:1", "icon(")
-    replace(PAGE, "<p>Old</p>", '{{ icon("sun") }}')
-    replace(REGISTRY, "#428 Heading", "@icon")
+    replace(PAGE, "{{ badge(42) }}", '{{ icon("sun") }}')
     icons = Path("app/frontend/templates/components/icon.html")
     icons.parent.mkdir()
     icons.write_text(
@@ -750,122 +740,17 @@ def test_renderer_can_initialize_itself_only():
 
 def test_migrated_controls_cannot_add_parent_overrides():
     register("secondary-action", "base.css:1", "page.html:1", "btn-ghost")
-    replace(PAGE, "<p>Old</p>", '<button class="btn-ghost">Cancel</button>')
+    replace(PAGE, "{{ badge(42) }}", '<button class="btn-ghost">Cancel</button>')
     add_source("base.css", ".btn-ghost, .btn-ghost-accent { color: red }")
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#425 Ghost and accent actions"')
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@secondary-action"')
     git("add", ".")
     git("commit", "-qm", "existing controls")
-    replace(REGISTRY, "#425 Ghost and accent actions", "@secondary-action")
     generate()
     assert check().returncode == 0
     replace(
         Path("app/frontend/base.css"), ".btn-ghost-accent", ".page .btn-ghost-accent"
     )
     assert "override" in check().stderr
-
-
-def test_interleaved_migration_preserves_whole_lines_in_one_range():
-    css = Path("app/frontend/cards.css")
-    before = ".before { color:red }"
-    after = ".after { color:blue }"
-    last = ".last { color:green }"
-    add_source("cards.css", f"{before}\n.old {{ padding:1px }}\n{after}\n{last}")
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-3" = "#428 Cards"\n"4-4" = "#428 Cards"')
-    git("add", ".")
-    git("commit", "-qm", "legacy cards")
-    replace(
-        REGISTRY, '"1-3" = "#428 Cards"\n"4-4" = "#428 Cards"', '"1-2" = "#428 Cards"'
-    )
-    css.write_text(f"{before}\n{after}")
-    generate()
-    result = check()
-    assert result.returncode == 0, result.stderr
-    for changed in (
-        [before, after[:-1]],
-        [before, ".after { color:red }"],
-        [".extra {}", after],
-        [before, before],
-        [after, before],
-        [before, last],
-    ):
-        css.write_text("\n".join(changed))
-        result = check()
-        assert result.returncode and "changed migration exception" in result.stderr
-
-    replace(REGISTRY, '"1-2" = "#428 Cards"', '"1-3" = "#428 Cards"')
-    css.write_text(f"{before}\n.extra {{}}\n{after}")
-    assert "changed migration exception" in check().stderr
-
-
-@pytest.mark.parametrize(
-    "selector", ["body:has(.badge)", "html:has(.badge[open])", "html:has(#badge[open])"]
-)
-def test_only_retired_layout_selectors_transfer_once_to_their_owner(selector):
-    if "#" in selector:
-        replace(REGISTRY, 'scope = "Shared"', 'scope = "Shared"\nselector = "#badge"')
-    add_source("cards.css", selector + " { margin:0 }")
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"')
-    git("add", ".")
-    git("commit", "-qm", "legacy layout")
-    replace(REGISTRY, "#428 Layout", "@badge")
-    css = Path("app/frontend/cards.css")
-    shared = selector + " { margin:1px }"
-    css.write_text(shared)
-    generate()
-    result = check()
-    assert result.returncode == 0, result.stderr
-    for extra in (shared, ".local .badge { padding:0 }"):
-        css.write_text(shared + extra)
-        assert "override" in check().stderr
-    css.write_text(selector + " { margin:0 }\n" + shared)
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"\n"2-2" = "@badge"')
-    assert "override" in check().stderr
-
-
-def test_shared_layout_can_consolidate_existing_control_states():
-    old = ".row .badge {} #private .badge {} #private .badge:focus {}"
-    add_source("cards.css", old)
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"')
-    git("add", ".")
-    git("commit", "-qm", "legacy field")
-    replace(REGISTRY, "#428 Layout", "@badge")
-    css = Path("app/frontend/cards.css")
-    shared = ".row .badge {} .row .badge:focus {}"
-    css.write_text(shared)
-    generate()
-    result = check()
-    assert result.returncode == 0, result.stderr
-    for extra in (
-        shared,
-        "#private .badge:focus {}",
-        ".page .badge {}",
-        ".row .badge:hover {}",
-    ):
-        css.write_text(shared + extra)
-        assert "override" in check().stderr
-
-
-def test_reassign_only_residual_work_of_a_retired_issue():
-    replace(REGISTRY, '428 = "Shell"', '428 = "Shell"\n429 = "Library"')
-    git("add", ".")
-    git("commit", "-qm", "two rollout issues")
-    replace(REGISTRY, "#428 Heading", "#429 Library heading")
-    with REGISTRY.open("a") as out:
-        print('[provenance]\n"#429 Library heading" = "#428 Heading"', file=out)
-    generate()
-    assert check().returncode
-    replace(REGISTRY, '428 = "Shell"', "")
-    generate()
-    result = check()
-    assert result.returncode == 0, result.stderr
-    replace(PAGE, "<p>Old</p>", "<p>Replacement</p>")
-    assert "changed migration exception" in check().stderr
-    replace(PAGE, "<p>Replacement</p>", "<p>Old</p>")
-    git("add", ".")
-    git("commit", "-qm", "retired shell")
-    replace(REGISTRY, "#429 Library heading", "#429 Unrelated")
-    generate()
-    assert check().returncode
 
 
 @pytest.mark.parametrize(
@@ -880,10 +765,6 @@ def test_retired_viewport_selector_cannot_be_claimed_through_metadata(
     selector, declared
 ):
     add_source("cards.css", selector + " { margin:0 }")
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#428 Layout"')
-    git("add", ".")
-    git("commit", "-qm", "legacy layout")
-    replace(REGISTRY, "#428 Layout", "@badge")
     replace(REGISTRY, 'scope = "Shared"', f'scope = "Shared"\nselector = "{declared}"')
     generate()
     assert "override" in check().stderr
@@ -908,6 +789,7 @@ def test_input_dialog_rejects_caller_overrides(override):
         'consumer = "input_dialog("\nselector = ".input-dialog"',
     )
     replace(BADGE, "badge(", "input_dialog(")
+    replace(PAGE, "badge(42)", "input_dialog(42)")
     replace(BADGE, '<b class="badge">', '<b class="input-dialog">')
     caller = "{{ input_dialog('Draft'|replace('Draft', 'Plan')) }}"
     replace(PAGE, '{{ badge("Draft") }}', caller)
@@ -943,14 +825,12 @@ def test_page_composition_keeps_markup_inside_registered_calls():
 
 def test_navigation_transfer_rejects_caller_overrides():
     register("main-navigation", "base.css:1", "page.html:1", "main-nav")
-    replace(PAGE, "<p>Old</p>", '<nav class="main-nav">Main</nav>')
+    replace(PAGE, "{{ badge(42) }}", '<nav class="main-nav">Main</nav>')
     original = ".main-nav { display:flex } .nav-link { color:red }"
     add_source("base.css", original)
-    label = "#428 Site frame, brand and navigation"
-    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@main-navigation"')
     git("add", ".")
     git("commit", "-qm", "legacy navigation")
-    replace(REGISTRY, label, "@main-navigation")
     generate()
     result = check()
     assert result.returncode == 0, result.stderr
@@ -963,42 +843,14 @@ def test_navigation_transfer_rejects_caller_overrides():
         assert "override" in check().stderr
 
 
-def test_registered_call_can_split_a_legacy_range_without_reusing_lines():
-    PAGE.write_text('<p>Before</p>\n<p>Old</p>\n<p>After</p>\n{{ badge("Draft") }}\n')
-    replace(REGISTRY, '"1-1" = "#428 Heading"\n"2-2"', '"1-3" = "#428 Heading"\n"4-4"')
-    replace(REGISTRY, "page.html:2", "page.html:4")
-    generate()
-    git("add", ".")
-    git("commit", "-qm", "legacy section")
-    replace(PAGE, "<p>Old</p>", '{{ badge("New") }}')
-    replace(
-        REGISTRY,
-        '"1-3" = "#428 Heading"',
-        '"1-1" = "#428 Heading"\n"2-2" = "@badge"\n"3-3" = "#428 Heading"',
-    )
-    generate()
-    result = check()
-    assert result.returncode == 0, result.stderr
-    valid = PAGE.read_text()
-    for changed in (
-        valid.replace("After", "Before"),
-        valid.replace("After", "Old"),
-        valid.replace("After", "New"),
-        valid.replace("Before", "Old").replace("After", "Before"),
-    ):
-        PAGE.write_text(changed)
-        assert "changed migration exception" in check().stderr
-
-
 def test_collection_tile_inherits_only_retired_selectors_once():
     register("collection-tile", "catalog.css:1", "page.html:1", "tile-copy")
-    replace(PAGE, "<p>Old</p>", '<div class="tile-copy">Title</div>')
+    replace(PAGE, "{{ badge(42) }}", '<div class="tile-copy">Title</div>')
     rule = ".light .tile-copy { padding-top: 18px; }"
     add_source("catalog.css", rule)
-    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "#429 Tile title and copy"')
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@collection-tile"')
     git("add", ".")
     git("commit", "-qm", "existing card")
-    replace(REGISTRY, "#429 Tile title and copy", "@collection-tile")
     generate()
     assert check().returncode == 0
     for extra in (rule, ".page .tile-copy {color:red}"):
@@ -1007,21 +859,20 @@ def test_collection_tile_inherits_only_retired_selectors_once():
 
 
 @pytest.mark.parametrize(
-    "component, parent, label",
+    "component, parent",
     [
-        ("preview-banner", "program-intro", "#430 Preview summary and cover"),
-        ("preview-credit", "workout-intro", "#431 Tile and preview credit"),
+        ("preview-banner", "program-intro"),
+        ("preview-credit", "workout-intro"),
     ],
 )
-def test_preview_cover_rejects_repeated_or_local_overrides(component, parent, label):
+def test_preview_cover_rejects_repeated_or_local_overrides(component, parent):
     register(component, "catalog.css:1", "page.html:1", component)
-    replace(PAGE, "<p>Old</p>", f'<div class="{component}">Title</div>')
+    replace(PAGE, "{{ badge(42) }}", f'<div class="{component}">Title</div>')
     rule = f".{parent} .{component} {{ align-content: end; }}"
     add_source("catalog.css", rule)
-    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
+    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "@{component}"')
     git("add", ".")
     git("commit", "-qm", "existing preview")
-    replace(REGISTRY, label, "@" + component)
     generate()
     assert check().returncode == 0
     git("add", ".")
@@ -1056,8 +907,7 @@ def test_field_accepts_named_density_but_rejects_registered_masks(parent, styles
         'consumer = "input-field"',
         'consumer = "input-field"\nselector = ".input-field"',
     )
-    replace(PAGE, "<p>Old</p>", '<input class="input-field" data-density="draft">')
-    replace(REGISTRY, "#428 Heading", "@input-field")
+    replace(PAGE, "{{ badge(42) }}", '<input class="input-field" data-density="draft">')
     rule = '.input-field[data-density="draft"] { padding-inline:15px }'
     add_source("base.css", rule)
     replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@input-field"')
@@ -1192,14 +1042,12 @@ def test_editor_loads_only_its_registered_renderer_inside_its_macro(
 
 def test_workout_targets_inherit_only_their_retired_styles():
     register("draft-targets", "editors.css:1", "page.html:1", "draft-targets")
-    replace(PAGE, "<p>Old</p>", '<div class="draft-targets">Sets</div>')
+    replace(PAGE, "{{ badge(42) }}", '<div class="draft-targets">Sets</div>')
     rule = "#positions .draft-targets label { font-size:14px; }"
     add_source("editors.css", rule)
-    label = "#434 Position summary and targets"
-    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@draft-targets"')
     git("add", ".")
     git("commit", "-qm", "existing targets")
-    replace(REGISTRY, label, "@draft-targets")
     generate()
     result = check()
     assert result.returncode == 0, result.stderr
@@ -1243,14 +1091,10 @@ def test_workout_renderer_cannot_be_duplicated(owner, filename, function):
 
 def test_layout_migration_cannot_claim_shared_field_styles():
     register("workout-fields", "base.css:1", "page.html:1", "workout-fields")
-    replace(PAGE, "<p>Old</p>", '<div class="workout-fields">Settings</div>')
+    replace(PAGE, "{{ badge(42) }}", '<div class="workout-fields">Settings</div>')
     rule = ".workout-fields :is(.input-field, .select-field) { background: red; }"
-    label = "#437 Workout fields shared with reminders #439"
     add_source("base.css", rule)
-    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
-    git("add", ".")
-    git("commit", "-qm", "existing layout")
-    replace(REGISTRY, label, "@workout-fields")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@workout-fields"')
     generate()
     result = check()
     assert result.returncode and "workout-fields" in result.stderr
@@ -1258,16 +1102,12 @@ def test_layout_migration_cannot_claim_shared_field_styles():
 
 def test_program_form_cannot_claim_hero_styles():
     register("program-form", "program-editor.css:1", "page.html:1", "program-form")
-    replace(PAGE, "<p>Old</p>", '<div class="program-form">My plan</div>')
+    replace(PAGE, "{{ badge(42) }}", '<div class="program-form">My plan</div>')
     rule = (
         ".program-form { display:grid; } #program-draft .draft-hero { padding:24px; }"
     )
-    label = "#435 Tablet and phone positioning"
     add_source("program-editor.css", rule)
-    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
-    git("add", ".")
-    git("commit", "-qm", "existing draft")
-    replace(REGISTRY, label, "@program-form")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@program-form"')
     generate()
     result = check()
     assert "override" in result.stderr and "program-editor.css" in result.stderr
@@ -1275,19 +1115,15 @@ def test_program_form_cannot_claim_hero_styles():
 
 def test_program_cover_cannot_copy_or_extend_an_inherited_selector():
     register("program-cover", "plans.css:1", "page.html:1", "plan-cover")
-    replace(PAGE, "<p>Old</p>", '<header class="plan-cover">Program</header>')
+    replace(PAGE, "{{ badge(42) }}", '<header class="plan-cover">Program</header>')
     rule = ".plan-cover .headline { width:85%; }"
     add_source("plans.css", rule)
-    label = "#436 Run status, facts, counts and cover actions"
-    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
-    git("add", ".")
-    git("commit", "-qm", "existing cover")
-    replace(REGISTRY, label, "@program-cover")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@program-cover"')
     generate()
-    result = check()
-    assert result.returncode == 0, result.stderr
     git("add", ".")
     git("commit", "-qm", "register cover")
+    result = check()
+    assert result.returncode == 0, result.stderr
     for extra in (rule, ".page .plan-cover {color:red}"):
         Path("app/frontend/plans.css").write_text(rule + extra)
         failure = check()
@@ -1338,13 +1174,9 @@ def test_program_cover_cannot_copy_or_extend_an_inherited_selector():
 )
 def test_training_layout_cannot_keep_control_overrides(owner, root, legacy, selector):
     register(owner, "dashboard.css:1", "page.html:1", root)
-    replace(PAGE, "<p>Old</p>", f'<div class="{root}">Active</div>')
-    label = f"#438 {legacy}"
+    replace(PAGE, "{{ badge(42) }}", f'<div class="{root}">Active</div>')
     add_source("dashboard.css", selector + " { font-size:30px; }")
-    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
-    git("add", ".")
-    git("commit", "-qm", "legacy training cover")
-    replace(REGISTRY, label, "@" + owner)
+    replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "@{owner}"')
     generate()
     result = check()
     assert result.returncode and "dashboard.css:1" in result.stderr
@@ -1387,8 +1219,9 @@ def test_progress_summary_cannot_copy_a_metric_card():
 
 def test_metric_card_rejects_plan_specific_styles():
     register("metric-card", "progress.css:1", "page.html:1", "progress-metric")
-    replace(PAGE, "<p>Old</p>", '<article class="progress-metric">2 sets</article>')
-    replace(REGISTRY, "#428 Heading", "@metric-card")
+    replace(
+        PAGE, "{{ badge(42) }}", '<article class="progress-metric">2 sets</article>'
+    )
     rule = ".progress-metric { padding:18px }"
     add_source("progress.css", rule)
     replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@metric-card"')
@@ -1422,8 +1255,7 @@ def test_training_frame_cannot_add_controls(owner, root):
 
 def test_set_stepper_rejects_local_field_override():
     register("effort-stepper", "sessions.css:1", "page.html:1", "step-controls")
-    replace(PAGE, "<p>Old</p>", '<div class="step-controls">Reps</div>')
-    replace(REGISTRY, "#428 Heading", "@effort-stepper")
+    replace(PAGE, "{{ badge(42) }}", '<div class="step-controls">Reps</div>')
     rule = ".step-controls { display:grid }"
     add_source("sessions.css", rule)
     replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@effort-stepper"')
@@ -1436,3 +1268,59 @@ def test_set_stepper_rejects_local_field_override():
     result = check()
     assert result.returncode and "sessions.css:1" in result.stderr
     assert mask in result.stderr
+
+
+def test_index_lists_every_active_call_site_once():
+    replace(PAGE, "{{ badge(42) }}", "{# {{ badge(42) }} #}\n{{ badge(1) }}")
+    replace(REGISTRY, '"1-1"="@badge"\n"2-2"', '"1-3"')
+    generate()
+    consumers = INDEX.read_text().split("**Consumers** ")[1].splitlines()[0]
+    assert "page.html#L1" not in consumers
+    assert "page.html#L2" in consumers and "page.html#L3" in consumers
+
+
+def test_new_control_inside_an_existing_macro_requires_an_owner():
+    replace(BADGE, "{{ label }}", "{{ label }}<button>New action</button>")
+    generate()
+    assert_local_and_ci_reject("badge.html:1")
+
+
+def assert_local_and_ci_reject(location):
+    command = ["make", "check-ui"]
+    local = subprocess.run(command, capture_output=True, text=True)
+    assert local.returncode and location in local.stderr, local.stderr
+    git("add", ".")
+    git("commit", "-qm", "unregistered change")
+    ci = subprocess.run([*command, "BASE=HEAD^"], capture_output=True, text=True)
+    assert ci.returncode and location in ci.stderr, ci.stderr
+
+
+def test_new_control_inside_an_existing_renderer_requires_an_owner():
+    register_renderer('done.className = "chip";', 2)
+    git("add", ".")
+    git("commit", "-qm", "registered renderer")
+    replace(
+        Path("app/frontend/render.js"),
+        "done.className",
+        "document.body.append(document.createElement('button'));\n  done.className",
+    )
+    replace(REGISTRY, "render.js:2", "render.js:3")
+    replace(REGISTRY, '"1-3" = "@render"', '"1-4" = "@render"')
+    generate()
+    assert_local_and_ci_reject("render.js:1")
+
+
+def test_parent_cannot_mask_a_shared_control_with_a_tag_selector():
+    add_source("badge.css", ".badge input { padding: 0 }")
+    assert_local_and_ci_reject("badge.css:1")
+
+
+def test_removing_an_unused_parent_cannot_enable_a_different_one():
+    add_source("badge.css", ":is(.gone,.kept) .badge { margin: 0 }")
+    git("add", ".")
+    git("commit", "-qm", "registered layout")
+    css = Path("app/frontend/badge.css")
+    replace(css, ".gone,", "")
+    assert check().returncode == 0
+    replace(css, ".kept", ".other")
+    assert "override" in check().stderr

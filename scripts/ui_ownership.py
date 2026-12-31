@@ -610,487 +610,30 @@ FIXED_BLOCKS = {
 def foundation_blocks(original_regions):
     for path, first, owner, block in original_regions:
         key = FIXED_BLOCKS.get(path)
-        if key and (owner == key or owner.startswith("#424 ")):
+        if key == owner:
             yield path, first, key, block
 
 
-def migrated_selectors(original_regions, first, size):
-    # Only the first registration can inherit global selectors. Match the
-    # same slice of the old stylesheet, including split legacy ranges.
-    for path, start, owner, lines in original_regions:
-        if path != "base.css" or not start <= first < start + len(lines):
-            continue
-        if owner.startswith("#424 "):
-            offset = first - start
-            yield from css_selectors("\n".join(lines[offset : offset + size]))
-
-
-# Transfer only selectors already present in these particular legacy blocks.
-# Each occurrence is consumed once, just like selectors at existing owners.
-CONTROL_STYLES = {
-    "#425 Checkbox selection and hover": "@checkbox",
-    "#425 Input and select focus": "@input-field",
-    "#425 Ghost and accent actions": "@secondary-action",
-    "#425 Shared button layout and field corners": "@primary-action",
-    "#425 Shared action alignment": "@primary-action",
-    "#425 Choice sheet and backdrop": "@sheet-heading",
-    "#425 Heading, entries and focus": "@sheet-heading",
-    "#425 Responsive placement and reduced motion": "@sheet-heading",
-}
-
-
-# The old header blocks interleaved several components. Transfer each
-# retired selector once to the owner of its root, never to the entire shell.
-SHELL_ROOTS = {
-    "@breadcrumbs": (".breadcrumb-active",),
-    "@settings-list": (".settings-list",),
-    "@landing-hero": (".hero-label", ".hero-copy", "main:has(> .hero)"),
-    "@site-header": (".brand", ".account-actions"),
-    "@main-navigation": (
-        ".nav-link",
-        "html:has(.training)",
-        ".training > main",
-        "body:has(.mobile-actions) .main-nav",
-    ),
-    "@account-menu": (
-        ".account-menu[",
-        ".account-menu .avatar",
-        ".account-menu-trigger",
-        ".account-menu-name",
-        ".account-menu-chevron",
-        "@layer components",
-        ".menu-item:focus-visible",
-    ),
-    "@account-links": (
-        ".menu-item",
-        ".account-menu-logout",
-        ".account-links",
-        ".account-zone",
-    ),
-    "@theme-switch": (".light .sun", "html:not(.light) .moon"),
-}
-
-
-def shell_selectors(regions, retired, label):
-    roots = SHELL_ROOTS.get(label, ())
-    if not roots:
-        return
-    for path, _, owner, lines in regions:
-        if path != "base.css" or not owner.startswith("#428 "):
-            continue
-        for selector in css_selectors("\n".join(lines)):
-            if selector.startswith(roots) and retired[selector]:
-                retired[selector] -= 1
-                yield selector
-
-
-# Transfer the existing collection selectors once, including compound rules
-# shared across layouts. Responsive ranges mix controls from several owners.
-COLLECTION_STYLES = {
-    "#441 Progress tabs shared with Library #429": "collection-tabs",
-    "#429 Responsive Library tabs": "collection-tabs",
-    "#429 Collection layout and headings": "collection-tabs library-empty",
-    "#429 Segmented views": "collection-tabs",
-    "#429 Search toolbar and filters": "catalog-filters collection-search",
-    "#429 Layout switch and catalog grid": "result-count library-search catalog-filters catalog-grid",
-    "#429 Tile overlay, hover and link": "collection-tile",
-    "#429 Exercise artwork": "exercise-art",
-    "#429 Tile title and copy": "collection-tile",
-    "#429 Tile launch and motion": "collection-tile",
-    "#429 Library actions": "library-actions",
-    "#429 Library empty state": "library-empty",
-    "#429 Pagination and responsive cards including bookmark #430": (
-        "collection-paging catalog-grid collection-tabs collection-search "
-        "catalog-filters result-count collection-tile"
-    ),
-    "#429 List variant including bookmark #430": "collection-tile",
-    "#430 Preview body and filter fields #429": "catalog-filters",
-    "#429 Filter fields and selection disclosures": "catalog-filters",
-    "#429 Mobile filter spacing": "catalog-filters",
-    "#429 Mobile filter grid": "catalog-filters",
-    "#430 Exercise preview sheet and anatomy": "preview-sheet",
-    "#430 Exercise preview actions": "preview-sheet",
-    "#430 Bookmark states on tiles and previews": "bookmark-button",
-    "#430 Modal lock, backdrop and preview header shared with filters #429": "preview-sheet preview-banner",
-    "#430 Sticky preview actions and start": "preview-sheet workout-start",
-    "#431 Tile and preview credit": "preview-credit",
-    "#430 Preview summary and cover": "preview-banner preview-credit preview-sheet program-summary workout-overview workout-links",
-    "#430 Progression, sequence and muscles": "program-overview preview-sequence preview-muscles",
-    "#430 Positions, guidance and responsive preview": "preview-position workout-overview preview-banner preview-sheet",
-    "#430 Responsive preview links, actions and positions": "preview-sheet workout-start workout-overview preview-banner workout-links preview-muscles preview-position",
-}
-
-
-EDITOR_STYLES = {
-    "#435 Draft layout and fields": "program-form",
-    "#435 Tablet and phone positioning": "draft-hero program-form",
-    "#435 Child editor frame": "nested-workout",
-    "#435 Cover hover, recovery and placement disclosure icons": "draft-order",
-    "#434 Shared editor layout, breadcrumbs, hero, covers and labels": "workout-layout draft-heading draft-hero draft-covers",
-    "#434 Mobile editor layout, breadcrumbs, hero and covers": "workout-layout draft-heading draft-hero draft-covers",
-    "#434 Mobile editor panel headings": "workout-layout",
-    "#434 Workout fields and role": "workout-form draft-heading draft-hero",
-    "#434 Add choice and empty override": "workout-position",
-    "#434 Position summary and targets": "workout-position draft-order choice-label draft-targets workout-button workout-form",
-    "#434 Responsive ordering and choice art": "choice-label draft-targets workout-form draft-heading draft-hero workout-position draft-order",
-    "#434 Editor hero, panel counts and select spacing": "draft-hero",
-    "#434 Target toggle, draft row order controls and disclosure states": "draft-order draft-row draft-tools",
-    "#434 Tablet editor cover placement and phone breakpoint": "draft-hero",
-    "#434 Compact editor covers, labels, recovery and ordering tools": "draft-hero draft-tools draft-order",
-}
-
-
-PROGRAM_STYLES = {
-    "#442 Progress direction": "comparison-tag",
-    "#442 Progress table, links and chart axis": "progress-table plot-guides",
-    "#442 Progress statistics": "hold-metrics",
-    "#442 Exercise chart and frequency bar focus": "attempt-plot period-bar",
-    "#442 Session history rows": "history-dialog",
-    "#442 Metric cards and sparklines": "metric-grid metric-card metric-sparkline metric-comparison",
-    "#442 Chart headers and actions": "metric-sparkline analysis-layout trend-heading measure-menu chart-action",
-    "#442 Plot labels, targets, hints and table": "plot-guides period-bar plot-target plot-hint progress-enhancement frequency-table",
-    "#442 Awards and records": "record-highlights record-award record-dialog record-amount",
-    "#442 Cardio overview, responsive metrics and awards": "metric-card analysis-layout record-award",
-    "#442 Responsive chart layout, table and metrics": "analysis-layout trend-heading exercise-table plot-hint metric-grid record-highlights",
-    "#442 Responsive comparison and awards": "metric-comparison record-award record-dialog",
-    "#442 Compact records and metric labels": "record-dialog metric-grid metric-card",
-    "#442 Narrow trend and metric switch": "analysis-layout",
-    "#442 Compact metrics, award links and selected points": "record-award metric-card attempt-plot workout-points",
-    "#442 Plan totals, Hold review and tables": "analysis-layout hold-metrics hold-review exercise-table attempt-table plan-history plot-hint plan-totals",
-    "#442 Measures and Hold records": "more-totals hold-metrics",
-    "#442 Mobile charts, plan history and history disclosures": "frequency-trend plan-history result-history history-entry",
-    "#442 Attempt details": "attempt-details prescription-change effort-layout attempt-steps strength-lines effort-notes",
-    "#438 Current Program grid": "followed-programs",
-    "#438 Dashboard Program header and Run status layout": "program-header",
-    "#438 Dashboard header corners": "program-header",
-    "#438 Resume links and clock": "resume-links resume-action",
-    "#438 Heading, counts and bars": "discover-shortcuts dashboard-columns dashboard-heading training-counts activity-bars",
-    "#438 Goal ring and day selection": "goal-ring week-picker week-summary",
-    "#438 Training cover and card": "active-training training-card program-header followed-programs",
-    "#438 Training week links": "training-week",
-    "#438 Responsive grid": "dashboard-columns training-counts active-training workout-suggestion",
-    "#438 Training status and hover": "active-training program-header workout-suggestion followed-programs dashboard-columns",
-    "#438 Progress and recommendation details": "workout-suggestion training-links active-training program-header dashboard-columns",
-    "#438 Links and streaks": "discover-shortcuts activity-preview week-summary",
-    "#438 Recent history and responsive training layout": "recent-sessions dashboard-columns",
-    "#438 Mobile cover and feature controls": "program-header training-card program-options other-training",
-    "#438 Rotation and rest advice": "training-card training-links program-header training-week active-training workout-suggestion rest-advice",
-    "#438 Compact dashboard header": "program-header",
-    "#438 Responsive training card and rest advice": "program-header followed-programs training-links",
-    "#437 Workout choice divider": "routine-position",
-    "#437 Exercise search wrapper and result dropdown": "exercise-search",
-    "#437 Workout fields shared with reminders #439": "workout-fields",
-    "#437 Workout action layout": "workout-action",
-    "#437 Personal Exercise sheet and actions": "preview-sheet",
-    "#437 Workout cover and anatomy": "workout-cover workout-anatomy",
-    "#437 Workout anatomy disclosures": "workout-anatomy",
-    "#437 Routine positions and dose": "routine-layout routine-latest routine-position routine-option",
-    "#437 Options, advice and assignment modal": "routine-option routine-targets routine-layout assign-workout",
-    "#437 Responsive routine layout": "routine-layout",
-    "#437 Compact anatomy and latest Session": "routine-layout routine-latest",
-    "#437 Narrow routine options": "routine-option routine-layout",
-    "#437 Routine name motion": "routine-option",
-    "#437 Exercise sheet and measurements": "exercise-anatomy exercise-factsheet exercise-author workout-anatomy target-review",
-    "#437 Session sheet and next targets": "target-review next-targets",
-    "#437 Proposal, results and status": "next-targets target-entry last-result",
-    "#437 Nudge controls and responsive actions": "target-fields resistance-steps target-actions target-diff next-targets",
-    "#436 Setup meter": "preference-sheet",
-    "#436 Program cover shared with Workout details #437": "plan-add plan-link program-cover",
-    "#436 Run status, facts, counts and cover actions": "program-cover program-totals",
-    "#436 Run actions, story and management": "program-cover program-guidance program-management program-settings run-decisions run-history",
-    "#436 Preferences and close action": "plan-close preference-list",
-    "#436 Preference sheet labels": "preference-sheet",
-    "#436 Placement list and cover": "plan-flag program-placement",
-    "#436 Placement start and reminder action #439": "program-placement",
-    "#436 Expand archive": "program-rotation",
-    "#436 Responsive Program cover": "program-cover",
-    "#436 Compact cover and story": "program-cover program-guidance program-totals",
-    "#436 Compact preferences and placements": "preference-list program-placement program-settings",
-    "#436 Narrow Program cover, Run actions and placements": "plan-add program-cover program-placement program-settings program-totals run-decisions",
-    "#436 Narrow counts and Run dialog": "program-totals run-decisions run-history",
-    "#436 Plan link and placement motion including reminders #439": "plan-link program-placement",
-    "#436 Run status": "run-status",
-    "#436 Ready and paused Run badges": "run-status",
-    "#436 Equipment meter and inventory": "equipment-alternatives equipment-form setup-contents setup-coverage",
-}
-
-
-PROGRAM_CONTROL = re.compile(
-    r"\.(?:dashboard-program-header|run-status)\b.*[ >](?:h2|button)\b"
-)
-
-
-# A retired mixed rule may transfer once at its original location only.
-TRAINING_STYLES = {
-    ("sessions.css", 1): ("training-frame", 11),
-    ("sessions.css", 12): ("attempt-title", 21),
-    ("sessions.css", 22): ("training-progress", 28),
-    ("sessions.css", 29): ("training-frame", 37),
-    ("sessions.css", 38): ("exercise-card", 41),
-    ("sessions.css", 42): ("exercise-card", 46),
-    ("sessions.css", 96): ("order-link", 96),
-    ("sessions.css", 110): ("workout-queue", 110),
-    ("sessions.css", 111): ("order-dialog", 115),
-    ("sessions.css", 116): ("queue-row", 121),
-    ("sessions.css", 122): ("workout-queue", 126),
-    ("sessions.css", 127): ("queue-row", 146),
-    ("sessions.css", 147): ("progression-guide", 147),
-    ("sessions.css", 148): ("next-exercise", 148),
-    ("sessions.css", 149): ("training-frame", 150),
-    ("sessions.css", 151): ("workout-queue", 151),
-    ("sessions.css", 152): ("attempt-title", 157),
-    ("sessions.css", 158): ("training-frame", 159),
-    ("sessions.css", 162): ("order-link", 162),
-    ("sessions.css", 165): ("next-exercise", 170),
-    ("sessions.css", 171): ("workout-queue", 171),
-    ("sessions.css", 172): ("queue-row", 174),
-    ("sessions.css", 175): ("exercise-card", 175),
-    ("sessions.css", 176): ("exercise-card", 178),
-    ("sessions.css", 195): ("training-heading", 199),
-    ("sessions.css", 447): ("session-sheet", 479),
-    ("sessions.css", 480): ("start-conflict", 483),
-    ("sessions.css", 484): ("session-sheet", 486),
-    ("sessions.css", 512): ("training-heading", 513),
-    ("sessions.css", 515): ("training-heading", 516),
-    ("sessions.css", 525): ("training-heading", 527),
-    ("sessions.css", 528): ("training-preferences", 529),
-    ("sessions.css", 530): ("training-option", 541),
-    ("sessions.css", 578): ("order-link", 578),
-    ("session-guide.css", 1): ("current-exercise", 19),
-    ("session-guide.css", 20): ("exercise-artwork", 29),
-    ("session-guide.css", 30): ("current-exercise", 30),
-    ("session-guide.css", 31): ("exercise-choices", 64),
-    ("session-guide.css", 65): ("exercise-switch", 70),
-    ("session-guide.css", 71): ("exercise-instructions", 71),
-    ("session-guide.css", 72): ("training-heading", 74),
-    ("session-guide.css", 75): ("exercise-instructions", 88),
-    ("session-guide.css", 89): ("guide-source", 94),
-    ("session-guide.css", 95): ("exercise-instructions", 97),
-    ("session-guide.css", 98): ("current-exercise", 101),
-    ("session-guide.css", 102): ("exercise-choices", 103),
-    ("session-guide.css", 104): ("exercise-instructions", 105),
-    ("session-guide.css", 106): ("current-exercise", 108),
-    ("session-guide.css", 109): ("exercise-artwork", 110),
-}
-
-
-# Only these existing combinations of private and shared selectors may
-# transfer from the original Session Set ranges. Match the complete source
-# slices once, including the two removed correction action rules.
-SET_STYLES = {
-    (59, "set-position"): (59, 62),
-    (65, "set-comparison"): (65, 72),
-    (80, "set-notes"): (83, 87),
-    (85, "discomfort"): (88, 89),
-    (94, "rest-actions"): (99, 109),
-    (180, "set-fields"): (186, 187),
-    (408, "resistance-review"): (418, 426),
-    (433, "discomfort"): (444, 446),
-    (493, "saved-bar"): (504, 511),
-    (506, "saved-bar"): (517, 518),
-    (511, "saved-bar"): (522, 524),
-    (531, "result-line"): (542, 550),
-    (540, "result-editor"): (551, 561),
-}
-
-
-def component_selectors(regions, path, first, lines, key):
-    if (path, first, key) == ("sessions.css", 475, "training-frame"):
-        # Only the existing all-logged layout can hide the queue and rest actions.
-        for filename, start, label, block in regions:
-            if (
-                filename == path
-                and start == first
-                and label.startswith("#446 ")
-                and len(lines) == 2
-                and lines == block[:2]
-            ):
-                yield from css_selectors("\n".join(lines))
-        return
-    if path == "sessions.css" and (first, key) in SET_STYLES:
-        # After migration the old resistance lines overlap remaining timer
-        # rules. Never transfer those selectors from a later ledger.
-        if not any(
-            filename == path
-            and start == 47
-            and label == "#444 Targets, Set strip and comparisons"
-            for filename, start, label, _ in regions
-        ):
-            return
-        low, high = SET_STYLES[first, key]
-        expected = [
-            line.replace("padding-block:14px", "padding-block:13px")
-            if index == 544
-            else line
-            for filename, start, label, block in regions
-            if filename == path
-            and (
-                label.startswith("#444 ")
-                or (
-                    key == "resistance-review"
-                    and start == 401
-                    and label == "#445 Hold timer, resistance and compact clocks"
-                )
-            )
-            for index, line in enumerate(block, start)
-            if low <= index <= high and index not in (557, 558, 559)
-        ]
-        size = high - low + 1 - (3 if key == "result-editor" else 0)
-        if len(expected) == size and lines == expected:
-            yield from css_selectors("\n".join(lines))
-        return
-    if (path, first, key) == ("base.css", 1219, "theme-switch"):
-        for filename, start, label, block in regions:
-            if (
-                filename == "sessions.css"
-                and start == 528
-                and label == "#443 Training preferences and theme options"
-                and lines == block[14:18]
-            ):
-                yield from css_selectors("\n".join(lines))
-        return
-    if path in {"sessions.css", "session-guide.css"}:
-        if path == "sessions.css" and first >= 542:
-            # The four theme rules moved to base.css.
-            first += 4
-        if TRAINING_STYLES.get((path, first)) != (key, first + len(lines) - 1):
-            return
-        original = {
-            start + offset: line
-            for filename, start, label, block in regions
-            if filename == path and label.startswith("#443 ")
-            for offset, line in enumerate(block)
-        }
-        for index, line in enumerate(lines, first):
-            prior = original.get(index)
-            if prior is None:
-                return
-            if (
-                path == "sessions.css" and index in {20, 21, 153, 154, 472, 475, 525}
-            ) or (path == "session-guide.css" and index == 96):
-                prior = ""
-            prior = (
-                prior.replace(".training-dialog", "[data-training-dialog]")
-                .replace(".exercise-dialog[open]", "[data-exercise-dialog][open]")
-                .replace(
-                    ".exercise-dialog.exercise-sheet",
-                    "[data-training-dialog][data-exercise-dialog=instructions]",
-                )
-                .replace(
-                    ".exercise-sheet .exercise-dialog-body",
-                    "[data-exercise-dialog=instructions] .exercise-dialog-body",
-                )
-            )
-            if line != prior:
-                return
-        yield from css_selectors("\n".join(lines))
-        return
-    transfers = (
-        EDITOR_STYLES
-        if path in ("editors.css", "plans.css", "program-editor.css")
-        else COLLECTION_STYLES
-    )
-    # Only the original slice at this position may transfer. In particular,
-    # splitting a mixed range cannot grant all its selectors to each owner.
-    if path == "progress.css":
-        # The panel variants moved to surfaces. Project this position back
-        # through just those retired lines, once, on the migration base.
-        for retired in (220, 221, 222, 223, 398, 435, 488, 614):
-            if first >= retired:
-                first += 1
-    for old_path, start, owner, block in regions:
-        if path != old_path or not start <= first < start + len(block):
-            continue
-        if key in PROGRAM_STYLES.get(owner, transfers.get(owner, "")).split():
-            offset = first - start
-            original = block[offset : offset + len(lines)]
-            if owner.startswith("#442 ") and path == "progress.css":
-                # Preserve only the old rules with the new panel hooks.
-                original = [
-                    line.replace(".trend-panel", "[data-trend-panel]")
-                    .replace(".history-details", "[data-history-details]")
-                    .replace(".history-preview", "[data-history-preview]")
-                    .replace(".plan-history", "[data-plan-history]")
-                    .replace(".attempt-details", "#attempt-details")
-                    .replace(
-                        ".progress-awards .chart-heading",
-                        "#progress-awards .chart-heading",
-                    )
-                    .replace(
-                        "#progress-view .progress-awards",
-                        "#progress-view #progress-awards",
-                    )
-                    for line in original
-                ]
-            if owner.startswith("#438 "):
-                # The shared title and Run action replace these indirect
-                # overrides. Keep the surrounding layout at its exact lines.
-                original = [
-                    "" if PROGRAM_CONTROL.search(line) else line for line in original
-                ]
-            if lines == original:
-                for selector in css_selectors("\n".join(lines)):
-                    # A layout may inherit its old structure, never a mask
-                    # on shared fields, even inside :is().
-                    if re.search(r"\.(?:input|select)-field\b", selector):
-                        continue
-                    # Training covers use named action variants. Only the
-                    # existing link rules excluding those controls can move.
-                    if owner.startswith("#438 ") and re.search(
-                        r"(?<!:not\()\.btn-(?:primary|ghost)\b", selector
-                    ):
-                        continue
-                    if path == "program-editor.css":
-                        # Only the viewport clearance belongs to the form.
-                        # The tablet artwork and title stay with the hero.
-                        if (
-                            key == "program-form"
-                            and selector != "body > main:has(#program-draft)"
-                        ):
-                            continue
-                        if key == "draft-hero" and not selector.startswith(
-                            "#program-draft .draft-hero"
-                        ):
-                            continue
-                    yield selector
-
-
-def legacy_selectors(regions):
-    selectors = defaultdict(Counter)
-    for path, _, owner, lines in regions:
-        if path.endswith(".css") and owner.startswith("#"):
-            selectors[path].update(css_selectors("\n".join(lines)))
-    return selectors
-
-
-def retired_layout_selectors(retired, root, declared):
-    # A viewport rule tied to the component can transfer only when removed
-    # from the ledger in this same file, and only once per occurrence.
-    for selector in retired.elements():
-        if declared == "#" + root[1:] and selector == f"html:has({declared}[open])":
-            yield selector
-        if f":has({root})" in selector or selector == f"html:has({root}[open])":
-            yield selector
-
-    # Consolidate form-specific states only onto an existing shared
-    # class and control pair. Ambiguous parents cannot inherit a rule.
-    pair = re.compile(r"\.[\w-]+ " + re.escape(root))
-    shared = [selector for selector in retired if pair.fullmatch(selector)]
-    if len(shared) == 1:
-        state = re.compile(r"(#[\w-]+ " + re.escape(root) + r")(::?[\w-]+)?")
-        for selector in retired.elements():
-            match = state.fullmatch(selector)
-            if match and match[1] in retired:
-                yield shared[0] + (match[2] or "")
+def control_sites(path, text):
+    if path.endswith((".js", ".mjs")):
+        yield from re.findall(
+            r"""\b(createElement(?:NS)?\s*\(\s*[^)]*|cloneNode\s*\()""", text
+        )
+    if path.startswith("templates/"):
+        yield from re.findall(
+            r"<(a|button|dialog|form|input|select|summary|textarea)\b", text.lower()
+        )
 
 
 def validate_regions(registry, files, regions, original_regions):
     components = registry["component"]
     fixed = list(foundation_blocks(original_regions))
     regions = list(regions)
-    previous = legacy_selectors(original_regions)
-    current = legacy_selectors(regions)
-    retired_shell = previous["base.css"] - current["base.css"]
+    # A range covers one implementation, not every new control inserted
+    # into its markup. Consume the original sites once across split ranges.
+    sites = defaultdict(Counter)
+    for path, _, label, block in original_regions:
+        sites[path, label].update(control_sites(path, "\n".join(block)))
     known_selectors = {}
     private_roots = {
         entry["selector"] for entry in components.values() if "selector" in entry
@@ -1100,8 +643,6 @@ def validate_regions(registry, files, regions, original_regions):
     renderer_definitions = set()
     macro_definitions = set()
     for path, first, label, lines in regions:
-        if not label.startswith("@"):
-            continue
         key = label[1:]
         entry = components[key]
         source, _, _ = location(files, key, "source", entry["source"])
@@ -1140,49 +681,10 @@ def validate_regions(registry, files, regions, original_regions):
                 known_selectors[path, label] = [
                     selector
                     for old_path, _, owner, block in original_regions
-                    if old_path == path
-                    and (owner == label or CONTROL_STYLES.get(owner) == label)
+                    if old_path == path and owner == label
                     for selector in css_selectors("\n".join(block))
                 ]
-                if path == "base.css":
-                    known_selectors[path, label].extend(
-                        shell_selectors(original_regions, retired_shell, label)
-                    )
-                # Only the component's own class, never an arbitrary selector.
-                root = "." + entry["consumer"].removesuffix("(").replace("_", "-")
-                known_selectors[path, label].extend(
-                    retired_layout_selectors(
-                        previous[path] - current[path], root, entry.get("selector")
-                    )
-                )
             existing = known_selectors[path, label]
-            if path == "base.css" and key in {
-                "theme",
-                "keyboard-focus",
-                "motion",
-                "page-frame",
-                "typography",
-                "surfaces",
-                "anatomy",
-                "icon",
-            }:
-                existing.extend(migrated_selectors(original_regions, first, len(lines)))
-            if path in (
-                "base.css",
-                "sessions.css",
-                "session-guide.css",
-                "progress.css",
-                "dashboard.css",
-                "resume.css",
-                "catalog.css",
-                "editors.css",
-                "plans.css",
-                "schedule.css",
-                "program-editor.css",
-            ):
-                existing.extend(
-                    component_selectors(original_regions, path, first, lines, key)
-                )
             problem = stylesheet(entry, text, existing)
         elif path != source:
             token = entry["consumer"]
@@ -1196,6 +698,15 @@ def validate_regions(registry, files, regions, original_regions):
             problem = "remove duplicate renderer and reuse its registered definition"
         else:
             renderer_definitions.add(key)
+        if not problem and (path, label) in sites:
+            available = sites[path, label]
+            for control in control_sites(path, text):
+                available[control] -= 1
+                if available[control] < 0:
+                    problem = (
+                        f"reuse or register a separate owner for the new {control}"
+                    )
+                    break
         if problem:
             raise ValueError(f"{path}:{first} ({key}): {problem}")
 
@@ -1204,7 +715,24 @@ def css_selectors(text):
     rules = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     for group in re.findall(r"([^{}]+)\{", rules):
         if not group.strip().startswith(("@media ", "@container ")):
-            yield from (selector.strip() for selector in group.split(","))
+            start = 0
+            depth = 0
+            for index, char in enumerate(group + ","):
+                if char == "(":
+                    depth += 1
+                elif char == ")":
+                    depth -= 1
+                elif char == "," and not depth:
+                    selector = group[start:index].strip()
+                    start = index + 1
+                    # Compare simple :is() parent alternatives individually.
+                    # Removing a parent never authorizes a different wrapper.
+                    parents = re.fullmatch(r":is\(([^()]+)\)(\s+.+)", selector)
+                    if parents:
+                        for parent in parents[1].split(","):
+                            yield f":is({parent.strip()}){parents[2]}"
+                    else:
+                        yield selector
 
 
 def has_sibling_combinator(selector):
@@ -1236,7 +764,13 @@ def stylesheet(entry, text, existing):
             re.escape(root) + r"(?:[\s:>\[].*)?", selector
         ):
             return f"remove caller override {selector!r} and style {root} at its owner"
-        if re.search(r"[.#][\w-]+", selector[len(root) :]):
+        suffix = selector[len(root) :]
+        if re.search(
+            r"[\s>(](?:a|button|dialog|form|input|select|summary|textarea|\*)(?![\w-])",
+            suffix,
+        ):
+            return f"remove caller override {selector!r} and style the control at its owner"
+        if re.search(r"[.#][\w-]+", suffix):
             return f"keep {selector!r} within {root} or register a private selector"
 
 

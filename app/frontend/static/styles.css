@@ -9619,7 +9619,7 @@ body > main:has(> .plan-cover) {
 .plan-close:hover {
   color: var(--accent);
 }
-:is(.home-schedule,.workout-settings,.plan-management,#assign-workout,#exercise-editor) :is(.btn-primary,.btn-ghost) {
+:is(.plan-management,#assign-workout,#exercise-editor) :is(.btn-primary,.btn-ghost) {
   display: inline-flex;
   justify-content: center;
   align-items: center;

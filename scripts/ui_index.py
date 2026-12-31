@@ -19,52 +19,43 @@ def link(location):
     return f"[{location}](../app/frontend/{path}#L{line})"
 
 
-def uses_component(entry, caller, lines, line):
-    text = lines[line - 1]
-    if not entry["source"].split(":")[0].endswith(".css"):
-        return ui_registry.is_consumer(entry, text)
-    return ui_registry.is_example(entry, caller, lines, line, allow_conditional=True)
-
-
-def consumers(entry):
-    for pattern in ("templates/**/*.html", "static/**/*.js"):
+def caller_sources():
+    for pattern in ("templates/**/*.html", "static/**/*.js", "static/**/*.mjs"):
         for path in sorted(FRONTEND.glob(pattern)):
             caller = path.relative_to(FRONTEND).as_posix()
-            name = caller.removeprefix("templates/")
+            if caller.startswith("static/vendor/"):
+                continue
             lines = path.read_text().splitlines()
-            for line, text in enumerate(lines, 1):
-                if entry["consumer"] in text and uses_component(
-                    entry, caller, lines, line
+            calls = ui_registry.example_source(caller, lines, False).split("\n")
+            yield caller, lines, calls
+
+
+def consumers(entry, sources):
+    is_style = entry["source"].split(":")[0].endswith(".css")
+    for caller, lines, calls in sources:
+        name = caller.removeprefix("templates/")
+        for line, text in enumerate(lines if is_style else calls, 1):
+            if entry["consumer"] not in text:
+                continue
+            if is_style:
+                if not ui_registry.is_example(
+                    entry, caller, lines, line, allow_conditional=True
                 ):
-                    yield link(f"{name}:{line}")
-                    break
+                    continue
+            elif not ui_registry.is_consumer(entry, text):
+                continue
+            yield link(f"{name}:{line}")
 
 
-def migration_summary(registry):
-    print("\n## Possible duplicates and proposed owners\n")
+def inventory_summary(registry):
+    print("\n## Choosing between related components\n")
     for purpose, note in registry["duplicates"].items():
         print(f"- **{purpose}** {note}")
 
     ledger = registry["ledger"]
-    print("\n## Remaining migration work by area\n")
+    print("\n## Production inventory\n")
     print(
-        "Count one numbered source range per gap, including repeated uses. "
-        "Each issue is the destination for that work. Linked component IDs are registered. "
-        "Private markup and styles stay with the named purpose. "
-        "A range is neither a page registration nor permission to add UI.\n"
-    )
-    counts = Counter(
-        label.split()[0]
-        for regions in ledger.values()
-        for label in regions.values()
-        if label.startswith("#")
-    )
-    print("| Issue | Gaps | Area |")
-    print("| --- | ---: | --- |")
-    for issue, area in registry["rollout"].items():
-        print(f"| #{issue} | {counts['#' + issue]} | {area} |")
-    print(
-        f"| **Total** | **{counts.total()}** | {len(registry['component'])} registrations |"
+        f"{len(registry['component'])} registrations · {sum(map(len, ledger.values()))} owned ranges."
     )
     files = Counter(Path(path).suffix for path in ledger)
     print(
@@ -103,7 +94,6 @@ def template_references():
 
 def ledger(registry):
     print("\n## Source ledger\n")
-    print("Legacy ranges marked with issue numbers have no live example.\n")
     refs = template_references()
     for path, regions in sorted(registry["ledger"].items()):
         print(f"\n### `{path}`\n")
@@ -122,7 +112,7 @@ def main():
     print("# Chan Flex UI components")
     print(
         "\nGenerated from [ui.toml](ui.toml) with `python3 scripts/ui_index.py > docs/ui.md`. "
-        "Search by purpose, filename, issue or control. See the [contributor guide](ui-guide.md) for the audit method. Start the local gallery with `make gallery`.\n"
+        "Search by purpose, filename or control. See the [contributor guide](ui-guide.md) for the audit method. Start the local gallery with `make gallery`.\n"
     )
     for key, entry in sorted(registry["component"].items()):
         print(f"- [{key}](#{key}) · {entry['purpose']}")
@@ -134,6 +124,7 @@ def main():
     print(f"\nVerify with `{dialog['verify']}`. Compare these alternatives.\n")
     for label, description in dialog["alternatives"].items():
         print(f"- **{label}** {description}")
+    sources = list(caller_sources())
     print("\n## Registered components")
     for key, entry in sorted(registry["component"].items()):
         print(f"\n### {key}\n")
@@ -149,10 +140,10 @@ def main():
             )
         else:
             print("- No live example")
-        print("- **Consumers** " + ", ".join(consumers(entry)))
+        print("- **Consumers** " + ", ".join(consumers(entry, sources)))
         print(f"- **Verify** `{entry['verify']}`")
 
-    migration_summary(registry)
+    inventory_summary(registry)
     ledger(registry)
 
 

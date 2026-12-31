@@ -30,16 +30,6 @@
         {% if key not in examples %} · No live example{% endif %}</li>
   {% endfor %}
 </ul>
-<details>
-  <summary>Legacy · no live example</summary>
-  <ul>
-    {% for path, regions in registry.ledger.items() %}
-      {% for span, label in regions.items() if label.startswith('#') %}
-        <li>{{ label }} · <a href="{{ repo }}app/frontend/{{ path }}#L{{ span.split('-')[0] }}">{{ path }}:{{ span }}</a></li>
-      {% endfor %}
-    {% endfor %}
-  </ul>
-</details>
 {% for key, entry in registry.component|dictsort %}
   <section id="{{ key }}" hidden>
     <h2>{{ key }} · {{ entry.status }}</h2>
@@ -68,11 +58,9 @@
   const examples = {{ examples|tojson }};
   const search = document.querySelector("input");
   const rows = document.querySelectorAll("li");
-  const legacy = document.querySelector("details");
   search.oninput = () => {
     for (const row of rows)
       row.hidden = !row.textContent.toLowerCase().includes(search.value.trim().toLowerCase());
-    legacy.open = !!search.value && !!legacy.querySelector("li:not([hidden])");
   };
   const frame = document.querySelector("iframe");
   const state = document.querySelector("#gallery_state");

@@ -137,8 +137,6 @@ def registrations(registry, files, owners, template_references):
     unknown = registry.keys() - {
         "ledger",
         "component",
-        "rollout",
-        "provenance",
         "dialog",
         "duplicates",
     }
@@ -198,7 +196,7 @@ def registrations(registry, files, owners, template_references):
                 raise ValueError(f"{key}: add an example to {scenario}")
         if extras:
             raise ValueError(f"{key}: remove unsupported fields {sorted(extras)}")
-        if entry["status"] not in {"current", "deprecated", "migrating"}:
+        if entry["status"] not in {"current", "deprecated"}:
             raise ValueError(f"{key}: correct status")
         token = entry["consumer"]
         if token in tokens:
