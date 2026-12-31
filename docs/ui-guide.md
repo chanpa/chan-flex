@@ -818,6 +818,45 @@ Week to Month so all three responses retain the empty state.
   renderer. For a live negative check, use a pristine copy of the card
   for just one caller. Its returned fragment must fail the marker check.
 
+## Active Session entry and navigation
+
+Start from [start-request](ui.md#start-request) for Workout and visit POSTs.
+Keep the native destination. [Start conflict](ui.md#start-conflict) renders
+the same attempts for a direct response and the fetched sheet. Its Resume
+variant includes the Workout name because older accounts can have more than
+one attempt. An availability guard protects changes to a plan.
+
+[Training frame](ui.md#training-frame) positions the sticky header, logger
+and queue. [Training heading](ui.md#training-heading) handles Close in the
+regular and scrollable Exercise dialogs. The latter use autofocus and
+delegated dismissal because switching replaces the contents of a card.
+The account switch has a training row variant for the options icon and
+color sample. Keep the two independent preference forms.
+
+Use [Exercise choices](ui.md#exercise-choices) for prescribed alternatives.
+The catalog picker searches outside the prescription. Use [queue row](ui.md#queue-row)
+for live jump links, badges and permitted moves. The same list moves into
+the dialog. [Order save](ui.md#order-save) serializes moves and restores the
+last accepted order on rejection.
+
+Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_active_navigation.py e2e/test_training_propagation.py`.
+At 390 and 1280 px in both themes the production journeys use synthetic
+accounts with no gallery examples. Compare baseline, isolated edits and
+restoration. Each shared design gets one change in the temporary build.
+
+| Change | Expected and observed uses |
+| --- | --- |
+| Mark sheet Close, conflict heading and Resume | Loading, next targets, failed start and fetched conflict share sheet Close. The direct 409 and fetched conflict show the same marked heading and named Resume. The Dashboard return stays on the page. The same Resume edit in test_training_propagation covers the shell, cover, suggestions and guard. |
+| Outline the header control variant in base.css | Minimize and options gain a dotted outline, then lose it. The Workout title and Finish retain their text, color, size and outline. |
+| Mark training Close and the option title | Switch, instructions, options, preferences, discard, Finish, saved result and order share Close. The four dialog launchers share a title. The theme sample changes separately. |
+| Mark the option dose, art, target, instructions and source | Both pending and switch forms show two changed doses and pictures. The replacement shows the selected target, illustration, source and guide. |
+| Mark the generated link title in active-session.js | All three rows change in the desktop sidebar and at both widths in jump and reorder modes. Only unfinished neighbors allow moves. |
+
+`test_training_frame_cannot_add_controls` rejects a button inserted in the
+layout. `test_workout_renderer_cannot_be_duplicated` rejects a copied queue
+or start renderer. Compare the restored production view with the unchanged
+training and Finish screenshots.
+
 ## Ask for one value
 
 Use [input-dialog](ui.md#input-dialog) for a single typed value with a

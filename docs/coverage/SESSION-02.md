@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Active Session entry and navigation (#443)
+
+`test_focused_training` checks prior performance beside the eight-rep target.
+`test_exercise_guide_and_picker` keeps a typed 45 kg through guide dismissal,
+then switches and verifies the replacement instructions and dose.
+
 `test_first_workout_weight_suggestions` checks a blank first weight at 390 and 1280 px. After logging 12.5 kg, one increment gives 15 kg. Undo, zero and corrections update the next suggestion while preserving a typed 20 kg. Reloading and logging the third set accepts the corrected 15 kg.
 
 `test_set_suggestions_validation_finish_and_abandon_paths` verifies that a 55 kg historical suggestion takes priority over the first set’s 65 kg, while the third set without history suggests the second set’s saved 50 kg.

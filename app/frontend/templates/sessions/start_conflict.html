@@ -1,13 +1,16 @@
 {% extends "base.html" %}
-{% from "components/icon.html" import icon %}
 {% block title %}Active Sessions — ChanFlex{% endblock %}
 
 {% block content %}
-    <section class="panel mx-auto max-w-xl" data-start-conflict>
+    {{ start_conflict(sessions) }}
+{% endblock %}
+
+{% macro start_conflict(sessions) %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/resume.html" import resume_action %}
+    <section class="panel" data-start-conflict>
         <div class="mb-6">
-            <h1 class="display font-bold text-3xl uppercase mb-2">
-                Workout in progress
-            </h1>
+            <h1 class="display" data-size="conflict">Workout in progress</h1>
             <p class="text-muted">
                 Finish or discard
                 {{ sessions[0].display_workout_name if sessions|length == 1 else "your active sessions" }}
@@ -16,16 +19,11 @@
         </div>
         <ul class="space-y-2">
             {% for session in sessions %}
-                <li>
-                    <a class="btn-primary" href="/sessions/{{ session.id }}">
-                        {{ icon("play",17) }} Resume
-                        {{ session.display_workout_name }}
-                    </a>
-                </li>
+                <li>{{ resume_action(session, "conflict") }}</li>
             {% endfor %}
         </ul>
-        <a class="progress-link inline-block mt-4" href="/"
+        <a class="progress-link" data-conflict href="/"
             >{{ icon("back",17) }} Dashboard</a
         >
     </section>
-{% endblock %}
+{% endmacro %}

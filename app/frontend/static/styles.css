@@ -385,9 +385,6 @@
   .max-w-md {
     max-width: var(--container-md);
   }
-  .max-w-xl {
-    max-width: var(--container-xl);
-  }
   .max-w-xs {
     max-width: var(--container-xs);
   }
@@ -3242,6 +3239,82 @@ body.training {
     padding: 13px;
   }
 }
+.btn-primary[data-conflict] {
+  width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.btn-primary[data-guide] {
+  flex: 1;
+  min-height: 46px;
+}
+.panel[data-start-conflict] {
+  margin-inline: auto;
+  max-width: var(--container-xl);
+}
+.progress-link[data-conflict] {
+  margin-top: calc(var(--spacing) * 4);
+  display: inline-block;
+}
+.btn-ghost[data-training-close] {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+.btn-ghost[data-session-control] {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--soft);
+}
+.btn-ghost[data-running-effort] {
+  margin-bottom: calc(var(--spacing) * 2);
+}
+@media (width <= 780px) {
+  .btn-ghost[data-session-control] {
+    width: 42px;
+    min-height: 42px;
+  }
+}
+.display:where([data-size=conflict]) {
+  margin-bottom: calc(var(--spacing) * 2);
+  font-size: var(--text-3xl);
+  line-height: var(--tw-leading, var(--text-3xl--line-height));
+  --tw-font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+}
+.btn-ghost[data-review] {
+  background: var(--tint);
+  border: 0;
+  font-size: 16px;
+  color: var(--accent);
+}
+.btn-ghost[data-review]:hover {
+  color: var(--accent-hover);
+}
+@media (width <= 780px) {
+  .btn-ghost[data-review] {
+    padding-inline: 12px;
+    min-height: 42px;
+  }
+}
+.panel[data-review-panel=sheet], .panel[data-start-conflict=sheet] {
+  padding: 24px;
+  border: none;
+}
+.panel[data-sheet-error] {
+  border: none;
+}
+@media (max-width:600px) {
+  .panel[data-review-panel=sheet], .panel[data-start-conflict=sheet] {
+    padding-inline: 18px;
+  }
+}
 .home-heading, .home-counts, .home-links > a, .training-totals {
   display: flex;
   align-items: center;
@@ -4321,20 +4394,6 @@ html:has(.session-shell) {
   gap: 6px;
   font-size: 18px;
 }
-.session-bar .btn-ghost {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  min-height: 40px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--soft);
-}
-.session-bar .btn-ghost-accent {
-  background: var(--tint);
-  border: 0;
-  font-size: 16px;
-}
 .session-bar progress {
   position: absolute;
   bottom: 0;
@@ -4868,14 +4927,6 @@ html:has(#rest-actions:not([hidden])) {
   .session-bar {
     gap: 8px;
     min-height: 72px;
-  }
-  .session-bar .btn-ghost {
-    width: 42px;
-    min-height: 42px;
-  }
-  .session-bar .btn-ghost-accent {
-    padding-inline: 12px;
-    min-height: 42px;
   }
   .session-title {
     display: block;
@@ -5611,10 +5662,6 @@ html:has(.session-sheet[open]) {
   width: 40px;
   height: 40px;
 }
-.session-sheet .panel {
-  padding: 24px;
-  border: none;
-}
 .session-sheet h1 {
   font: 700 26px/1.2 Barlow,sans-serif;
   text-transform: none;
@@ -5622,9 +5669,6 @@ html:has(.session-sheet[open]) {
   outline: none;
 }
 @media (max-width:600px) {
-  .session-sheet .panel {
-    padding-inline: 18px;
-  }
   .session-sheet {
     width: 94%;
     border-radius: 18px;
@@ -5647,11 +5691,6 @@ html:has(.session-sheet[open]) {
   display: flex;
   align-items: center;
   margin-bottom: 16px;
-}
-[data-start-conflict] .btn-primary {
-  width: 100%;
-  text-align: center;
-  overflow-wrap: anywhere;
 }
 .session-sheet [role="status"],.session-sheet [role="alert"] {
   padding: 24px 58px 24px 22px;
@@ -5761,13 +5800,13 @@ html:has(.session-sheet[open]) {
   font-size: 15px;
   color: var(--muted);
 }
-.training-dialog {
+[data-training-dialog] {
   margin: auto;
   width: min(94%,520px);
   padding: clamp(16px,4vw,25px);
   overflow-wrap: anywhere;
 }
-.training-dialog h2 {
+[data-training-dialog] h2 {
   font-size: 26px;
   font-weight: bold;
   letter-spacing: -.03em;
@@ -5776,7 +5815,7 @@ html:has(.session-sheet[open]) {
   color: var(--red);
 }
 @media (width <= 780px) {
-  .session-shell .training-dialog {
+  .session-shell [data-training-dialog] {
     max-width: calc(100vw - 24px);
     width: calc(100vw - 24px);
   }
@@ -5799,17 +5838,11 @@ html:has(.session-sheet[open]) {
     display: none;
   }
 }
-.training-dialog [aria-label=Close] {
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border-radius: 50%;
-}
-.training-dialog > p, #session-end [data-review-summary] p:not(:empty) {
+[data-training-dialog] > p, #session-end [data-review-summary] p:not(:empty) {
   margin: 14px 0;
   color: var(--muted);
 }
-.training-dialog h3 {
+[data-training-dialog] h3 {
   font-size: 20px;
 }
 #training-preferences form {
@@ -5955,13 +5988,13 @@ html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-ch
 #discard-workout [type=submit] {
   color: var(--red);
 }
-.training-dialog .finish-actions[hidden] {
+[data-training-dialog] .finish-actions[hidden] {
   display: none;
 }
-.training-dialog [data-notes-done][hidden] {
+[data-training-dialog] [data-notes-done][hidden] {
   display: none;
 }
-.training-dialog.notes-only label {
+[data-training-dialog].notes-only label {
   display: block;
   margin-top: 18px;
 }
@@ -12770,13 +12803,13 @@ body > .resume-links + main {
   color: var(--secondary-ink);
   font-size: 15px;
 }
-.exercise-dialog[open] {
+[data-exercise-dialog][open] {
   display: grid;
   grid-template-rows: auto minmax(0,1fr) auto;
   max-height: min(96dvh,100dvh - 24px);
   overflow: hidden;
 }
-.exercise-dialog.exercise-sheet {
+[data-training-dialog][data-exercise-dialog=instructions] {
   width: min(94%,600px);
 }
 .exercise-dialog-heading {
@@ -12802,7 +12835,7 @@ body > .resume-links + main {
   scrollbar-color: var(--scroll) transparent;
   scroll-padding-block: 12px;
 }
-.exercise-sheet .exercise-dialog-body {
+[data-exercise-dialog=instructions] .exercise-dialog-body {
   margin-top: 12px;
   padding-bottom: 4px;
   line-height: 1.5;
@@ -12865,10 +12898,6 @@ body > .resume-links + main {
   margin-top: 12px;
   border-top: 1px solid var(--line);
   padding-top: 14px;
-}
-.guide-footer .btn-primary {
-  flex: 1;
-  min-height: 46px;
 }
 .guide-footer button {
   margin-left: auto;

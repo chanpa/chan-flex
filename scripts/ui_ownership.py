@@ -78,7 +78,125 @@ def renders_directly(text, start):
     return False
 
 
+# Fixed boundaries around the remaining Set, timer and review implementations.
+# Keep versioned imports, route composition and shared bindings literal. No
+# additional controls or statements can enter these ranges.
+TRAINING_BOUNDARIES = {
+    ("static/active-session.js", "training-menu"): {
+        "}",
+    },
+    ("static/active-session.js", "card-bindings"): {
+        """const exerciseList = document.getElementById("exercise-list");
+const setRowSelector = "[data-set-url]";
+const cardioFormSelector = "[data-cardio-url]";
+// A correction sheet uses the row's existing request, retry and conflict handling.
+const corrections = new WeakMap();""",
+        """for (const card of exerciseCards()) initializeExercise(card);
+
+const queueCards = new WeakMap();""",
+    },
+    ("static/active-session.js", "queue-row"): {
+        """const completed = row => row.hasAttribute("data-completed");
+  const unfinished = row => !completed(row);
+  const runningTimer = () => exerciseList.querySelector('[data-state=running]:not([hidden])');
+  const number = value => String(value).padStart(2, "0");""",
+    },
+    ("templates/sessions/active.html", "training-frame"): {
+        "</div>",
+        """</div>
+        <p id="finish-status" aria-live="polite"></p>
+        {% include "sessions/_options.html" %}""",
+        """</div>
+    </div>
+    {% if use_timers %}""",
+        """<div class="session-layout">
+            <div class="session-logger min-w-0">
+                <div class="log-scroll">""",
+        """<script
+            type="module"
+            src="/static/cardio-timers.js?v={{ asset_versions['cardio-timers.js'] }}"
+        ></script>
+    {% endif %}
+    <script defer src="/static/vendor/sortable-1.15.2.min.js"></script>
+    <script type="module">
+        import "/static/exercise-guide.js?v={{ asset_versions['exercise-guide.js'] }}";
+        import { initializeTraining } from "/static/active-session.js?v={{ asset_versions['active-session.js'] }}";
+        import * as review from "/static/session-review.js?v={{ asset_versions['session-review.js'] }}";
+        initializeTraining(review);
+    </script>
+{% endblock %}""",
+        """{% from "sessions/_training.html" import training_heading %}
+    {% from "sessions/_navigation.html" import attempt_title, finish_launcher, training_progress, training_symbols, exercise_navigation, training_target, next_exercise, order_link, workout_queue %}
+    <div class="session-shell">
+        <div class="session-bar">""",
+    },
+    ("templates/sessions/active.html", "exercise-card"): {
+        """</div>
+                        {% endfor %}
+                    </div>""",
+        """<div
+                        id="exercise-list"
+                        data-result-revision="{{ ws.result_revision }}"
+                        {% if ws.undo_result_id %}data-undo-result="{{ ws.undo_result_id }}"{% endif %}
+                        data-order-url="/sessions/{{ ws.id }}/order"
+                    >
+                        {% for card in cards %}
+                            {% set choices = card.choices %}
+                            {% set we = card.workout_exercise %}
+                            {% set target = card.target %}
+                            {% set cardio = card.cardio %}
+                            <div
+                                class="live-exercise"
+                                id="exercise-{{ card.workout_exercise_id }}"
+                                data-exercise-card
+                                data-name="{{ 'Choose an exercise' if choices else card.prescribed_name or we.prescribed_name if we else 'Removed exercise' }}"
+                                {% if card.selection_id %}data-selection-id="{{ card.selection_id }}"{% endif %}
+                                data-exercise-id="{{ card.workout_exercise_id }}"
+                                {% if card.completion_index is not none %}data-completion-index="{{ card.completion_index }}"{% endif %}
+                            >
+                                {% include "sessions/_exercise.html" %}
+                                {% if target and card.sets %}
+                                    <div class="target-line">""",
+        "{% if card.review_resistance %}",
+    },
+    ("templates/sessions/active.html", "training-heading"): {
+        """<dialog
+                    class="panel"
+                    data-training-dialog
+                    id="session-end"
+                    aria-labelledby="finish-heading"
+                >
+                    {{ training_heading("finish-heading", "Finish workout?") }}""",
+    },
+    ("templates/base.html", "start-request"): {
+        """<script src="/static/session-dialogs.js?v={{ asset_versions['session-dialogs.js'] }}"></script>
+        {% endif %}""",
+    },
+    ("templates/sessions/_options.html", "training-heading"): {
+        """<dialog
+    class="panel"
+    data-training-dialog
+    id="discard-workout"
+    aria-labelledby="discard-heading"
+>
+    {{ training_heading("discard-heading", "Discard this workout?") }}""",
+        """<dialog
+    class="panel"
+    data-training-dialog
+    id="result-review"
+    aria-labelledby="result-heading"
+>
+    {{ training_heading("result-heading", "") }}""",
+    },
+}
+
+
 def template(path, key, entry, text, source, components):
+    if path in {
+        "templates/sessions/_exercise.html",
+        "templates/sessions/_options.html",
+    }:
+        text = re.sub(r'^({% from "[\w./]+" import [\w, ]+ %}\n)+', "", text)
     if path == "templates/base.html":
         if key == "page-frame" and text.strip() == (
             '<main id="content" tabindex="-1" class="py-6 sm:py-10">\n'
@@ -367,7 +485,7 @@ def owns_renderer(entry, text):
     )
     header = re.match(
         r"\s*(?:const \w+ = document\.querySelector\([^()]+\);\s*)?"
-        + r"function\s+"
+        + r"(?:async\s+)?function\s+"
         + re.escape(name)
         + r"\s*\([^()]*\)\s*\{",
         text,
@@ -618,7 +736,98 @@ PROGRAM_CONTROL = re.compile(
 )
 
 
+# A retired mixed rule may transfer once at its original location only.
+TRAINING_STYLES = {
+    ("sessions.css", 1): ("training-frame", 11),
+    ("sessions.css", 12): ("attempt-title", 21),
+    ("sessions.css", 22): ("training-progress", 28),
+    ("sessions.css", 29): ("training-frame", 37),
+    ("sessions.css", 38): ("exercise-card", 41),
+    ("sessions.css", 42): ("exercise-card", 46),
+    ("sessions.css", 96): ("order-link", 96),
+    ("sessions.css", 110): ("workout-queue", 110),
+    ("sessions.css", 111): ("order-dialog", 115),
+    ("sessions.css", 116): ("queue-row", 121),
+    ("sessions.css", 122): ("workout-queue", 126),
+    ("sessions.css", 127): ("queue-row", 146),
+    ("sessions.css", 147): ("progression-guide", 147),
+    ("sessions.css", 148): ("next-exercise", 148),
+    ("sessions.css", 149): ("training-frame", 150),
+    ("sessions.css", 151): ("workout-queue", 151),
+    ("sessions.css", 152): ("attempt-title", 157),
+    ("sessions.css", 158): ("training-frame", 159),
+    ("sessions.css", 162): ("order-link", 162),
+    ("sessions.css", 165): ("next-exercise", 170),
+    ("sessions.css", 171): ("workout-queue", 171),
+    ("sessions.css", 172): ("queue-row", 174),
+    ("sessions.css", 175): ("exercise-card", 175),
+    ("sessions.css", 176): ("exercise-card", 178),
+    ("sessions.css", 195): ("training-heading", 199),
+    ("sessions.css", 447): ("session-sheet", 479),
+    ("sessions.css", 480): ("start-conflict", 483),
+    ("sessions.css", 484): ("session-sheet", 486),
+    ("sessions.css", 512): ("training-heading", 513),
+    ("sessions.css", 515): ("training-heading", 516),
+    ("sessions.css", 525): ("training-heading", 527),
+    ("sessions.css", 528): ("training-preferences", 529),
+    ("sessions.css", 530): ("training-option", 541),
+    ("sessions.css", 542): ("workout-options", 545),
+    ("sessions.css", 567): ("training-heading", 569),
+    ("sessions.css", 578): ("order-link", 578),
+    ("session-guide.css", 1): ("current-exercise", 19),
+    ("session-guide.css", 20): ("exercise-artwork", 29),
+    ("session-guide.css", 30): ("current-exercise", 30),
+    ("session-guide.css", 31): ("exercise-choices", 64),
+    ("session-guide.css", 65): ("exercise-switch", 74),
+    ("session-guide.css", 75): ("exercise-instructions", 88),
+    ("session-guide.css", 89): ("guide-source", 94),
+    ("session-guide.css", 95): ("exercise-instructions", 97),
+    ("session-guide.css", 98): ("current-exercise", 101),
+    ("session-guide.css", 102): ("exercise-choices", 103),
+    ("session-guide.css", 104): ("exercise-instructions", 105),
+    ("session-guide.css", 106): ("current-exercise", 108),
+    ("session-guide.css", 109): ("exercise-artwork", 110),
+}
+
+
 def component_selectors(regions, path, first, lines, key):
+    if path in {"sessions.css", "session-guide.css"}:
+        if TRAINING_STYLES.get((path, first)) != (key, first + len(lines) - 1):
+            return
+        original = {
+            start + offset: line
+            for filename, start, label, block in regions
+            if filename == path
+            and (
+                label.startswith("#443 ")
+                or label == "#446 Discard and Finish actions, notes and compact layout"
+            )
+            for offset, line in enumerate(block)
+        }
+        for index, line in enumerate(lines, first):
+            prior = original.get(index)
+            if prior is None:
+                return
+            if (
+                path == "sessions.css" and index in {20, 21, 153, 154, 472, 475, 525}
+            ) or (path == "session-guide.css" and index == 96):
+                prior = ""
+            prior = (
+                prior.replace(".training-dialog", "[data-training-dialog]")
+                .replace(".exercise-dialog[open]", "[data-exercise-dialog][open]")
+                .replace(
+                    ".exercise-dialog.exercise-sheet",
+                    "[data-training-dialog][data-exercise-dialog=instructions]",
+                )
+                .replace(
+                    ".exercise-sheet .exercise-dialog-body",
+                    "[data-exercise-dialog=instructions] .exercise-dialog-body",
+                )
+            )
+            if line != prior:
+                return
+        yield from css_selectors("\n".join(lines))
+        return
     transfers = (
         EDITOR_STYLES
         if path in ("editors.css", "plans.css", "program-editor.css")
@@ -730,6 +939,7 @@ def validate_regions(registry, files, regions, original_regions):
         entry["selector"] for entry in components.values() if "selector" in entry
     }
     stylesheets = {}
+    boundaries = {key: set(values) for key, values in TRAINING_BOUNDARIES.items()}
     renderer_definitions = set()
     macro_definitions = set()
     for path, first, label, lines in regions:
@@ -742,7 +952,13 @@ def validate_regions(registry, files, regions, original_regions):
         problem = None
         if (path, first, label, lines) in fixed:
             continue
-        if ESCAPE.search(text):
+        boundary = boundaries.get((path, key))
+        if boundary and text.strip() in boundary:
+            boundary.remove(text.strip())
+            continue
+        if boundary is not None and path == "templates/sessions/active.html":
+            problem = "compose training from registered components"
+        elif ESCAPE.search(text):
             problem = "replace arbitrary markup and style inputs with named variants"
         elif path.startswith("templates/"):
             problem = template(path, key, entry, text, source, components)
@@ -796,6 +1012,8 @@ def validate_regions(registry, files, regions, original_regions):
                 existing.extend(migrated_selectors(original_regions, first, len(lines)))
             if path in (
                 "base.css",
+                "sessions.css",
+                "session-guide.css",
                 "progress.css",
                 "dashboard.css",
                 "resume.css",

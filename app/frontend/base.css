@@ -1195,3 +1195,24 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
 @media (max-width: 1060px) { .panel[data-progress-panel] { padding: 18px; } }
 @media (max-width: 780px) { .panel[data-trend-panel] { padding: 17px 17px 15px; } }
 @media (max-width: 370px) { .panel[data-trend-panel] { padding: 13px; } }
+.btn-primary[data-conflict] { width:100%; text-align:center; overflow-wrap:anywhere; }
+.btn-primary[data-guide] { flex:1; min-height:46px; }
+.panel[data-start-conflict] { @apply mx-auto max-w-xl; }
+.progress-link[data-conflict] { @apply inline-block mt-4; }
+.btn-ghost[data-training-close] { width:40px; height:40px; padding:0; border-radius:50%; }
+.btn-ghost[data-session-control] { display:grid; place-items:center; width:40px; min-height:40px; padding:0; border-radius:50%; background:var(--soft); }
+.btn-ghost[data-running-effort] { @apply mb-2; }
+@media (width <= 780px) {
+    .btn-ghost[data-session-control] { width:42px; min-height:42px; }
+}
+.display:where([data-size=conflict]) { @apply font-bold text-3xl uppercase mb-2; }
+.btn-ghost[data-review] { background:var(--tint); border:0; font-size:16px; color:var(--accent); }
+.btn-ghost[data-review]:hover { color:var(--accent-hover); }
+@media (width <= 780px) {
+    .btn-ghost[data-review] { padding-inline:12px; min-height:42px; }
+}
+.panel[data-review-panel=sheet], .panel[data-start-conflict=sheet] { padding:24px; border:none; }
+.panel[data-sheet-error] { border:none; }
+@media (max-width:600px) {
+    .panel[data-review-panel=sheet], .panel[data-start-conflict=sheet] { padding-inline:18px; }
+}

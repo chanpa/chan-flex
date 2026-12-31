@@ -1,0 +1,21 @@
+{% macro training_heading(id, title, exercise=false) %}
+    {% from "components/icon.html" import icon %}
+    <div
+        {% if exercise %}
+            class="exercise-dialog-heading"
+        {% else %}
+            class="flex items-center justify-between"
+        {% endif %}
+    >
+        <h2 id="{{ id }}">{{ title }}</h2>
+        <button
+            type="button"
+            class="btn-ghost"
+            aria-label="Close"
+            data-training-close
+            {% if exercise %}autofocus data-exercise-close{% else %}data-dismiss{% endif %}
+        >
+            {{ icon("close",18) if exercise else icon("close") }}
+        </button>
+    </div>
+{% endmacro %}

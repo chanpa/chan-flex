@@ -1,20 +1,24 @@
-// Choosing an alternative replaces the inside of its card, including its dialogs.
-const exercises = document.getElementById("exercise-list");
-exercises.addEventListener("click", (event) => {
-  const trigger = event.target.closest('button[aria-haspopup="dialog"]');
-  if (trigger) {
-    const dialog = document.getElementById(
-      trigger.getAttribute("aria-controls"),
-    );
-    dialog.showModal();
-    dialog.querySelector(".exercise-dialog-body").scrollTop = 0;
-  }
-  event.target.closest("[data-exercise-close]")?.closest("dialog").close();
-  const bookmark = event.target.closest("[data-guide-bookmark]");
-  if (bookmark) updateBookmark(bookmark);
-});
+function bindExerciseGuide() {
+  // Choosing an alternative replaces the inside of its card, including its dialogs.
+  const exercises = document.getElementById("exercise-list");
+  exercises.addEventListener("click", (event) => {
+    const trigger = event.target.closest('button[aria-haspopup="dialog"]');
+    if (trigger) {
+      const dialog = document.getElementById(
+        trigger.getAttribute("aria-controls"),
+      );
+      dialog.showModal();
+      dialog.querySelector(".exercise-dialog-body").scrollTop = 0;
+    }
+    event.target.closest("[data-exercise-close]")?.closest("dialog").close();
+    const bookmark = event.target.closest("[data-guide-bookmark]");
+    if (bookmark) updateGuideBookmark(bookmark);
+  });
+}
+bindExerciseGuide();
 
-async function updateBookmark(button) {
+async function updateGuideBookmark(button) {
+  const exercises = document.getElementById("exercise-list");
   if (button.ariaDisabled === "true") return;
   const path = button.dataset.guideBookmark;
   const save = button.ariaPressed !== "true";

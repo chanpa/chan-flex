@@ -1,6 +1,3 @@
-const timer = document.getElementById("elapsed-time");
-const startedAt = new Date(timer.dataset.startedAt);
-
 function sessionTime(seconds) {
   const values = [Math.floor(seconds / 60) % 60, seconds % 60];
   if (seconds >= 3600) values.unshift(Math.floor(seconds / 3600));
@@ -12,12 +9,18 @@ function sessionIcon(name) {
 }
 
 function updateTimer() {
-  timer.textContent = sessionTime(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+  const timer = document.getElementById("elapsed-time");
+  const startedAt = new Date(timer.dataset.startedAt);
+  const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+
+  timer.textContent = sessionTime(elapsed);
   for (const field of document.querySelectorAll("[data-elapsed]")) field.textContent = timer.textContent;
 }
-
-updateTimer();
-setInterval(updateTimer, 1000);
+function trackElapsedTime() {
+  updateTimer();
+  setInterval(updateTimer, 1000);
+}
+trackElapsedTime();
 
 const exerciseList = document.getElementById("exercise-list");
 const setRowSelector = "[data-set-url]";
@@ -200,7 +203,7 @@ function moveCompletedExercise(record, completionIndex) {
   if (!Number.isInteger(completionIndex) || exercise.hasAttribute("data-completed"))
     return;
   exercise.dataset.completionIndex = completionIndex;
-  markCompletedExercise(exercise);
+  exercise.setAttribute("data-completed", "");
   // The server assigns the position under the session write lock, so a
   // response delivered late can insert its card ahead of a newer completion.
   const following = exerciseCards().find(
@@ -378,10 +381,6 @@ function initializeCardioForm(form) {
   }
 }
 
-function markCompletedExercise(exercise) {
-  exercise.setAttribute("data-completed", "");
-}
-
 async function chooseExercise(event) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -472,11 +471,13 @@ function initializeExercise(card, restoredRow) {
     initializeCardioForm(form);
     form.dispatchEvent(new Event("cardio-ready", { bubbles: true }));
   }
-  if (card.hasAttribute("data-completion-index")) markCompletedExercise(card);
+  if (card.hasAttribute("data-completion-index")) card.setAttribute("data-completed", "");
 }
 
-const exerciseCards = () =>
-  Array.from(exerciseList.querySelectorAll("[data-exercise-card]"));
+function exerciseCards() {
+  return Array.from(exerciseList.querySelectorAll("[data-exercise-card]"));
+}
+
 for (const card of exerciseCards()) initializeExercise(card);
 
 const queueCards = new WeakMap();
@@ -549,7 +550,7 @@ function initializeExerciseOrder() {
     if (down) exerciseList.insertBefore(sibling, card);
     else exerciseList.insertBefore(card, sibling);
     saveCurrentOrder();
-    document.getElementById("session-lineup").focus({preventScroll:true});
+    move.focus({preventScroll: true});
   });
 
   window.Sortable?.create(queue, {
@@ -874,9 +875,45 @@ export function initializeTraining({resultReview, lastResultText}) {
   }
   const headerFinish = finish.querySelector("[data-review]");
   headerFinish.onclick = () => openReview();
-  for (const button of document.querySelectorAll(".training-dialog [data-dismiss]")) {
-    button.onclick = () => button.closest("dialog").close();
+  function bindTrainingMenu() {
+    for (const button of document.querySelectorAll("[data-training-dialog] [data-dismiss]")) {
+      button.onclick = () => button.closest("dialog").close();
+    }
+    dock.querySelector(".order-link").onclick = () => openOrder();
+    const options = document.getElementById("workout-options");
+    const openOptions = document.querySelector('[aria-controls="workout-options"]');
+    openOptions.disabled = false;
+    openOptions.onclick = () => {
+      options.querySelector('[data-option="notes"] small').textContent = notes.value.trim() || "Add a note for this session";
+      options.showModal();
+    };
+    options.addEventListener("click", event => {
+      const action = event.target.closest("[data-option]")?.dataset.option;
+      if (!action) return;
+      options.close();
+      if (action === "order") openOrder(true);
+      if (action === "notes") openReview(true);
+      if (action === "preferences") document.getElementById("training-preferences").showModal();
+      if (action === "discard") {
+        refreshTotals();
+        document.getElementById("discard-workout").showModal();
+      }
+    });
+    setReordering(false);
+    reorder.onclick = () => {
+      if (!dialog.open) openOrder(true);
+      else if (reorder.getAttribute("aria-pressed") === "true") dialog.close();
+      else setReordering(true);
+    };
+    dialog.addEventListener("close", () => {
+      if (dialog.open) return;
+      document.querySelector(".queue-home").append(lineup);
+      setReordering(false);
+      reorder.setAttribute("aria-haspopup", "dialog");
+      if (fromSidebar && !exerciseList.contains(document.activeElement)) reorder.focus({preventScroll:true});
+    });
   }
+  bindTrainingMenu();
   finish.addEventListener("submit", () => review.close());
   let fromSidebar = false;
   function openOrder(reordering = false) {
@@ -886,33 +923,6 @@ export function initializeTraining({resultReview, lastResultText}) {
     dialog.append(lineup);
     dialog.showModal();
   }
-  dock.querySelector(".order-link").onclick = () => openOrder();
-  const options = document.getElementById("workout-options");
-  const openOptions = document.querySelector('[aria-controls="workout-options"]');
-  openOptions.disabled = false;
-  openOptions.onclick = () => {
-    options.querySelector('[data-option="notes"] small').textContent = notes.value.trim() || "Add a note for this session";
-    options.showModal();
-  };
-  options.addEventListener("click", event => {
-    const action = event.target.closest("[data-option]")?.dataset.option;
-    if (!action) return;
-    options.close();
-    if (action === "order") openOrder(true);
-    if (action === "notes") openReview(true);
-    if (action === "preferences") document.getElementById("training-preferences").showModal();
-    if (action === "discard") {
-      refreshTotals();
-      document.getElementById("discard-workout").showModal();
-    }
-  });
-  dialog.addEventListener("close", () => {
-    if (dialog.open) return;
-    document.querySelector(".queue-home").append(lineup);
-    setReordering(false);
-    reorder.setAttribute("aria-haspopup", "dialog");
-    if (fromSidebar && !exerciseList.contains(document.activeElement)) reorder.focus({preventScroll:true});
-  });
   function setReordering(enabled) {
     document.getElementById("order-help").textContent = enabled
       ? "Applies to this session only."
@@ -922,12 +932,6 @@ export function initializeTraining({resultReview, lastResultText}) {
     reorder.setAttribute("aria-label", reorder.textContent);
     if (order.childElementCount) renderQueue(exerciseCards());
   }
-  setReordering(false);
-  reorder.onclick = () => {
-    if (!dialog.open) openOrder(true);
-    else if (reorder.getAttribute("aria-pressed") === "true") dialog.close();
-    else setReordering(true);
-  };
   const completed = row => row.hasAttribute("data-completed");
   const unfinished = row => !completed(row);
   const runningTimer = () => exerciseList.querySelector('[data-state=running]:not([hidden])');
@@ -1026,7 +1030,7 @@ export function initializeTraining({resultReview, lastResultText}) {
     if (!card) return;
     const item = items[cards.indexOf(card)];
     const direction = focused.dataset.move;
-    const move = direction && item.querySelector(`[data-move="${direction}"]`);
+    const move = direction && (item.querySelector(`[data-move="${direction}"]`) || item.querySelector("[data-move]"));
     (move || item.querySelector("a")).focus({preventScroll: true});
   }
 
@@ -1080,6 +1084,12 @@ export function initializeTraining({resultReview, lastResultText}) {
       link.setAttribute("aria-label", "Go to set " + link.textContent.trim() +
         (completed(row) ? ", completed" : ""));
     }
+    showUpcoming(cards);
+    updateAction();
+    dock.hidden = false;
+  }
+
+  function showUpcoming(cards) {
     const index = cards.indexOf(active);
     const upcoming = cards.slice(index + 1).find(unfinished) || cards.slice(0, index).find(unfinished);
     next.hidden = !upcoming;
@@ -1102,8 +1112,6 @@ export function initializeTraining({resultReview, lastResultText}) {
       resume.replaceChildren(sessionIcon("timer"), "Timer running · " + timedCard.dataset.name);
       resume.onclick = () => jump(timedCard, timedRow);
     }
-    updateAction();
-    dock.hidden = false;
   }
 
   function updateAction() {
@@ -1172,31 +1180,34 @@ export function initializeTraining({resultReview, lastResultText}) {
     button.click();
     updateAction();
   });
-  order.addEventListener("reordered", update);
-  new MutationObserver(update).observe(exerciseList, {childList: true});
-  const changes = new MutationObserver(records => {
-    if (records.some(record => record.target === selected &&
-        record.attributeName === "data-completed" && record.oldValue === null)) {
-      const focused = document.activeElement;
-      const follow = focused === log || focused === document.body || active.contains(focused);
-      correcting = false;
-      if (completed(active)) {
-        active = exerciseCards().find(unfinished) || active;
-        active.tabIndex = -1;
-        active.hidden = false;
-        if (follow) active.focus({preventScroll:true});
+  function followActiveExercise() {
+    order.addEventListener("reordered", update);
+    new MutationObserver(update).observe(exerciseList, {childList: true});
+    const changes = new MutationObserver(records => {
+      if (records.some(record => record.target === selected &&
+          record.attributeName === "data-completed" && record.oldValue === null)) {
+        const focused = document.activeElement;
+        const follow = focused === log || focused === document.body || active.contains(focused);
+        correcting = false;
+        if (completed(active)) {
+          active = exerciseCards().find(unfinished) || active;
+          active.tabIndex = -1;
+          active.hidden = false;
+          if (follow) active.focus({preventScroll:true});
+        }
+        selected = null;
+        if (follow) scrollToStart();
       }
-      selected = null;
-      if (follow) scrollToStart();
-    }
+      update();
+    });
+    changes.observe(undo, {attributeFilter: ["disabled"]});
+    changes.observe(exerciseList, {
+      subtree: true, attributeOldValue: true,
+      attributeFilter: ["data-completed", "data-exercise-id", "aria-disabled", "disabled", "data-state"],
+    });
     update();
-  });
-  changes.observe(undo, {attributeFilter: ["disabled"]});
-  changes.observe(exerciseList, {
-    subtree: true, attributeOldValue: true,
-    attributeFilter: ["data-completed", "data-exercise-id", "aria-disabled", "disabled", "data-state"],
-  });
-  update();
+  }
+  followActiveExercise();
 }
 
 

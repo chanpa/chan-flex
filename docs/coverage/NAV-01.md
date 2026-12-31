@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Active Session entry and navigation (#443)
+
+`test_training_options_and_resume` minimizes to Dashboard and reopens the
+same attempt on phone and desktop. `test_focused_training` checks the hidden
+banner, reachable Log action and keyboard return from Reorder.
+
 ### Progress filters and calendar (#441)
 
 `test_progress_header_matches_library_and_discover` compares the heading,

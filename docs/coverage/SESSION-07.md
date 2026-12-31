@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Active Session entry and navigation (#443)
+
+`test_move_unfinished_by_keyboard` moves the squat to the top, checks
+focus on the remaining Down action and reloads the saved order.
+`test_rejection_during_drag_keeps_preview_until_drop` checks rejection
+during a later drag. `test_active_navigation_propagation` checks that all
+three jump links redraw while only two move actions remain.
+
 `test_drag_unfinished_exercise_shows_drop_position` drags Barbell Row by name. Dragging in jump mode or starting on a completed Exercise leaves the order unchanged. In Reorder, the second row shows a 2 px top edge in the theme accent before the order request. Dropping clears the line and reload keeps Barbell Row second. `test_active_session_completions_move_to_bottom_and_preserve_order` drags by the row number and checks that a partial Exercise remains movable and a completed one stays locked.
 
 Manual checks in Chromium, Firefox and WebKit moved Lat Pulldown by its label and number and canceled a drag from the set count with Escape. Chromium touch emulation at 320 and 390 px moved it from fourth to third in light and dark themes. A quick swipe scrolled without saving. A brief hold followed by a drag saved one move. Dragging to the edge of a 24-Exercise list scrolled the dialog and moved the third Exercise to position 17, which persisted after reload. Physical touch devices remain unverified.

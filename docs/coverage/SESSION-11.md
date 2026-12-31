@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Active Session entry and navigation (#443)
+
+`test_dashboard_visit` retries the visit start and Continue after failure,
+resumes a Supplementary attempt and checks that Lift remains next until
+the Regular Workout finishes. `test_training_options_and_resume` checks
+the minimized attempt separately.
+
 ### Schedules and visits (#439)
 
 In both themes at 390 and 1280 px, `test_schedule_propagation` opens
