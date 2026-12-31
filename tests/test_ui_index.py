@@ -643,3 +643,48 @@ def test_find_progress_results():
         for caller in callers:
             assert f"progress/{caller}.html" in entry
     assert "#442 " not in index
+
+
+def test_trace_active_navigation():
+    index = generate()
+    resume = index.split("### resume-action\n")[1].split("\n###")[0]
+    assert "conflict" in resume and "sessions/start_conflict.html" in resume
+    conflict = index.split("### start-conflict\n")[1].split("\n###")[0]
+    assert "start_conflict.html" in conflict and "sheet" in conflict
+    assert (
+        "session-dialogs.js" in index.split("### start-request\n")[1].split("\n###")[0]
+    )
+
+    for owner, callers in {
+        "training-heading": (
+            "sessions/_options.html",
+            "sessions/_exercise.html",
+            "sessions/active.html",
+        ),
+        "theme-switch": ("_account.html", "sessions/_options.html"),
+        "exercise-choices": ("sessions/_exercise.html", "Switch"),
+        "guide-bookmark": ("exercise-guide.js", "retry"),
+    }.items():
+        section = index.split(f"### {owner}\n")[1].split("\n###")[0]
+        for caller in callers:
+            assert caller in section
+
+    for owner, token in (
+        ("training-frame", "sessions/active.html"),
+        ("queue-row", "active-session.js"),
+        ("order-save", "rejected"),
+        ("switch-request", "unsaved"),
+    ):
+        assert token in index.split(f"### {owner}\n")[1].split("\n###")[0]
+    assert "#443 " not in index
+
+
+def test_find_training_dialog_styles():
+    index = generate()
+    for rules, owner in (
+        ("session-guide.css#L71-L71", "exercise-instructions"),
+        ("session-guide.css#L72-L74", "training-heading"),
+        ("base.css#L1219-L1222", "theme-switch"),
+    ):
+        assert f"{rules}) [{owner}](#{owner})" in index
+    assert "sessions.css#L562-L572) #446 Discard and Finish" in index

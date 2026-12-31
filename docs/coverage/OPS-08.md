@@ -2,6 +2,15 @@
 
 ## Current browser evidence
 
+### Active Session entry and navigation (#443)
+
+`test_active_navigation_propagation` compares the [shared training
+changes](../ui-guide.md#active-session-entry-and-navigation) at 390 and
+1280 px in both themes. Restoring templates, JavaScript and CSS removes
+the markers and outlines. The title and Finish control stay unchanged.
+The index and disposable ownership checks cover the queue, start request
+and fixed frame around the remaining logging, timer and review work.
+
 ### Progress charts and attempts (#442)
 
 `test_metric_propagation` checks all four tabs in Chromium at 390 and 1280 px in

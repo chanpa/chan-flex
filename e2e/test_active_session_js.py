@@ -109,6 +109,9 @@ async def test_move_unfinished_by_keyboard(browser, browser_app):
         await page.get_by_role("button", name="Move Playwright Back Squat up").press(
             "Enter"
         )
+    await expect(
+        page.get_by_role("button", name="Move Playwright Back Squat down")
+    ).to_be_focused()
     await page.reload()
     await expect(
         page.get_by_role("link", name="Playwright Back Squat", exact=True)

@@ -157,6 +157,7 @@ function displaySheet(dialog, content) {
 function sheetError(dialog, message) {
   const error = document.createElement("p");
   error.className = "panel";
+  error.dataset.sheetError = "";
   error.setAttribute("role", "alert");
   error.textContent = message;
   dialog.lastElementChild.replaceWith(error);
@@ -310,7 +311,7 @@ function elapsedClock() {
     }
   }
 
-  function discover() {
+  function discoverClocks() {
     const running = clocks.length > 0;
     clocks = Array.from(
       document.querySelectorAll("time[data-started]"),
@@ -327,11 +328,12 @@ function elapsedClock() {
   }
 
   // Size the shell before Library tabs render, then include clocks in main.
-  discover();
-  document.addEventListener("DOMContentLoaded", discover);
+  discoverClocks();
+  document.addEventListener("DOMContentLoaded", discoverClocks);
 }
 elapsedClock();
 
+function listenForStarts() {
   document.addEventListener("submit", async (event) => {
     const form = event.target;
     const url = new URL(
@@ -377,8 +379,10 @@ elapsedClock();
         "text/html",
       );
       const conflict = page.querySelector("[data-start-conflict]");
-      if (conflict) displaySheet(openSheet(), conflict);
-      else
+      if (conflict) {
+        conflict.dataset.startConflict = "sheet";
+        displaySheet(openSheet(), conflict);
+      } else
         sheetError(
           openSheet(),
           page.querySelector("main p.text-muted")?.textContent ||
@@ -393,6 +397,8 @@ elapsedClock();
       trainingStart(form, false);
     }
   });
+}
+listenForStarts();
 
 function setupReport() {
   document.addEventListener("DOMContentLoaded", () => {

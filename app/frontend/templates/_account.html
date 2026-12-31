@@ -55,22 +55,31 @@
     </div>
 {% endmacro %}
 
-{% macro theme_switch(menu=false) %}
+{% macro theme_switch(menu=false, training=false) %}
     {% from "components/icon.html" import icon %}
     <button
         type="button"
         data-theme-action
-        {% if menu %}
+        {% if training %}
+            data-training-theme
+        {% elif menu %}
             id="theme-toggle" class="menu-item"
         {% else %}
             class="theme-switch" aria-label="Switch to light mode"
         {% endif %}
     >
-        <span class="sun">{{ icon("sun",21) }}</span>
-        <span class="moon">{{ icon("moon",21) }}</span>
-        {% if menu %}
+        {% if training %}
+            <span class="theme-mark">{{ icon("sun") }}{{ icon("moon") }}</span>
+        {% else %}
+            <span class="sun">{{ icon("sun",21) }}</span>
+            <span class="moon">{{ icon("moon",21) }}</span>
+        {% endif %}
+        {% if menu or training %}
             <b data-theme-label>Switch to light mode</b
-            ><span class="theme-swatch" aria-hidden="true"></span>
+            ><span
+                {% if training %}class="theme-sample"{% else %}class="theme-swatch"{% endif %}
+                aria-hidden="true"
+            ></span>
         {% endif %}
     </button>
 {% endmacro %}

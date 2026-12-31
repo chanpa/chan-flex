@@ -62,13 +62,13 @@
 }
 .option-art .ui-icon { width: 34px; }
 .option-dose { display: block; margin: 5px 0 2px; color: var(--secondary-ink); font-size: 15px; }
-.exercise-dialog[open] {
+[data-exercise-dialog][open] {
     display: grid;
     grid-template-rows: auto minmax(0,1fr) auto;
     max-height: min(96dvh,100dvh - 24px);
     overflow: hidden;
 }
-.exercise-dialog.exercise-sheet { width: min(94%,600px); }
+[data-training-dialog][data-exercise-dialog=instructions] { width: min(94%,600px); }
 .exercise-dialog-heading { display: flex; align-items: center; gap: 12px; }
 .exercise-dialog-heading h2 { flex: 1; margin: 0; line-height: 1.15; max-height: 26dvh; overflow: auto; }
 .exercise-dialog-heading button { flex: none; }
@@ -80,7 +80,7 @@
     scrollbar-color: var(--scroll) transparent;
     scroll-padding-block: 12px;
 }
-.exercise-sheet .exercise-dialog-body { margin-top: 12px; padding-bottom: 4px; line-height: 1.5; font-size: 15px; color: var(--muted); }
+[data-exercise-dialog=instructions] .exercise-dialog-body { margin-top: 12px; padding-bottom: 4px; line-height: 1.5; font-size: 15px; color: var(--muted); }
 .exercise-dialog-body > h3 { margin-top: 12px; margin-bottom: 6px; font-size: 18px; font-weight: 700; color: var(--ink); }
 .exercise-dialog-body .workout-muscle-map-legend p { color: var(--ink); }
 .exercise-dialog-body > a:focus-visible { outline-offset: -2px; border-radius: 8px; }
@@ -93,7 +93,7 @@
 .guide-source button[aria-disabled=true] { opacity: .65; cursor: progress; }
 .guide-status { color: var(--red); }
 .guide-footer { display: flex; gap: 12px; align-items: center; margin-top: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
-.guide-footer .btn-primary { flex: 1; min-height: 46px; }
+
 .guide-footer button { margin-left: auto; min-width: 44px; }
 @media (width <= 780px) {
     .move-actions { gap: 4px 15px; }

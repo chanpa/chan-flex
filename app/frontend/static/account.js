@@ -163,9 +163,11 @@ function setupTheme() {
       // Theme changes still work on this page.
     }
   };
-  for (const button of document.querySelectorAll("[data-theme-action]"))
-    button.onclick = window.toggleTheme;
-  document.addEventListener("DOMContentLoaded", updateThemeAction);
+  document.addEventListener("DOMContentLoaded", () => {
+    for (const button of document.querySelectorAll("[data-theme-action]"))
+      button.onclick = window.toggleTheme;
+    updateThemeAction();
+  });
 }
 setupTheme();
 

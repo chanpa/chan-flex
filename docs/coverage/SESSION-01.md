@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Active Session entry and navigation (#443)
+
+`test_active_navigation_propagation` checks a failed start and retry, follows
+the named conflict link back to the open attempt and verifies the direct
+409 response. `test_exercise_guide_and_picker` checks the changed instructions
+after switching. `test_adjust_strength_and_rest` saves and reloads a 1.25 kg
+increment. Multiple older attempts are covered at the HTTP boundary.
+
 ### Session history and reports (#440)
 
 `test_session_row_propagation` checks Resume on the Active Session’s own

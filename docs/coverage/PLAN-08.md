@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Active Session entry and navigation (#443)
+
+`test_catalog_workout_actions` exercises catalog starts at both widths.
+`test_active_navigation_propagation` checks the shared start conflict and
+named return to the same attempt from a personal Workout. Catalog retry
+after withdrawal remains covered at the HTTP boundary.
+
 ### Workout details and next targets (#437)
 
 `test_workout_propagation` changes the muscle disclosure in an Official
