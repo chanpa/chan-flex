@@ -850,6 +850,15 @@ SET_STYLES = {
 
 def component_selectors(regions, path, first, lines, key):
     if path == "sessions.css" and (first, key) in SET_STYLES:
+        # After migration the old resistance lines overlap remaining timer
+        # rules. Never transfer those selectors from a later ledger.
+        if not any(
+            filename == path
+            and start == 47
+            and label == "#444 Targets, Set strip and comparisons"
+            for filename, start, label, _ in regions
+        ):
+            return
         low, high = SET_STYLES[first, key]
         expected = [
             line.replace("padding-block:14px", "padding-block:13px")
@@ -857,11 +866,19 @@ def component_selectors(regions, path, first, lines, key):
             else line
             for filename, start, label, block in regions
             if filename == path
-            and label.startswith("#445 " if key == "resistance-review" else "#444 ")
+            and (
+                label.startswith("#444 ")
+                or (
+                    key == "resistance-review"
+                    and start == 401
+                    and label == "#445 Hold timer, resistance and compact clocks"
+                )
+            )
             for index, line in enumerate(block, start)
             if low <= index <= high and index not in (557, 558, 559)
         ]
-        if lines == expected:
+        size = high - low + 1 - (3 if key == "result-editor" else 0)
+        if len(expected) == size and lines == expected:
             yield from css_selectors("\n".join(lines))
         return
     if (path, first, key) == ("base.css", 1219, "theme-switch"):
