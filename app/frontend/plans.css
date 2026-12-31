@@ -166,8 +166,8 @@ body > main:has(> .plan-cover) {
 .plan-management { justify-content: center; flex-wrap: wrap; padding-block: 12px; }
 .plan-management .btn-ghost { background: none; color: var(--muted); font-size: 16px; padding-inline: 23px; }
 .plan-management .btn-ghost:hover { color: var(--red); }
-.plan-settings, .plan-rotation { margin-bottom: var(--plan-gap); }
-.plan-settings h2, .routine-layout h2, .routine-latest h2 { font-weight: 700; }
+.plan-rotation { margin-bottom: var(--plan-gap); }
+.routine-layout h2, .routine-latest h2 { font-weight: 700; }
 
 /* Schedule and preferences */
 .plan-week {
@@ -202,10 +202,10 @@ body > main:has(> .plan-cover) {
     text-transform: uppercase;
 }
 .plan-week strong { font-size: 15px; overflow-wrap: anywhere; }
-.plan-week .assigned { background: var(--soft); }
-.plan-week .assigned strong { color: var(--ink); }
+.plan-week [data-assigned] { background: var(--soft); }
+.plan-week [data-assigned] strong { color: var(--ink); }
 .plan-week button[aria-current] { border-color: var(--accent-border); background: var(--tint); }
-.plan-week svg, .plan-week [aria-current] :is(strong,span) { color: var(--accent); }
+.plan-week svg, .plan-week [aria-current] strong, .plan-week [aria-current] span { color: var(--accent); }
 .plan-preferences { display: flex; }
 .plan-preferences button {
     display: flex;
@@ -277,7 +277,7 @@ body > main:has(> .plan-cover) {
     letter-spacing: .07em;
     text-transform: uppercase;
 }
-.placement-start, .placement-reminder {
+.plan-placement [data-action] {
     flex: none;
     display: grid;
     place-items: center;
@@ -287,9 +287,9 @@ body > main:has(> .plan-cover) {
     background: var(--tint);
     color: var(--accent);
 }
-.placement-start svg { fill: currentColor; }
-.placement-reminder { color: var(--ink); background: var(--soft); border: 1px solid var(--line); }
-.placement-start:hover, .placement-reminder:hover { color: var(--on); background: var(--lime); }
+.plan-placement button[data-action] svg { fill: currentColor; }
+.plan-placement a[data-action] { color: var(--ink); background: var(--soft); border: 1px solid var(--line); }
+.plan-placement [data-action]:hover { color: var(--on); background: var(--lime); }
 #expand-archive { align-items: center; margin-top: 16px; }
 
 /* Workout details and exercise order */
@@ -388,11 +388,11 @@ body > main:has(> .plan-cover) {
     .plan-week button { display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 44px; }
     .plan-week span[aria-hidden] { min-width: 70px; }
     .plan-week strong { font-weight: 500; font-size: 16px; }
-    .plan-settings { padding-bottom: 8px; }
+
     .plan-preferences { flex-direction: column; }
     .plan-preferences button { padding: 10px 0; }
     .plan-preferences button + button { border-left: none; border-top: 1px solid var(--line); }
-    .plan-settings .home-schedule { width: 94%; padding: 20px 16px; border-radius: 20px; }
+
     .placement-title h3, .routine-dose .routine-name { font-size: 16px; }
     .placement-cover, .routine-thumb { width: 50px; height: 46px; }
     .plan-placement { gap: 8px; }
@@ -407,8 +407,8 @@ body > main:has(> .plan-cover) {
     .plan-cover :is(.btn-primary,.btn-ghost) { gap: 5px; padding-inline: 10px; }
     .run-actions { gap: 10px; }
     .run-actions :is(.btn-primary,.btn-ghost) { gap: 8px; padding-inline: 11px; font-size: 15px; }
-    .plan-settings > div:first-child > h2, .plan-rotation h2 { font-size: 22px; line-height: 1.15; }
-    .plan-settings > div:first-child { gap: 8px; }
+    .plan-rotation h2 { font-size: 22px; line-height: 1.15; }
+    .plan-settings { gap: 8px; }
     .plan-link[data-size=narrow], .plan-link[data-add] { --link-reduction: 1px; }
     .plan-counts { margin-bottom: 10px; gap: 6px 9px; font-size: 13px; }
     .plan-counts svg { width: 15px; height: 15px; }

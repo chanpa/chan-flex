@@ -13,20 +13,46 @@
     </form>
 {% endmacro %}
 
-{% macro confirm_action(id, title, destination, label, description) %}
-    {% from "components/forms.html" import action %}
+{% macro confirm_action(id, title, destination, label, description, reset=false) %}
+    {% from "components/forms.html" import action, feedback %}
     <dialog
-        class="choice-sheet run-dialog"
+        class="{{ 'choice-sheet' if reset else 'choice-sheet run-dialog' }}"
+        {% if reset %}closedby="any"{% endif %}
         id="{{ id }}"
         aria-labelledby="{{ id }}-title"
     >
         <div>
             {{ sheet_heading(id ~ "-title",title) }}
-            <p>{{ description }}</p>
-            <form method="post" action="{{ destination }}" class="run-actions">
-                {{ action("Cancel", "cancel") }}
-                {{ action(label, "destructive") }}
-                <span class="sr-only" data-saving role="status"></span>
+            <p {% if reset %}class="schedule-description"{% endif %}>
+                {{ description }}
+            </p>
+            <form
+                method="post"
+                action="{{ destination }}"
+                class="{{ 'schedule-actions' if reset else 'run-actions' }}"
+            >
+                {% if reset %}
+                    <button
+                        class="btn-ghost"
+                        data-schedule-action
+                        formmethod="dialog"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        class="btn-primary"
+                        data-schedule-action="save"
+                        data-save-once
+                        name="action"
+                        value="reset"
+                    >
+                        {{ label }}
+                    </button>
+                {% else %}
+                    {{ action("Cancel", "cancel") }}
+                    {{ action(label, "destructive") }}
+                {% endif %}
+                {{ feedback("",kind="saving") }}
             </form>
         </div>
     </dialog>
@@ -41,34 +67,14 @@
     </dialog>
 {% endmacro %}
 
-{% macro enhance_reminders() %}
-    <script>
-        for (const dialog of document.querySelectorAll(
-            "details > .reminder-sheet",
-        )) {
-            if (!dialog.showModal) continue;
-            const menu = dialog.parentElement;
-            const trigger = menu.querySelector("summary");
-            trigger.setAttribute("aria-haspopup", "dialog");
-            // The same controls work inside the disclosure without JavaScript.
-            dialog.firstElementChild.append(
-                menu.querySelector("[data-reminder-controls]"),
-            );
-            document.body.append(dialog);
-            menu.addEventListener("toggle", () => {
-                if (menu.open && !dialog.open) {
-                    dialog.showModal();
-                    dialog.scrollTop = 0;
-                }
-            });
-            dialog.addEventListener("click", (event) => {
-                if (event.target === dialog) dialog.close();
-            });
-            dialog.addEventListener("close", () => {
-                if (dialog.open) return;
-                menu.open = false;
-                trigger.focus({ preventScroll: true });
-            });
-        }
-    </script>
+{% macro action_label(symbol, title, hint, hint_id=none, compact=false) %}
+    {% from "components/icon.html" import icon %}
+    <span>{{ icon(symbol) }}</span>
+    <span
+        ><strong>{{ title }}</strong
+        ><small {% if hint_id %}id="{{ hint_id }}"{% endif %}
+            >{{ hint }}</small
+        ></span
+    >
+    {{ icon("next",16 if compact else 17) }}
 {% endmacro %}

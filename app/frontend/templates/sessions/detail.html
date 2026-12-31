@@ -129,7 +129,8 @@
                 {% endif %}
             </div>
         </div>
-        {% include "sessions/_visit.html" %}
+        {% from "sessions/_visit.html" import visit_handoff with context %}
+        {{ visit_handoff() }}
         <div class="report-grid">
             {% if report.awards or can_review_targets or ws.notes or report.comparison %}
                 <aside>

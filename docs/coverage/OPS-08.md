@@ -2,6 +2,19 @@
 
 ## Current browser evidence
 
+### Schedules and visits (#439)
+
+At 390 and 1280 px in light and dark themes, `test_schedule_propagation`
+compares the baseline, a disposable loader, script and stylesheet, and
+the restored sources. The [consumer inventory](../ui-guide.md#schedules-and-visits)
+covers private and public controls, generated visit choices, order and
+handoff. The completed Dashboard day and Recent Sessions share photo
+width and row gap changes. Only the day shows the finish-time marker.
+The original day override failed the 40 px probe by keeping the photo
+at 46 px. Main navigation keeps its text, font, color, outline and width.
+`test_program_propagation` compares the other confirmation callers.
+`test_ui_screenshots_training` runs with updates disabled.
+
 ### Dashboard and Current (#438)
 
 `test_training_propagation` compares original, changed and restored templates
@@ -484,6 +497,13 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+For #439, `test_find_shared_choice_labels_after_schedule_migration`
+checks the direct callers and retired exceptions.
+`test_field_accepts_named_density_but_rejects_registered_masks` rejects
+a reminder-sheet field override, and `test_workout_renderer_cannot_be_duplicated`
+rejects a second visit preview. Local checks use SQLite and Chromium.
+Hosted verification remains separate.
 
 `test_training_layout_cannot_keep_control_overrides` rejects the old heading
 and button rules even when a different layout claims the Run button.

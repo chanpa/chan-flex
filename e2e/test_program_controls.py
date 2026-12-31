@@ -57,22 +57,24 @@ async def test_program_preferences(browser, browser_app, width):
 def program_templates():
     loader = templates.env.loader
     edited = {}
-    for name, changes in {
-        "_run": {"status": "{% if program_detail %}"},
-        "_pause": {"toggle": "{{ status.run_action|capitalize }}</span"},
-        "_details": {
+    for path, changes in {
+        "components/choice_sheet.html": {
+            "confirm": '{{ sheet_heading(id ~ "-title",title) }}'
+        },
+        "programs/_run.html": {"status": "{% if program_detail %}"},
+        "programs/_pause.html": {"toggle": "{{ status.run_action|capitalize }}</span"},
+        "programs/_details.html": {
             "placement": "{{ workout.name }}</h3>",
             "follow": '{{ action("Follow program"',
         },
-        "_preferences": {
+        "programs/_preferences.html": {
             "setting": "{{ title }}</small>",
             "save": "{{ action(label,",
             "sheet": "{{ sheet_heading(",
         },
-        "_setup": {"setup": '<label class="grid gap-2">'},
-        "_setup_inventories": {"inventory": "What each setup includes"},
+        "programs/_setup.html": {"setup": '<label class="grid gap-2">'},
+        "programs/_setup_inventories.html": {"inventory": "What each setup includes"},
     }.items():
-        path = f"programs/{name}.html"
         source, _, _ = loader.get_source(templates.env, path)
         for marker, token in changes.items():
             assert source.count(token) == 1
@@ -216,9 +218,15 @@ async def test_program_propagation(
             else:
                 assert all(style != "dotted" for style, _ in found)
 
-        async def confirmation(label):
-            opener = page.get_by_role("button", name=label, exact=True)
+        async def confirmation(label, scope=page):
+            opener = scope.get_by_role("button", name=label, exact=True)
             await opener.press("Enter")
+            await marks(
+                page.get_by_role("dialog").filter(
+                    has=page.get_by_role("button", name="Cancel", exact=True)
+                ),
+                "confirm",
+            )
             await styles(".run-actions:visible", 7)
             await page.get_by_role("button", name="Cancel", exact=True).press("Enter")
             await expect(opener).to_be_focused()
@@ -235,6 +243,7 @@ async def test_program_propagation(
                 await styles(".plan-story", 5)
                 if path == personal:
                     await link_sizes("Edit Program", "Publish")
+                    await confirmation("Archive program")
                 else:
                     await link_sizes("Edit workout")
 
@@ -301,9 +310,10 @@ async def test_program_propagation(
         await link_sizes("Assign days", "New workout")
         await page.get_by_role("button", name="Run 1", exact=True).click()
         await styles(".run-actions:visible", 7)
-        await page.get_by_role("button", name="Complete run", exact=True).click()
-        await styles(".run-actions:visible", 7)
-        await page.get_by_role("button", name="Cancel").press("Enter")
+        await confirmation(
+            "Stop following", page.get_by_role("dialog", name="Program runs")
+        )
+        await confirmation("Complete run")
         await page.keyboard.press("Escape")
         await page.get_by_role("link", name="Full Body A · Squat and Bench").click()
         await styles(".plan-flag", 6)

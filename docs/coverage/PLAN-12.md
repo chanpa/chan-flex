@@ -2,6 +2,18 @@
 
 ## Current browser evidence
 
+### Schedules and visits (#439)
+
+In both themes, `test_schedule_propagation` opens due and upcoming actions
+from Dashboard and Current, then checks the private and suggested weekday
+controls and cancels Reset. `test_reminder_open_before_enhancement` edits
+the interval while the script loads and saves the same three-day interval
+after the disclosure moves to the dialog. With a saved two-day interval,
+Reset stays unavailable until the handler loads. Cancel restores focus and
+sends no POST. Only Save submits the reminder. With scripting off,
+`test_dashboard_visit` finds the warning and native Reset together. `test_manage_supplementary_reminder`
+checks Edit reminder, postponing until tomorrow and disabling reminders.
+
 ### Dashboard and Current (#438)
 
 `test_training_propagation` opens Schedule from both views and checks focus
@@ -37,6 +49,12 @@ Supplementary removes it from the Regular weekday choices.
 `test_tendon_health` starts Knee Tendon Conditioning by its Workout and Program names and verifies that only its due date advances. The other reminder and strength return date stay unchanged.
 
 ## Other evidence and remaining checks
+
+For #439, `test_interval_across_midnight_and_clock_change` checks that
+deleting an early finish changes April 1 back to March 31.
+`test_fixed_dates_actions_and_restart` checks snooze, skip and one reminder
+after resuming. `test_count_sources_partial_and_standalone` checks qualifying
+finishes from a selected Program and deletion of that result.
 
 `test_same_name_reminders_credit_selected_day` checks the Program and Workout names on reminder links and Start actions. Finishing the second copy moves only that placement to Upcoming. The pulse icon and the placement of the Program name below the Workout are visual checks.
 

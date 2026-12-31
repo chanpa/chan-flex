@@ -75,12 +75,8 @@ function setupProgramPreferences() {
       if (sheet.id === "equipment") showEquipmentCoverage();
       if (sheet.id === "rest") renderRecovery();
       sheet.showModal();
-      if (button.dataset.day)
-        sheet.querySelector("select[name=" + button.dataset.day + "]").focus();
     };
   }
-  if (location.hash === "#weekly-schedule")
-    document.querySelector("[data-preference^=schedule]")?.click();
 }
 setupProgramPreferences();
 

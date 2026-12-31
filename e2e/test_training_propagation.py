@@ -34,7 +34,9 @@ def training_templates():
         },
         "components/create.html": {
             "create": '{{ icon("plus", 17 if primary else 16) }}',
-            "choice": "New {{ item }}</strong>",
+        },
+        "components/choice_sheet.html": {
+            "choice": "{{ title }}</strong",
         },
         "home/_training.html": {"discover": 'Discover {{ glyph("arrow",16) }}'},
         "home/_suggestions.html": {"empty": "Choose a program"},

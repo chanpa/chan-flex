@@ -1040,7 +1040,11 @@ def test_registered_macro_cannot_be_copied_into_a_second_range():
     assert "duplicate" in result.stderr and "badge.html:4" in result.stderr
 
 
-def test_field_accepts_named_density_but_rejects_registered_masks():
+@pytest.mark.parametrize(
+    "parent,stylesheet",
+    [(".workout-builder", "editors.css"), (".reminder-sheet", "schedule.css")],
+)
+def test_field_accepts_named_density_but_rejects_registered_masks(parent, stylesheet):
     register("input-field", "base.css:1", "page.html:1", "input-field")
     replace(
         REGISTRY,
@@ -1056,30 +1060,35 @@ def test_field_accepts_named_density_but_rejects_registered_masks():
     assert check().returncode == 0
     git("add", ".")
     git("commit", "-qm", "register draft density")
-    mask = ".workout-builder .input-field { padding:10px }"
+    mask = parent + " .input-field { padding:10px }"
     css = Path("app/frontend/base.css")
     css.write_text(rule + mask)
     result = check()
-    assert (
-        result.returncode
-        and "override" in result.stderr
-        and ".workout-builder" in result.stderr
-    )
+    assert result.returncode and "override" in result.stderr and parent in result.stderr
     css.write_text(rule)
-    add_source("editors.css", mask)
+    add_source(stylesheet, mask)
     replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@input-field"')
     generate()
     result = check()
     assert (
         result.returncode
         and "override" in result.stderr
-        and "editors.css" in result.stderr
+        and stylesheet in result.stderr
     )
 
 
 @pytest.mark.parametrize(
     "owner, path, macro_name, renderer, filename, function, mode",
     [
+        (
+            "schedule-controls",
+            "components/schedule.html",
+            "schedule_controls",
+            "personal-schedule-controls",
+            "schedule.js",
+            "setupPersonalSchedule",
+            "defer",
+        ),
         (
             "training-suggestions",
             "home/_suggestions.html",
@@ -1188,6 +1197,7 @@ def test_workout_targets_inherit_only_their_retired_styles():
 @pytest.mark.parametrize(
     "owner,filename,function",
     [
+        ("visit-preview", "schedule.js", "previewVisit"),
         ("elapsed-clock", "session-dialogs.js", "elapsedClock"),
         ("workout-position", "workout-draft.js", "position"),
         ("exercise-match", "workout-details.js", "renderExerciseMatch"),

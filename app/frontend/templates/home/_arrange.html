@@ -1,4 +1,4 @@
-{% from "components/icon.html" import icon as glyph %}
+{% from "components/schedule.html" import visit_order, visit_start %}
 {% from "components/choice_sheet.html" import sheet_heading %}
 <dialog
     id="visit-plan"
@@ -8,9 +8,10 @@
 >
     <div>
         {{ sheet_heading("visit-title", "Plan this visit") }}
-        <label hidden class="visit-picker"
+        <label hidden
             >Regular workout<select
-                class="select-field"
+                class="input-field"
+                data-schedule-field
                 id="visit-workout"
             ></select
         ></label>
@@ -32,97 +33,14 @@
                         {{ plan.name }} ·
                         {{ "~" ~ estimate ~ " min" if estimate else workload }}
                     </p>
-                    <div>
-                        {% for order in ["before","after","omit"] %}
-                            <label>
-                                <input
-                                    type="radio"
-                                    name="{{ extra.id }}"
-                                    value="{{ order }}"
-                                    {% if ('before' if extra.reminder.rule.placement == 'before' else 'after') == order %}checked{% endif %}
-                                />
-                                {{ order|capitalize }}
-                            </label>
-                        {% endfor %}
-                    </div>
+                    <div>{{ visit_order(extra) }}</div>
                 </fieldset>
             {% endfor %}
             <div class="visit-preview">
                 <small>Visit order<span data-total></span></small>
-                <output></output>
+                <output aria-label="Visit order"></output>
             </div>
-            <button class="btn-primary">
-                Start visit {{ glyph("play",16) }}
-            </button>
+            {{ visit_start() }}
         </form>
     </div>
 </dialog>
-<script type="module">
-    const dialog = document.querySelector("#visit-plan");
-    const form = dialog.querySelector('form[method="post"]');
-    const regular = dialog.querySelector("strong");
-    const placements = Array.from(form.querySelectorAll("fieldset"));
-    const titles = placements.map((group) => group.dataset.title);
-    for (const { dataset } of placements) {
-        if (titles.indexOf(dataset.title) !== titles.lastIndexOf(dataset.title))
-            dataset.title += " · " + dataset.program;
-    }
-    function preview() {
-        const minutes = [
-            Number(regular.dataset.minutes),
-            ...Array.from(
-                form.querySelectorAll('input:checked:not([value="omit"])'),
-                (input) => Number(input.closest("fieldset").dataset.minutes),
-            ),
-        ];
-        form.querySelector("[data-total]").textContent = minutes.every(Boolean)
-            ? " · ~" +
-              minutes.reduce((sum, duration) => sum + duration) +
-              " min"
-            : "";
-        const ordered = (order) =>
-            Array.from(
-                form.querySelectorAll('input[value="' + order + '"]:checked'),
-                (input) => input.closest("fieldset").dataset.title,
-            );
-        form.querySelector("output").value = [
-            ...ordered("before"),
-            regular.textContent,
-            ...ordered("after"),
-        ].join(" → ");
-    }
-    form.addEventListener("change", preview);
-    const actions = [...document.querySelectorAll("[data-pair]")];
-    const trigger = document.getElementById("pair-workouts");
-    const picker = document.getElementById("visit-workout");
-    function choose(action) {
-        form.action = action.dataset.visit;
-        regular.textContent = action.dataset.pair;
-        regular.dataset.minutes = action.dataset.minutes;
-        preview();
-    }
-    function openVisit(action) {
-        form.reset();
-        choose(action);
-        dialog.showModal();
-        dialog.scrollTop = 0;
-    }
-    if (trigger && actions.length) {
-        for (const action of actions) {
-            const program = action
-                .closest("article")
-                .querySelector("header h2")
-                .textContent.trim();
-            picker.add(new Option(action.dataset.pair + " · " + program));
-        }
-        picker.parentElement.hidden = actions.length < 2;
-        picker.onchange = () => choose(actions[picker.selectedIndex]);
-        trigger.hidden = false;
-        trigger.onclick = () => openVisit(actions[picker.selectedIndex]);
-    } else {
-        for (const action of actions) {
-            action.hidden = false;
-            action.onclick = () => openVisit(action);
-        }
-    }
-</script>

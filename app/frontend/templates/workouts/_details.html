@@ -63,17 +63,8 @@
         </form>
     {% endif %}
     {% if due %}
-        <button
-            type="button"
-            class="btn-ghost"
-            hidden
-            aria-haspopup="dialog"
-            data-pair="{{ workout.name }}"
-            data-minutes="{{ estimate or 0 }}"
-            data-visit="{{ path }}/visit"
-        >
-            {{ icon("chain") }} Pair workouts
-        </button>
+        {% from "components/schedule.html" import visit_trigger %}
+        {{ visit_trigger(workout,program,path,estimate,detail=true) }}
     {% endif %}
 {% endmacro %}
 

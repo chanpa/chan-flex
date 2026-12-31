@@ -1,5 +1,30 @@
+{% macro reminder_weekdays(rule,public) %}
+    <fieldset data-modes="weekdays">
+        <legend>Repeat on</legend>
+        <div class="grid grid-cols-7 gap-1 sm:gap-2">
+            {% for day in weekdays %}
+                <label
+                    class="weekday-option"
+                    {% if not public %}data-private{% endif %}
+                >
+                    <input
+                        class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        type="checkbox"
+                        name="weekday"
+                        aria-label="{{ day }}"
+                        value="{{ day }}"
+                        {% if day in rule.weekdays %}checked{% endif %}
+                    />
+                    {{ day[:3] if public else day[0] }}
+                </label>
+            {% endfor %}
+        </div>
+    </fieldset>
+{% endmacro %}
 {% from "components/ui.html" import checkbox_option %}
-{% from "components/choice_sheet.html" import reminder_dialog, enhance_reminders, sheet_heading %}
+{% from "components/choice_sheet.html" import reminder_dialog, confirm_action %}
+{% from "components/schedule.html" import schedule_save %}
+{% from "components/forms.html" import feedback %}
 {% set state = workout.reminder or {} %}
 {% set reset_warning = "Your saved cadence stays the same. This clears your first due date, counts, snoozes and preferred placement." %}
 {% for public in [false, true] %}
@@ -19,14 +44,22 @@
         <form
             method="post"
             action="{{ collection }}/{{ workout.id }}/reminder"
-            class="grid gap-4 pb-5"
+            class="reminder-fields"
+            {% if not public %}data-private{% endif %}
             {% if not public %}data-reminder-controls{% endif %}
             data-schedule
         >
-            <div class="workout-fields">
+            <div
+                class="workout-fields"
+                {% if not public %}data-reminder{% endif %}
+            >
                 <label
                     >{{ "Frequency" if public else "Reminder cadence" }}
-                    <select class="input-field" data-aligned name="mode">
+                    <select
+                        class="input-field"
+                        {% if public %}data-aligned{% else %}data-schedule-field{% endif %}
+                        name="mode"
+                    >
                         {% for value,label in [('manual','Manual only'),('days','Calendar days'),('weeks','Calendar weeks'),('weekdays','Fixed weekdays'),('count','Regular workouts')] %}
                             <option
                                 value="{{ value }}"
@@ -44,7 +77,7 @@
                     </span>
                     <input
                         class="input-field"
-                        data-aligned
+                        {% if public %}data-aligned{% else %}data-schedule-field{% endif %}
                         type="number"
                         min="1"
                         max="9999"
@@ -55,7 +88,11 @@
                 {% if not public %}
                     <label data-modes="count"
                         >Count Regular finishes from
-                        <select class="input-field" data-aligned name="scope">
+                        <select
+                            class="input-field"
+                            data-schedule-field
+                            name="scope"
+                        >
                             {% for value,label in [('same','This Program'),('all','All Followed Programs'),('selected','Selected Programs')] %}
                                 <option
                                     value="{{ value }}"
@@ -69,11 +106,9 @@
                     </label>
                     <fieldset data-modes="count" data-selected-programs>
                         <legend>Selected Programs</legend>
-                        <div
-                            class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 wrap-anywhere"
-                        >
+                        <div class="grid gap-2 wrap-anywhere">
                             {% for id,name in program_choices %}
-                                {{ checkbox_option("program", id, name, id in rule.programs) }}
+                                {{ checkbox_option("program", id, name, id in rule.programs, schedule=true) }}
                             {% else %}
                                 <p class="text-muted">
                                     Follow a Program to select it here.
@@ -82,25 +117,11 @@
                         </div>
                     </fieldset>
                 {% endif %}
-                <fieldset data-modes="weekdays">
-                    <legend>Repeat on</legend>
-                    <div class="grid grid-cols-7 gap-1 sm:gap-2">
-                        {% for day in weekdays %}
-                            <label class="weekday-option">
-                                <input
-                                    class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                                    type="checkbox"
-                                    name="weekday"
-                                    aria-label="{{ day }}"
-                                    value="{{ day }}"
-                                    {% if day in rule.weekdays %}checked{% endif %}
-                                />
-                                {{ day[:3] if public else day[0] }}
-                            </label>
-                        {% endfor %}
-                    </div>
-                </fieldset>
-                <div class="workout-fields">
+                {{ reminder_weekdays(rule,public) }}
+                <div
+                    class="workout-fields"
+                    {% if not public %}data-reminder{% endif %}
+                >
                     {% if not public %}
                         <label data-modes="days weeks weekdays count">
                             <span
@@ -112,7 +133,7 @@
                             <input
                                 type="date"
                                 class="input-field"
-                                data-aligned
+                                data-schedule-field
                                 name="first"
                                 max="9700-01-01"
                                 value="{{ state.first or '' }}"
@@ -124,7 +145,7 @@
                         <select
                             name="placement"
                             class="input-field"
-                            data-aligned
+                            {% if public %}data-aligned{% else %}data-schedule-field{% endif %}
                         >
                             {% for value,label in [('either','No preference'),('before','Before Regular Workout'),('after','After Regular Workout')] %}
                                 <option
@@ -146,28 +167,39 @@
                     private.
                 </p>
                 <button
-                    class="btn-primary sm:justify-self-start"
+                    class="btn-primary"
+                    data-recommend
+                    data-save-once
                     name="action"
                     value="recommend"
                 >
                     {{ icon("check",17) }} Save suggested schedule
                 </button>
+                {{ feedback("",kind="saving") }}
             {% else %}
                 <p class="text-muted text-sm">
                     Changing the cadence or first due date restarts your
                     schedule.
                 </p>
-                <div class="schedule-actions">
-                    <button class="btn-primary">
-                        {{ icon("check",17) }} Save schedule
-                    </button>
+                <div class="schedule-actions" data-reminder>
+                    {{ schedule_save() }}
                     {% if rule.mode and rule.mode != "manual" %}
-                        <noscript><p>{{ reset_warning }}</p></noscript>
+                        <noscript>
+                            <p>{{ reset_warning }}</p>
+                            <button
+                                class="schedule-link"
+                                name="action"
+                                value="reset"
+                                formnovalidate
+                            >
+                                Reset schedule
+                            </button>
+                        </noscript>
                         <button
                             class="schedule-link"
-                            name="action"
-                            value="reset"
-                            formnovalidate
+                            type="button"
+                            hidden
+                            data-reset-reminder
                             aria-haspopup="dialog"
                         >
                             Reset schedule
@@ -178,75 +210,7 @@
         </form>
     </details>
 {% endfor %}
-{{ enhance_reminders() }}
+
 {% if state.rule and state.rule.mode != "manual" %}
-    <dialog
-        class="choice-sheet"
-        id="reset-reminder"
-        aria-labelledby="reset-reminder-title"
-        closedby="any"
-    >
-        <div>
-            {{ sheet_heading("reset-reminder-title", "Reset reminder?") }}
-            <p class="schedule-description">{{ reset_warning }}</p>
-            <div class="schedule-actions">
-                <form method="dialog">
-                    <button class="btn-ghost">Cancel</button>
-                </form>
-                <form
-                    method="post"
-                    action="{{ collection }}/{{ workout.id }}/reminder"
-                >
-                    <button class="btn-primary" name="action" value="reset">
-                        Reset reminder
-                    </button>
-                </form>
-            </div>
-        </div>
-    </dialog>
-    <script>
-        {
-            const confirmation = document.getElementById("reset-reminder");
-            document.querySelector(
-                "form[data-schedule] [value=reset]",
-            ).onclick = () => {
-                if (!confirmation.showModal)
-                    return confirm(confirmation.querySelector("p").textContent);
-                confirmation.showModal();
-                return false;
-            };
-        }
-    </script>
+    {{ confirm_action("reset-reminder","Reset reminder?",collection ~ "/" ~ workout.id ~ "/reminder","Reset reminder",reset_warning,reset=true) }}
 {% endif %}
-<script>
-    for (const form of document.querySelectorAll("form[data-schedule]")) {
-        const { mode, scope, every } = form.elements;
-        function updateFields() {
-            const cadence = mode.value;
-            const unit = cadence === "count" ? "regular workouts" : cadence;
-            form.querySelector("[data-unit]").textContent = "(" + unit + ")";
-            for (const field of form.querySelectorAll("[data-modes]")) {
-                const applicable = field.dataset.modes
-                    .split(" ")
-                    .includes(cadence);
-                field.hidden =
-                    !applicable ||
-                    (field.hasAttribute("data-selected-programs") &&
-                        scope.value !== "selected");
-                for (const input of field.querySelectorAll("input, select")) {
-                    input.disabled = field.hidden;
-                }
-                if (field.matches("fieldset")) {
-                    const first = field.querySelector("input");
-                    if (first)
-                        first.required =
-                            !field.hidden && !field.querySelector(":checked");
-                }
-            }
-            every.required = !every.disabled;
-        }
-        form.addEventListener("change", updateFields);
-        window.addEventListener("pageshow", updateFields);
-        updateFields();
-    }
-</script>

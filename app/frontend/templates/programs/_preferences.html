@@ -56,15 +56,15 @@
 {% set regular = workouts|selectattr("role","equalto","regular")|list %}
 {% set show_week = not archived_workouts and status.training_open and (regular or program.schedule) %}
 {% set editable = not (archived_workouts or program.is_archived) %}
-<section class="panel plan-settings" aria-label="Program settings">
+<section class="panel" data-plan-settings aria-label="Program settings">
     {% if show_week %}
-        <div class="flex items-center justify-between gap-3">
-            <h2 class="display text-2xl">Weekly schedule</h2>
+        <div class="plan-settings flex items-center justify-between gap-3">
+            <h2 class="display" data-size="week">Weekly schedule</h2>
             <button
                 class="plan-link"
                 data-size="narrow"
                 disabled
-                data-preference="schedule-{{ program.id }}"
+                data-schedule="schedule-{{ program.id }}"
             >
                 {{ "Edit week" if program.schedule else "Assign days" }}
                 {{ icon("arrow",16) }}
@@ -75,9 +75,9 @@
                 {% set done = assignment and run and (date, run.id, program.schedule.get(day)) in completed %}
                 <button
                     disabled
-                    {% if assignment %}class="assigned"{% endif %}
-                    data-preference="schedule-{{ program.id }}"
-                    data-day="{{ day }}"
+                    {% if assignment %}data-assigned{% endif %}
+                    data-schedule="schedule-{{ program.id }}"
+                    data-weekday="{{ day }}"
                     {% if date == today %}aria-current="date"{% endif %}
                 >
                     <span aria-hidden="true"
@@ -108,3 +108,7 @@
     {% endif %}
     {{ preference_sheet("equipment","Equipment setup") }}
 </section>
+{% if show_week %}
+    {% from "components/schedule.html" import schedule_controls %}
+    {{ schedule_controls() }}
+{% endif %}

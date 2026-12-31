@@ -971,11 +971,6 @@
       column-gap: calc(var(--spacing) * 3);
     }
   }
-  .sm\:justify-self-start {
-    @media (width >= 40rem) {
-      justify-self: flex-start;
-    }
-  }
   .sm\:p-6 {
     @media (width >= 40rem) {
       padding: calc(var(--spacing) * 6);
@@ -1055,11 +1050,6 @@
   .lg\:grid-cols-2 {
     @media (width >= 64rem) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  .lg\:grid-cols-3 {
-    @media (width >= 64rem) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 }
@@ -3005,6 +2995,156 @@ body.training {
   border-radius: 50%;
   background: var(--soft);
 }
+.input-field[data-schedule-field] {
+  display: block;
+  color: var(--ink);
+  font: 500 16px Barlow, sans-serif;
+  min-width: 0;
+  min-height: 46px;
+  padding: calc(11px + var(--field-extra, 0px)) 12px;
+  border-radius: 10px;
+  text-overflow: ellipsis;
+}
+.input-field[data-schedule-field]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.input-field[data-assignment]:has(option:checked:not([value=""])) {
+  background: var(--tint);
+  border-color: var(--selected-edge);
+}
+.input-field[data-assignment] option {
+  background: var(--card);
+}
+.input-field[data-schedule-field="date"] {
+  margin-top: 9px;
+}
+.btn-primary[data-schedule-action] {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 0 23px;
+  font-size: 16px;
+  box-shadow: inset 0 0 0 1px light-dark(#49790445, transparent);
+}
+@media (width <= 780px) {
+  .btn-primary[data-schedule-action]:not([data-schedule-action="date"]) {
+    padding-inline: 17px;
+    gap: 9px;
+  }
+}
+@media (width <= 365px) {
+  .btn-primary[data-schedule-action="save"] {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+}
+.btn-ghost[data-schedule-action] {
+  min-height: 46px;
+  padding: 0 23px;
+  font-size: 16px;
+}
+@media (width <= 780px) {
+  .btn-ghost[data-schedule-action] {
+    padding-inline: 17px;
+  }
+}
+@media (width <= 365px) {
+  .btn-ghost[data-schedule-action] {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+}
+.btn-primary[data-recommend] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+@media (width >= 40rem) {
+  .btn-primary[data-recommend] {
+    justify-self: start;
+  }
+}
+.btn-primary[data-reminder-start] {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  padding: 0;
+  color: var(--accent);
+  background: var(--tint);
+}
+.btn-primary[data-reminder-start] svg {
+  fill: currentColor;
+}
+.checkbox-option[data-schedule-choice] {
+  padding: 0;
+  min-height: 42px;
+  background: none;
+  border: 0;
+  font-size: 15px;
+  color: var(--ink);
+}
+.weekday-option[data-private] {
+  background: var(--soft);
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.weekday-option[data-private]:has(:checked) {
+  background: var(--accent);
+  color: var(--card);
+  box-shadow: none;
+}
+.weekday-option[data-private]:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.workout-fields[data-reminder] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 0;
+}
+.workout-fields[data-reminder] > label, .workout-fields[data-reminder] legend {
+  font-size: 15px;
+  font-weight: 700;
+}
+.panel[data-plan-settings] {
+  margin-bottom: var(--plan-gap);
+}
+.panel[data-reminders] {
+  padding: 18px 22px;
+}
+.panel[data-visit] {
+  margin-bottom: 16px;
+}
+@media (width <= 780px) {
+  .panel[data-plan-settings] {
+    padding-bottom: 8px;
+  }
+  .panel[data-reminders] {
+    padding: 16px;
+  }
+}
+.display[data-size="week"] {
+  font-size: var(--text-2xl);
+  line-height: var(--tw-leading, var(--text-2xl--line-height));
+  --tw-font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-bold);
+}
+@media (width <= 430px) {
+  .display[data-size="week"] {
+    font-size: 22px;
+    line-height: 1.15;
+  }
+}
 .home-heading, .home-counts, .home-links > a, .training-totals {
   display: flex;
   align-items: center;
@@ -3497,51 +3637,24 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   display: block;
   min-height: 20px;
 }
-.home-schedule {
-  margin: auto;
-  width: min(94vw, 460px);
-  max-height: 92dvh;
-  color: var(--ink);
-}
-.home-schedule::backdrop {
-  background: var(--backdrop);
-  backdrop-filter: blur(5px);
-}
-.home-schedule label {
-  display: grid;
-  align-items: center;
-  grid-template-columns: 90px minmax(0, 1fr);
-  margin: 6px 0;
-}
 .reminder-row {
   position: relative;
   padding-block: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: center;
 }
 .reminder-row > div > svg {
-  padding: 10px;
   display: grid;
+  padding: 10px;
   place-items: center;
   border-radius: 12px;
-  width: 42px;
-  height: 42px;
   flex-shrink: 0;
-  background: var(--aqua);
-  @supports (color: color-mix(in lab, red, red)) {
-    background: color-mix(in srgb,var(--aqua) 10%, transparent);
-  }
-  color: var(--aqua);
-}
-.reminder-row > div > div {
-  flex: 1;
-}
-.reminder-row .reminder-start, .reminder-options summary {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  width: 42px;
-  min-width: 42px;
-  height: 42px;
-  padding: 0;
+  width: 46px;
+  height: 46px;
+  background: light-dark(#dbf5ea, #63dfcd12);
+  color: var(--mint);
 }
 .visit-banner {
   display: grid;
@@ -3561,9 +3674,21 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
     margin: 0;
   }
 }
-.reminder-start {
-  color: var(--accent);
-  background: var(--tint);
+.reminder-row > div > div {
+  flex: 1;
+}
+.reminder-row > div > div > a {
+  font-size: 18px;
+  line-height: 1.25;
+}
+.reminder-row > div > div > small {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.reminder-row[data-leading] {
+  border: 0;
+  padding-block: 0;
 }
 .training-row:not(.training-lead) .tag {
   color: var(--muted);
@@ -3717,7 +3842,7 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   color: var(--muted);
   margin-right: 4px;
 }
-.history-star svg,.reminder-start svg {
+.history-star svg {
   fill: currentColor;
 }
 .home-recent .history-attempt {
@@ -3756,14 +3881,10 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
     font-weight: 700;
   }
 }
-.supplementary .tag {
+.supplementary h2 {
   font: bold 12px/1.4 monospace;
   letter-spacing: .12em;
   color: var(--aqua);
-}
-.supplementary .reminder-row:first-of-type {
-  border: 0;
-  padding-block: 0;
 }
 @media (width <= 600px) {
   .training-cover {
@@ -3984,11 +4105,11 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   }
 }
 @media (width <= 370px) {
-  .supplementary .tag {
+  .supplementary h2 {
     font-size: 10px;
     letter-spacing: .5px;
   }
-  #pair-workouts {
+  .supplementary button[data-pair-start] {
     font-size: 13px;
     gap: 4px;
   }
@@ -4034,7 +4155,7 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
     margin-inline: 16px;
   }
 }
-.reminder-toggle {
+.reminder-toggle > summary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -4043,14 +4164,28 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   list-style: none;
   cursor: pointer;
 }
-.reminder-toggle::-webkit-details-marker {
+.reminder-toggle > summary::-webkit-details-marker {
   display: none;
 }
-details[open] > .reminder-toggle svg {
+.reminder-toggle[open] > summary svg {
   transform: rotate(180deg);
 }
-:is(.training-card,.reminder-row,.training-row) .training-title:not(.headline):is(:hover,:focus-visible), .reminder-toggle:is(:hover,:focus-visible) {
+.reminder-toggle > summary:hover, .reminder-toggle > summary:focus-visible {
   color: var(--accent);
+}
+.training-title:not([data-featured]):hover, .training-title:not([data-featured]):focus-visible {
+  color: var(--accent);
+}
+@media (width <= 780px) {
+  .reminder-row {
+    gap: 5px;
+  }
+  .reminder-row > div > div > a {
+    font-size: 16px;
+  }
+  .reminder-row > div > svg {
+    display: none;
+  }
 }
 .session-shell [data-set-action], .session-shell [data-cardio-action], .queue-home #order-help {
   display: none;
@@ -5802,6 +5937,17 @@ html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-ch
 #finish-form [aria-disabled="true"], #log-effort[aria-disabled="true"] {
   opacity: .65;
   cursor: progress;
+}
+@media (width > 780px) {
+  .history-attempt[data-day-result] {
+    padding-block: 16px;
+  }
+}
+.history-attempt[data-day-result]:last-child {
+  padding-bottom: 0;
+}
+.history-attempt[data-day-result] p {
+  line-height: 1.4;
 }
 .cardio-target {
   margin-top: 0;
@@ -9289,10 +9435,10 @@ body > main:has(> .plan-cover) {
 .plan-management .btn-ghost:hover {
   color: var(--red);
 }
-.plan-settings, .plan-rotation {
+.plan-rotation {
   margin-bottom: var(--plan-gap);
 }
-.plan-settings h2, .routine-layout h2, .routine-latest h2 {
+.routine-layout h2, .routine-latest h2 {
   font-weight: 700;
 }
 .plan-week {
@@ -9332,17 +9478,17 @@ body > main:has(> .plan-cover) {
   font-size: 15px;
   overflow-wrap: anywhere;
 }
-.plan-week .assigned {
+.plan-week [data-assigned] {
   background: var(--soft);
 }
-.plan-week .assigned strong {
+.plan-week [data-assigned] strong {
   color: var(--ink);
 }
 .plan-week button[aria-current] {
   border-color: var(--accent-border);
   background: var(--tint);
 }
-.plan-week svg, .plan-week [aria-current] :is(strong,span) {
+.plan-week svg, .plan-week [aria-current] strong, .plan-week [aria-current] span {
   color: var(--accent);
 }
 .plan-preferences {
@@ -9496,7 +9642,7 @@ body > main:has(> .plan-cover) {
   letter-spacing: .07em;
   text-transform: uppercase;
 }
-.placement-start, .placement-reminder {
+.plan-placement [data-action] {
   flex: none;
   display: grid;
   place-items: center;
@@ -9506,15 +9652,15 @@ body > main:has(> .plan-cover) {
   background: var(--tint);
   color: var(--accent);
 }
-.placement-start svg {
+.plan-placement button[data-action] svg {
   fill: currentColor;
 }
-.placement-reminder {
+.plan-placement a[data-action] {
   color: var(--ink);
   background: var(--soft);
   border: 1px solid var(--line);
 }
-.placement-start:hover, .placement-reminder:hover {
+.plan-placement [data-action]:hover {
   color: var(--on);
   background: var(--lime);
 }
@@ -9798,9 +9944,6 @@ body > main:has(> .plan-cover) {
     font-weight: 500;
     font-size: 16px;
   }
-  .plan-settings {
-    padding-bottom: 8px;
-  }
   .plan-preferences {
     flex-direction: column;
   }
@@ -9810,11 +9953,6 @@ body > main:has(> .plan-cover) {
   .plan-preferences button + button {
     border-left: none;
     border-top: 1px solid var(--line);
-  }
-  .plan-settings .home-schedule {
-    width: 94%;
-    padding: 20px 16px;
-    border-radius: 20px;
   }
   .placement-title h3, .routine-dose .routine-name {
     font-size: 16px;
@@ -9858,11 +9996,11 @@ body > main:has(> .plan-cover) {
     padding-inline: 11px;
     font-size: 15px;
   }
-  .plan-settings > div:first-child > h2, .plan-rotation h2 {
+  .plan-rotation h2 {
     font-size: 22px;
     line-height: 1.15;
   }
-  .plan-settings > div:first-child {
+  .plan-settings {
     gap: 8px;
   }
   .plan-link[data-size=narrow], .plan-link[data-add] {
@@ -12170,7 +12308,7 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
 .choice-sheet[data-compact] {
   width: 460px;
 }
-.schedule-description, .reminder-sheet form > p {
+.schedule-description {
   color: var(--muted);
   font-size: 15px;
   line-height: 1.45;
@@ -12190,28 +12328,8 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
   font-size: 15px;
   font-weight: 700;
 }
-.schedule-days select, .visit-picker select, .reminder-date input, .reminder-sheet :is(.input-field, .select-field) {
-  display: block;
-  color: var(--ink);
-  font: 500 16px Barlow, sans-serif;
-  min-width: 0;
-  width: 100%;
-  min-height: 46px;
-  padding: 11px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--field-edge);
-  background: var(--field);
-  text-overflow: ellipsis;
-}
 .schedule-days label:has(option:checked:not([value=""])) {
   color: var(--accent);
-}
-.schedule-days select:has(option:checked:not([value=""])) {
-  background: var(--tint);
-  border-color: var(--selected-edge);
-}
-.schedule-days option {
-  background: var(--card);
 }
 .schedule-actions {
   display: flex;
@@ -12233,58 +12351,25 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
 .schedule-link:hover {
   text-decoration: underline;
 }
-.schedule-actions :is(.btn-primary,.btn-ghost), .visit-sheet .btn-primary, .reminder-date .btn-primary {
-  min-height: 46px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 0 23px;
-  font-size: 16px;
+.schedule-actions[data-reminder] {
+  margin-top: 6px;
 }
-:is(.schedule-actions, .visit-sheet, .reminder-date) .btn-primary {
-  box-shadow: inset 0 0 0 1px light-dark(#49790445, transparent);
+@media (width <= 390px) {
+  .schedule-actions {
+    gap: 8px;
+  }
 }
-.training-day .history-attempt {
-  padding-block: 16px;
+@media (width <= 365px) {
+  .schedule-link {
+    font-size: 14px;
+  }
 }
-.training-day .history-attempt:last-child {
-  padding-bottom: 0;
-}
-.training-day .history-attempt p {
-  color: var(--muted);
-  line-height: 1.4;
-}
-.scheduled-title {
+.training-day h3[data-scheduled] {
   font-weight: 700;
   font-size: 19px;
   margin: 18px 0;
 }
-.panel.supplementary {
-  padding: 18px 22px;
-}
-.reminder-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 7px;
-  align-items: center;
-}
-.reminder-row > div > div > a {
-  font-size: 18px;
-  line-height: 1.25;
-}
-.reminder-row > div > div > small {
-  margin-top: 3px;
-  font-size: 14px;
-  line-height: 1.45;
-}
-.reminder-row > div > svg {
-  width: 46px;
-  height: 46px;
-  background: light-dark(#dbf5ea, #63dfcd12);
-  color: var(--mint);
-}
-.reminder-edit, .reminder-options summary {
+.reminder-option {
   display: grid;
   place-items: center;
   width: 42px;
@@ -12292,69 +12377,59 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
   border-radius: 50%;
   background: var(--soft);
   border: 1px solid var(--line);
+  cursor: pointer;
 }
-.reminder-options summary::-webkit-details-marker {
+.reminder-option::-webkit-details-marker {
   display: none;
 }
-.reminder-edit:hover, .reminder-options summary:hover {
+.reminder-option:hover {
   color: var(--accent);
 }
-.reminder-options[open]:has(.reminder-actions) {
+.reminder-options[open]:has([data-reminder-controls]) {
   grid-column: 1 / -1;
   background: var(--soft);
   padding: 10px;
   border-radius: 12px;
 }
-.reminder-options[open]:has(.reminder-actions) summary {
+.reminder-options[open]:has([data-reminder-controls]) summary {
   margin: 0 0 10px auto;
 }
-.reminder-date, .reminder-sheet .workout-fields, .reminder-sheet form[data-schedule], .visit-sheet form[method=post] {
+.reminder-date {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 16px;
+}
+.reminder-date label {
+  font-size: 15px;
+  font-weight: 700;
+}
+.reminder-fields {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 20px;
+}
+.reminder-fields[data-private] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 0;
+}
+.reminder-fields[data-private] > p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.visit-sheet form[method=post] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding: 0;
 }
-.reminder-date {
-  margin-top: 16px;
-}
-.reminder-date label, .reminder-sheet .workout-fields > label, .reminder-sheet legend, .visit-sheet label {
+.visit-sheet label {
   font-size: 15px;
   font-weight: 700;
 }
-.reminder-date input {
-  margin-top: 9px;
-}
-.reminder-sheet .weekday-option {
-  background: var(--soft);
-  border: none;
-  border-radius: 10px;
-  font-size: 15px;
-  color: var(--ink);
-}
-.reminder-sheet .weekday-option:has(:checked) {
-  background: var(--accent);
-  color: var(--card);
-  box-shadow: none;
-}
-.reminder-sheet .weekday-option:has(:focus-visible), .reminder-sheet :is(select,input):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-.reminder-sheet [data-selected-programs] > div {
-  grid-template-columns: 1fr;
-}
-.reminder-sheet .checkbox-option {
-  padding: 0;
-  min-height: 42px;
-  background: none;
-  border: 0;
-  font-size: 15px;
-  color: var(--ink);
-}
-.reminder-sheet .schedule-actions {
-  margin-top: 6px;
-}
-.visit-picker:not([hidden]) {
+.visit-sheet > div > label:not([hidden]) {
   display: grid;
   margin-bottom: 14px;
   gap: 8px;
@@ -12367,7 +12442,7 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
-.visit-sheet fieldset p, .visit-preview small {
+.visit-sheet fieldset p, .visit-sheet small {
   display: block;
   color: var(--muted);
   font-size: 14px;
@@ -12406,58 +12481,6 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
   margin-top: 5px;
   font-size: 18px;
   font-weight: 700;
-}
-@media (width <= 780px) {
-  .panel.supplementary {
-    padding: 16px;
-  }
-  .reminder-row {
-    gap: 5px;
-  }
-  .reminder-row > div > div > a {
-    font-size: 16px;
-  }
-  .reminder-row > div > svg {
-    display: none;
-  }
-  .schedule-actions :is(.btn-primary,.btn-ghost), .visit-sheet .btn-primary {
-    padding-inline: 17px;
-    gap: 9px;
-  }
-  .training-day .history-attempt {
-    gap: 11px;
-    padding-block: 14px;
-  }
-  .training-day .history-attempt p {
-    font-size: 13px;
-  }
-  .training-day .history-photo {
-    width: 54px;
-    height: 52px;
-  }
-}
-@media (width <= 390px) {
-  .training-day .history-attempt {
-    gap: 9px;
-  }
-  .training-day .history-photo {
-    width: 46px;
-    height: 46px;
-  }
-  .training-day .history-attempt > svg {
-    width: 12px;
-  }
-  .schedule-actions {
-    gap: 8px;
-  }
-}
-@media (width <= 365px) {
-  .schedule-actions :is(.btn-primary,.btn-ghost), .schedule-link {
-    font-size: 14px;
-  }
-  .schedule-actions :is(.btn-primary,.btn-ghost) {
-    padding-inline: 10px;
-  }
 }
 #setup-coverage progress {
   accent-color: var(--accent);

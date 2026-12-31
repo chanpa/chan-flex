@@ -1,13 +1,120 @@
-{% from "components/icon.html" import icon as glyph %}
-{% from "components/choice_sheet.html" import reminder_dialog, enhance_reminders %}
-{% macro action_label(symbol, title, hint) %}
-    <span>{{ glyph(symbol) }}</span>
-    <span><strong>{{ title }}</strong><small>{{ hint }}</small></span>
-    {{ glyph("next",17) }}
+{% macro reminder_toggle(label,entries) %}
+    {% from "components/icon.html" import icon as glyph %}
+    <summary>{{ label }} ({{ entries|length }}) {{ glyph("down",15) }}</summary>
+{% endmacro %}
+{% macro reminder_options(path,program,workout,ready,manual) %}
+    {% from "components/icon.html" import icon as glyph %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/choice_sheet.html" import reminder_dialog, action_label %}
+    {% if manual %}
+        <a
+            class="reminder-option"
+            href="{{ path }}#workout-reminder"
+            aria-label="Edit reminder for {{ workout.name }}"
+        >
+            {{ glyph("more",17) }}
+        </a>
+    {% else %}
+        <details class="reminder-options">
+            <summary
+                class="reminder-option"
+                aria-label="Reminder options"
+                title="Reminder options"
+            >
+                {{ glyph("more",17) }}
+                <span class="sr-only">Reminder options</span>
+            </summary>
+            {{ reminder_dialog("reminder-" ~ workout.id, workout.name, program.name ~ " · " ~ workout.reminder.rule|schedule_label) }}
+            <div data-reminder-controls>
+                <form method="post" action="{{ path }}/reminder">
+                    {{ feedback("",kind="saving") }}
+                    {% if ready %}
+                        {% set tomorrow = today.fromordinal(today.toordinal() + 1) %}
+                        <button
+                            class="choice-entry"
+                            data-save-once
+                            name="action"
+                            value="tomorrow"
+                        >
+                            {{ action_label("bell", "Remind me tomorrow", tomorrow.strftime("%-d %b")) }}
+                        </button>
+                        <button
+                            class="choice-entry"
+                            data-save-once
+                            name="action"
+                            value="skip"
+                        >
+                            {{ action_label("fast", "Skip once", "Keep the repeat rule") }}
+                        </button>
+                    {% endif %}
+                    <a class="choice-entry" href="{{ path }}#workout-reminder">
+                        {{ action_label("pen", "Edit reminder", "Change timing or switch to on demand") }}
+                    </a>
+                    <button
+                        class="choice-entry"
+                        data-save-once
+                        name="action"
+                        value="disable"
+                    >
+                        {{ action_label("close", "Disable", "Clear the schedule and start on demand") }}
+                    </button>
+                </form>
+                {% if ready %}
+                    <form
+                        method="post"
+                        class="reminder-date"
+                        action="{{ path }}/reminder"
+                    >
+                        <label>
+                            Defer to a date
+                            <input
+                                type="date"
+                                class="input-field"
+                                data-schedule-field="date"
+                                name="until"
+                                min="{{ tomorrow }}"
+                                max="9700-01-01"
+                                required
+                            />
+                        </label>
+                        <button
+                            class="btn-primary"
+                            data-schedule-action="date"
+                            data-save-once
+                            name="action"
+                            value="snooze"
+                        >
+                            Defer reminder
+                        </button>
+                        {{ feedback("",kind="saving") }}
+                    </form>
+                {% endif %}
+            </div>
+        </details>
+    {% endif %}
+{% endmacro %}
+{% macro reminder_start(path,program,workout) %}
+    {% from "components/icon.html" import icon as glyph %}
+    {% from "components/forms.html" import feedback %}
+    <form method="post" action="{{ path }}/start">
+        <button
+            class="btn-primary"
+            data-reminder-start
+            data-training-start
+            aria-label="Start {{ workout.name }} in {{ program.name }}"
+        >
+            {{ glyph("play",17) }}
+        </button>
+        {{ feedback("",kind="saving") }}
+    </form>
 {% endmacro %}
 {% macro reminders(entries,ready,manual=false) %}
+    {% from "components/icon.html" import icon as glyph %}
     {% for day,program,workout in entries %}
-        <article class="reminder-row border-t border-subtle">
+        <article
+            class="reminder-row border-t border-subtle"
+            {% if ready and loop.first %}data-leading{% endif %}
+        >
             <div class="flex items-center justify-between gap-3">
                 {{ glyph("pulse",24) }}
                 <div class="min-w-0 break-words">
@@ -37,135 +144,49 @@
                     >
                     {% set path="/programs/" ~ program.id ~ "/workouts/" ~ workout.id %}
                 </div>
-                <form method="post" action="{{ path }}/start">
-                    <button
-                        class="btn-primary reminder-start"
-                        aria-label="Start {{ workout.name }} in {{ program.name }}"
-                    >
-                        {{ glyph("play",17) }}
-                    </button>
-                </form>
+                {{ reminder_start(path,program,workout) }}
             </div>
-            {% if manual %}
-                <a
-                    class="reminder-edit"
-                    href="{{ path }}#workout-reminder"
-                    aria-label="Edit reminder for {{ workout.name }}"
-                >
-                    {{ glyph("more",17) }}
-                </a>
-            {% else %}
-                <details class="reminder-options">
-                    <summary
-                        class="cursor-pointer"
-                        aria-label="Reminder options"
-                        title="Reminder options"
-                    >
-                        {{ glyph("more",17) }}
-                        <span class="sr-only">Reminder options</span>
-                    </summary>
-                    {{ reminder_dialog("reminder-" ~ workout.id, workout.name, program.name ~ " · " ~ workout.reminder.rule|schedule_label) }}
-                    <div class="reminder-actions" data-reminder-controls>
-                        <form method="post" action="{{ path }}/reminder">
-                            {% if ready %}
-                                {% set tomorrow = today.fromordinal(today.toordinal() + 1) %}
-                                <button
-                                    class="choice-entry"
-                                    name="action"
-                                    value="tomorrow"
-                                >
-                                    {{ action_label("bell", "Remind me tomorrow", tomorrow.strftime("%-d %b")) }}
-                                </button>
-                                <button
-                                    class="choice-entry"
-                                    name="action"
-                                    value="skip"
-                                >
-                                    {{ action_label("fast", "Skip once", "Keep the repeat rule") }}
-                                </button>
-                            {% endif %}
-                            <a
-                                class="choice-entry"
-                                href="{{ path }}#workout-reminder"
-                            >
-                                {{ action_label("pen", "Edit reminder", "Change timing or switch to on demand") }}
-                            </a>
-                            <button
-                                class="choice-entry"
-                                name="action"
-                                value="disable"
-                            >
-                                {{ action_label("close", "Disable", "Clear the schedule and start on demand") }}
-                            </button>
-                        </form>
-                        {% if ready %}
-                            <form
-                                method="post"
-                                class="reminder-date"
-                                action="{{ path }}/reminder"
-                            >
-                                <label>
-                                    Defer to a date
-                                    <input
-                                        type="date"
-                                        name="until"
-                                        min="{{ tomorrow }}"
-                                        max="9700-01-01"
-                                        required
-                                    />
-                                </label>
-                                <button
-                                    class="btn-primary"
-                                    name="action"
-                                    value="snooze"
-                                >
-                                    Defer reminder
-                                </button>
-                            </form>
-                        {% endif %}
-                    </div>
-                </details>
-            {% endif %}
+            {{ reminder_options(path,program,workout,ready,manual) }}
         </article>
     {% endfor %}
 {% endmacro %}
+{% from "components/icon.html" import icon as glyph %}
 {% if due or upcoming %}
-    <section class="panel supplementary" aria-label="Supplementary reminders">
-        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
-            <h2 class="tag">Supplementary · {{ due|length }} due</h2>
-            {% if due and not active_sessions and not visit %}
-                <button
-                    type="button"
-                    class="progress-link"
-                    id="pair-workouts"
-                    hidden
-                >
-                    {{ glyph("chain",16) }} Pair workouts
-                </button>
+    <div class="supplementary">
+        <section
+            class="panel"
+            data-reminders
+            aria-label="Supplementary reminders"
+        >
+            <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+                <h2 class="tag">Supplementary · {{ due|length }} due</h2>
+                {% if due and not active_sessions and not visit %}
+                    <button
+                        type="button"
+                        class="progress-link"
+                        id="pair-workouts"
+                        data-pair-start
+                        hidden
+                    >
+                        {{ glyph("chain",16) }} Pair workouts
+                    </button>
+                {% endif %}
+            </div>
+            {{ reminders(due,true) }}
+            {% if upcoming %}
+                <details class="reminder-toggle mt-3">
+                    {{ reminder_toggle("Upcoming", upcoming) }}
+                    {{ reminders(upcoming,false) }}
+                </details>
             {% endif %}
-        </div>
-        {{ reminders(due,true) }}
-        {% if upcoming %}
-            <details class="mt-3">
-                <summary class="reminder-toggle">
-                    Upcoming ({{ upcoming|length }}) {{ glyph("down",15) }}
-                </summary>
-                {{ reminders(upcoming,false) }}
-            </details>
-        {% endif %}
-    </section>
-    {{ enhance_reminders() }}
+        </section>
+    </div>
 {% endif %}
 {% if on_demand %}
-    <details class="panel" id="on-demand">
-        <summary class="reminder-toggle">
-            On demand ({{ on_demand|length }}) {{ glyph("down",15) }}
-        </summary>
-        {{ reminders(on_demand,false,true) }}
-    </details>
-    <script type="module">
-        const demand = document.getElementById("on-demand");
-        for (const link of document.querySelectorAll('a[href="#on-demand"]'))
-            link.addEventListener("click", () => (demand.open = true));
-    </script>
+    <div class="panel" id="on-demand">
+        <details class="reminder-toggle">
+            {{ reminder_toggle("On demand", on_demand) }}
+            {{ reminders(on_demand,false,true) }}
+        </details>
+    </div>
 {% endif %}

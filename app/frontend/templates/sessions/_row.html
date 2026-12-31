@@ -7,6 +7,7 @@
 <a
     href="/sessions/{{ ws.id }}"
     class="history-attempt"
+    {% if finished_local %}data-day-result{% endif %}
     {% if focused %}
         aria-label="{{ ws.display_workout_name }}"
         aria-describedby="selected-date-{{ ws.id }}"

@@ -23,7 +23,7 @@
 
 {% macro training_day(day,sessions,scheduled) %}
     {% from "components/icon.html" import icon as glyph %}
-    {% from "components/choice_sheet.html" import sheet_heading %}
+    {% from "components/choice_sheet.html" import sheet_heading, action_label %}
     <dialog class="choice-sheet training-day" aria-labelledby="date-{{ day }}">
         <div>
             {{ sheet_heading("date-" ~ day, day.strftime("%a, %-d %b %Y")) }}
@@ -42,18 +42,13 @@
                 {% endwith %}
             {% endfor %}
             {% if scheduled %}
-                <h3 class="scheduled-title">Weekly schedule</h3>
+                <h3 data-scheduled>Weekly schedule</h3>
                 {% for program, workout in scheduled %}
                     <a
                         class="choice-entry"
                         href="/programs/{{ program.id }}/workouts/{{ workout.id }}"
                     >
-                        <span>{{ glyph("cal") }}</span>
-                        <span
-                            ><strong>{{ workout.name }}</strong
-                            ><small>{{ program.name }}</small></span
-                        >
-                        {{ glyph("next",17) }}
+                        {{ action_label("cal",workout.name,program.name) }}
                     </a>
                 {% endfor %}
             {% endif %}

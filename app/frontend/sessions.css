@@ -589,3 +589,8 @@ html.light .theme-mark svg:first-child, html:not(.light) .theme-mark svg:last-ch
 #all-logged:focus { outline:none; }
 
 #finish-form [aria-disabled="true"], #log-effort[aria-disabled="true"] { opacity:.65; cursor:progress; }
+@media (width > 780px) {
+    .history-attempt[data-day-result] { padding-block: 16px; }
+}
+.history-attempt[data-day-result]:last-child { padding-bottom: 0; }
+.history-attempt[data-day-result] p { line-height: 1.4; }
