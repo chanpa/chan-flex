@@ -9,7 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from ui_probe import build_probes
 
-from app.db.models import Program, ProgramRun, Workout
+from app.db.models import Exercise, Program, ProgramRun, Workout
 from app.frontend import templates
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -83,13 +83,15 @@ def program_templates():
 
 @pytest.fixture(scope="module")
 def program_styles(tmp_path_factory):
-    edits = []
+    edits = [
+        ("create.css", "width: 460px;", "width: 320px;"),
+        ("plans.css", "font-size: calc(15px -", "font-size: calc(23px -"),
+    ]
     for i, selector in enumerate(
         [
             ".plan-cover",
             ".plan-counts",
             ".plan-story",
-            ".plan-link, .plan-add",
             ".plan-flag",
             ".run-actions",
             ".plan-close",
@@ -140,9 +142,11 @@ async def test_program_propagation(
             for path, item in ((personal, plan), (kept, stopped))
         ]
         solo = Workout(library_user_id=owner, name="Solo")
-        db.add(solo)
+        private = Exercise(name="Solo reach", created_by=owner, is_shared=False)
+        db.add_all([solo, private])
         db.flush()
         standalone = f"{base}/workouts/{solo.id}"
+        exercise = f"{base}/exercises/{private.id}"
         db.commit()
     response = await page.request.post(
         base + "/discover/programs/full-body-ab/follow", form={"setup": "barbell"}
@@ -174,6 +178,24 @@ async def test_program_propagation(
             assert actual == (sorted(expected) if edited else []), (page.url, text)
             controls.append(" ".join(re.sub("★[a-z]+", "", text.lower()).split()))
 
+        async def link_sizes(*required):
+            links = page.locator(".plan-link")
+            await expect(links.first).to_be_attached()
+            sizes = await links.evaluate_all("""nodes => nodes.map(node =>
+                [node.textContent.trim(), parseFloat(getComputedStyle(node).fontSize)]
+            )""")
+            assert set(required) <= {label for label, _ in sizes}, (page.url, sizes)
+            compact = {"Track personal progress"}
+            if width <= 600 or page.url.endswith("/programs/new"):
+                compact.add("Use template")
+            if width <= 430:
+                compact.update(
+                    {"Assign days", "Edit week", "New workout", "Review next targets"}
+                )
+            for label, size in sizes:
+                expected = 14 if label in compact else 15
+                assert size == expected + (8 if edited else 0), (page.url, label, size)
+
         async def styles(selector, width):
             await expect(page.locator(selector).first).to_be_attached()
             found = await page.locator(selector).evaluate_all("""nodes => nodes.map(n => {
@@ -190,6 +212,13 @@ async def test_program_propagation(
             else:
                 assert all(style != "dotted" for style, _ in found)
 
+        async def confirmation(label):
+            opener = page.get_by_role("button", name=label, exact=True)
+            await opener.press("Enter")
+            await styles(".run-actions:visible", 7)
+            await page.get_by_role("button", name="Cancel", exact=True).press("Enter")
+            await expect(opener).to_be_focused()
+
         for path in (base + "/", base + "/programs", personal, child):
             await visit(path)
             status = page.locator(".run-status").filter(has_text="Paused")
@@ -200,12 +229,17 @@ async def test_program_propagation(
                 await styles(".plan-cover", 3)
                 await styles(".plan-counts", 4)
                 await styles(".plan-story", 5)
-                await styles(".plan-link, .plan-add", 6)
+                await link_sizes()
 
+        await confirmation("Remove from Program")
+        await confirmation("Archive Workout")
+        await visit(exercise)
+        await link_sizes()
+        await confirmation("Archive Exercise")
         await visit(personal + "/workouts/archived?search=Probe")
         await marks(page.locator("#program-workouts"), "placement")
         await marks(page.locator(".plan-preferences"), "setting")
-        await styles(".plan-link", 6)
+        await link_sizes()
         await visit(personal + "?search=Probe")
         await marks(page.locator("#program-workouts"), "placement", "placement")
         archive = page.get_by_role("link", name="Archived Workouts")
@@ -222,6 +256,13 @@ async def test_program_propagation(
         for name in ("Equipment", "Progression"):
             button = page.get_by_role("button", name=name)
             await button.press("Enter")
+            limit = 520 if name == "Equipment" else (320 if edited else 460)
+            dialog = page.get_by_role("dialog")
+            await expect(dialog).to_be_visible()
+            measured = await dialog.evaluate(
+                "node => parseFloat(getComputedStyle(node).width)"
+            )
+            assert measured == pytest.approx(min(width * 0.94, limit), abs=0.02), name
             await marks(
                 page.get_by_role("dialog"),
                 "sheet",
@@ -237,30 +278,33 @@ async def test_program_propagation(
         await visit(kept)
         await page.get_by_role("button", name="Run history").press("Enter")
         await marks(page.get_by_role("dialog"), "follow")
-        await styles(".run-actions", 8)
+        await styles(".run-actions", 7)
         await page.keyboard.press("Escape")
         await visit(standalone)
+        await confirmation("Archive Workout")
+        await link_sizes()
         await styles(".plan-cover", 3)
         await styles(".plan-counts", 4)
         await page.get_by_role("button", name="Add to program").click()
-        await styles(".plan-close", 9)
+        await styles(".plan-close", 8)
         await page.keyboard.press("Escape")
         await visit(followed)
         await marks(page.locator(".run-status"), "status")
-        await styles(".plan-flag", 7)
-        await styles(".plan-link, .plan-add", 6)
+        await styles(".plan-flag", 6)
+        await link_sizes("Assign days", "New workout")
         await page.get_by_role("button", name="Run 1", exact=True).click()
-        await styles(".run-actions:visible", 8)
+        await styles(".run-actions:visible", 7)
         await page.get_by_role("button", name="Complete run", exact=True).click()
-        await styles(".run-actions:visible", 8)
+        await styles(".run-actions:visible", 7)
         await page.get_by_role("button", name="Cancel").press("Enter")
         await page.keyboard.press("Escape")
         await page.get_by_role("link", name="Full Body A · Squat and Bench").click()
-        await styles(".plan-flag", 7)
-        await styles(".plan-link, .plan-add", 6)
+        await styles(".plan-flag", 6)
+        await link_sizes("Review next targets")
         await page.get_by_role("link", name="Review next targets").click()
-        await styles(".plan-flag", 7)
+        await styles(".plan-flag", 6)
         for route in [
+            "/programs/new",
             "/workouts/new",
             "/programs/" + browser_app["program_id"] + "/edit",
             "/sessions/" + browser_app["current_session_id"],
@@ -268,7 +312,12 @@ async def test_program_propagation(
             "/discover/exercises/" + browser_app["exercise_id"],
         ]:
             await visit(base + route)
-            await styles(".plan-link", 6)
+            await link_sizes(*(["Use template"] if route.endswith("/new") else []))
+
+        await visit(base + "/discover/exercises?search=Playwright+Bench")
+        await page.get_by_role("link", name="Playwright Bench Press").click()
+        await expect(page.get_by_role("dialog")).to_be_visible()
+        await link_sizes("Track personal progress")
 
         await visit(base + "/discover/programs/tendon-health")
         await marks(page.locator("main"), "setup", "inventory")

@@ -10,7 +10,12 @@
             {{ plan_breadcrumb(program,label,none if plan else "/programs/" ~ program.id if program else "/workouts") }}
         {% endif %}
         {% if not plan or not editing %}
-            <button type="button" class="plan-link" id="templates">
+            <button
+                type="button"
+                class="plan-link"
+                id="templates"
+                data-size="{{ 'compact' if plan else 'mobile' }}"
+            >
                 {{ icon("sets",17) }} Use template
             </button>
         {% endif %}

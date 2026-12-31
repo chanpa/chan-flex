@@ -512,6 +512,9 @@ Recovery uses [input-dialog](ui.md#input-dialog). Equipment needs a fixed
 choice associated with the Follow form even when its options sit outside
 the form. Progression needs a multiline field. Both settings use
 [preference-sheet](ui.md#preference-sheet), sheet-heading and preference-save.
+The [choice sheet](ui.md#sheet-heading) gives Equipment the default 520 px
+for coverage rows. Progression requests `data-compact` for 460 px lines of
+notes. The common 94vw cap keeps both at 366.6 px on a 390 px phone.
 The setup meter counts positions once. Alternatives identify the exact
 Workout and prescription. The inventory in Discover compares all setups.
 
@@ -534,7 +537,10 @@ running app. No gallery examples count toward these comparisons.
 | Mark setting labels, sheet heading and save | Three launchers and the Equipment and Progression dialogs. Recovery uses the separate input-dialog probe |
 | Mark setup selection and inventory | Equipment, filtered direct and fetched previews, and Discover filters for inventory |
 | Outline cover, counts and story | Program and Workout covers and totals, description and Workout notes |
-| Outline plan links, badges, assignment close and Run actions | Details, editors, history, training, Exercise preview, next targets, assignment, Run history and confirmation |
+| Change compact choice sheet width to 320 px | Progression narrows at both widths. Equipment retains its original width. |
+| Increase [plan-link](ui.md#plan-link) type from 15 to 23 px | Program and Workout details, creation and next targets, Assign days, both template launchers, placement editing, history, training and direct and fetched Exercise previews. Compact variants change from 14 to 22 px. |
+| Outline badges and assignment close | Program and Workout details, next targets and assignment |
+| Outline Run actions | Run history, completion, Remove from Program, archive a standalone or placed Workout and archive a private Exercise. Cancel returns focus to the opener in each Workout and Exercise confirmation. |
 
 To rehearse a copy, point the Workout import of follow_personal at the
 unchanged template in the temporary loader. Only that cover should miss

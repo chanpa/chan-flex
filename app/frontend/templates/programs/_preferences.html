@@ -10,6 +10,7 @@
     {% from "components/choice_sheet.html" import sheet_heading %}
     <dialog
         class="choice-sheet preference-sheet"
+        {% if key == "progression" %}data-compact{% endif %}
         closedby="any"
         id="{{ key }}"
         aria-labelledby="{{ key }}-title"
@@ -61,6 +62,7 @@
             <h2 class="display text-2xl">Weekly schedule</h2>
             <button
                 class="plan-link"
+                data-size="narrow"
                 disabled
                 data-preference="schedule-{{ program.id }}"
             >

@@ -192,6 +192,7 @@
         {% if extra and not (program.is_archived or workout.is_archived) %}
             <a
                 class="placement-reminder"
+                data-action
                 title="Reminder for {{ workout.name }}"
                 aria-label="Reminder for {{ workout.name }}"
                 href="{{ path }}{{ library_suffix }}#workout-reminder"
@@ -203,6 +204,7 @@
                 <button
                     type="submit"
                     class="placement-start"
+                    data-action
                     title="Start {{ workout.name }}"
                     aria-label="Start {{ workout.name }}"
                 >
@@ -231,7 +233,8 @@
                     {% else %}
                         <a
                             href="/programs/{{ program.id }}/workouts/new"
-                            class="plan-add"
+                            class="plan-link"
+                            data-add
                             >{{ icon("plus",17) }} New workout</a
                         >
                     {% endif %}

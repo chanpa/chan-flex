@@ -7092,7 +7092,6 @@ body > main:has(#workout-draft) {
     margin-bottom: 10px;
   }
   .workout-editor #templates {
-    font-size: 14px;
     margin-block: -10px;
   }
   .draft-tools[data-order=placement][role=group] {
@@ -7234,7 +7233,6 @@ html:has(#child-editor[open]) {
 }
 .program-heading [id=templates] {
   margin-block: -5px;
-  font-size: 14px;
 }
 @media (width <= 780px) {
   .program-heading {
@@ -8945,11 +8943,8 @@ body > main:has(#program-draft) {
     grid-template-columns: minmax(0,1.42fr) minmax(300px,1fr);
   }
 }
-.preference-sheet {
-  width: min(94vw,460px);
-}
-.preference-sheet[id=equipment] {
-  width: min(94vw,520px);
+.plan-link[data-size=compact] {
+  --link-reduction: 1px;
 }
 .workout-anatomy:has(summary strong) {
   display: flex;
@@ -8979,7 +8974,7 @@ body > main:has(> .plan-cover) {
   align-items: center;
   gap: 12px;
 }
-.plan-link, .plan-add {
+.plan-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8987,18 +8982,18 @@ body > main:has(> .plan-cover) {
   flex-shrink: 0;
   color: var(--accent);
   font-weight: 700;
-  font-size: 15px;
+  font-size: calc(15px - var(--link-reduction, 0px));
   min-height: 42px;
 }
-.plan-link:hover {
+.plan-link:hover:not([data-add]) {
   text-decoration: underline;
 }
-.plan-add {
+.plan-link[data-add] {
   background: var(--tint);
   padding-inline: 16px;
   border-radius: 11px;
 }
-.plan-add:hover {
+.plan-link[data-add]:hover {
   background: var(--accent-wash);
 }
 .plan-cover {
@@ -9738,8 +9733,8 @@ body > main:has(> .plan-cover) {
   .plan-settings > div:first-child {
     gap: 8px;
   }
-  .plan-settings .plan-link {
-    font-size: 14px;
+  .plan-link[data-size=narrow], .plan-link[data-add] {
+    --link-reduction: 1px;
   }
   .plan-counts {
     margin-bottom: 10px;
@@ -9760,9 +9755,8 @@ body > main:has(> .plan-cover) {
     height: 1px;
     overflow: hidden;
   }
-  .plan-add {
+  .plan-link[data-add] {
     padding-inline: 11px;
-    font-size: 14px;
   }
   .routine-option {
     --art-width: 48px;
@@ -9803,10 +9797,10 @@ body > main:has(> .plan-cover) {
   .plan-link:hover svg:last-child, .placement-title:hover > svg, .routine-latest a:hover > svg:last-child {
     transform: translateX(3px);
   }
-  .placement-start, .placement-reminder, .plan-add {
+  .plan-placement [data-action] {
     transition: background-color .18s, color .18s, transform .18s;
   }
-  .placement-start:hover, .placement-reminder:hover, .plan-add:hover {
+  .plan-placement [data-action]:hover {
     transform: translateY(-1px);
   }
 }
@@ -10005,7 +9999,7 @@ body > main:has(> .plan-cover) {
   font-size: 18px;
   font-weight: 700;
 }
-.exercise-sheet .preview-body :is(.tag, .plan-link) {
+.instruction-number {
   font-size: 14px;
 }
 .exercise-sheet .preview-author {
@@ -10421,6 +10415,19 @@ body > main:has(> .plan-cover) {
 #draft-recovery p[id] {
   margin: 14px 0;
   font-size: 15px;
+}
+@media (max-width:600px) {
+  .plan-link[data-size=mobile] {
+    --link-reduction: 1px;
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .plan-link[data-add] {
+    transition: background-color .18s, color .18s, transform .18s;
+  }
+  .plan-link[data-add]:hover {
+    transform: translateY(-1px);
+  }
 }
 .exercise-sheet {
   margin: auto;
@@ -12080,6 +12087,9 @@ html:has(.choice-sheet[open], .progress-dialog[open]) {
   width: 44px;
   height: 44px;
   border: 0;
+}
+.choice-sheet[data-compact] {
+  width: 460px;
 }
 .schedule-description, .reminder-sheet form > p {
   color: var(--muted);
