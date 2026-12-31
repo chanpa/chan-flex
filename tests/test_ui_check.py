@@ -1262,17 +1262,57 @@ def test_program_cover_cannot_copy_or_extend_an_inherited_selector():
         assert "override" in failure.stderr or "private selector" in failure.stderr
 
 
-def test_training_cover_cannot_keep_a_primary_action_override():
-    register("active-training", "dashboard.css:1", "page.html:1", "training-cover")
-    replace(PAGE, "<p>Old</p>", '<div class="training-cover">Active</div>')
-    rule = ".training-cover .btn-primary { min-height:51px; }"
-    label = "#438 Training cover and card"
-    add_source("dashboard.css", rule)
+@pytest.mark.parametrize(
+    "owner,root,legacy,selector",
+    [
+        (
+            "active-training",
+            "training-cover",
+            "Training cover and card",
+            ".training-cover .btn-primary",
+        ),
+        (
+            "program-header",
+            "dashboard-program-header",
+            "Training status and hover",
+            ".training-card .dashboard-program-header h2",
+        ),
+        (
+            "program-header",
+            "dashboard-program-header",
+            "Compact dashboard header",
+            ".program-grid .dashboard-program-header h2",
+        ),
+        (
+            "program-header",
+            "dashboard-program-header",
+            "Responsive training card and rest advice",
+            ".program-grid .training-card:only-child .dashboard-program-header h2",
+        ),
+        (
+            "program-header",
+            "training-card",
+            "Progress and recommendation details",
+            ".training-card .run-status form button",
+        ),
+        (
+            "workout-suggestion",
+            "training-card",
+            "Progress and recommendation details",
+            ".training-card .run-status form button",
+        ),
+    ],
+)
+def test_training_layout_cannot_keep_control_overrides(owner, root, legacy, selector):
+    register(owner, "dashboard.css:1", "page.html:1", root)
+    replace(PAGE, "<p>Old</p>", f'<div class="{root}">Active</div>')
+    label = f"#438 {legacy}"
+    add_source("dashboard.css", selector + " { font-size:30px; }")
     replace(REGISTRY, '"1-1" = "@badge"', f'"1-1" = "{label}"')
     git("add", ".")
     git("commit", "-qm", "legacy training cover")
-    replace(REGISTRY, label, "@active-training")
+    replace(REGISTRY, label, "@" + owner)
     generate()
     result = check()
     assert result.returncode and "dashboard.css:1" in result.stderr
-    assert "btn-primary" in result.stderr
+    assert selector in result.stderr

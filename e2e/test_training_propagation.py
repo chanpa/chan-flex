@@ -71,6 +71,8 @@ def training_styles(tmp_path_factory):
             ("dashboard.css", cover, cover + " outline: 3px dotted magenta;"),
             ("base.css", action, action + " outline: 4px dotted magenta;"),
             ("dashboard.css", row, row + " outline: 5px dotted magenta;"),
+            ("base.css", "var(--program-title-size, 21px)", "29px"),
+            ("base.css", "--run-action-size: 42px", "--run-action-size: 48px"),
         ],
     )
 
@@ -115,6 +117,30 @@ def seed_training_choices(app, ready):
             )
         )
         seed_program(db, owner, app["exercise_id"], "Another", ("Push", "Pull"))
+
+
+@pytest.mark.parametrize("width, size", [(390, "20px"), (1280, "26px")])
+@pytest.mark.parametrize("theme", ["light", "dark"])
+async def test_single_current_program_title(
+    browser, browser_app, training_styles, width, size, theme
+):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
+    title = page.get_by_role("heading", name="Browser Test Program")
+
+    async def check(expected):
+        await page.goto(browser_app["base_url"] + "/programs")
+        await expect(page.locator("html")).to_have_css("color-scheme", theme)
+        await expect(title).to_be_visible()
+        await expect(title).to_have_css("font-size", expected)
+
+    await check(size)
+    await page.route(
+        "**/static/styles.css*", lambda route: route.fulfill(path=training_styles)
+    )
+    await check("29px")
+    await page.unroute("**/static/styles.css*")
+    await check(size)
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -247,8 +273,20 @@ async def test_training_propagation(
                     4,
                 )
             for article in (card, other, paused):
-                await marks(article.get_by_role("heading"), "summary")
+                heading = article.get_by_role("heading")
+                await marks(heading, "summary")
+                size = 20 if path == "/programs" and width == 390 else 21
+                await expect(heading).to_have_css(
+                    "font-size", "29px" if edited else f"{size}px"
+                )
                 await marks(article.get_by_role("link", name="View program"), "plan")
+            for article, name in ((card, "Pause"), (paused, "Resume")):
+                action = article.get_by_title(name, exact=True)
+                await expect(action).to_be_visible()
+                for dimension in ("width", "height"):
+                    await expect(action).to_have_css(
+                        dimension, "48px" if edited else "42px"
+                    )
             await expect(paused).to_contain_text("Paused")
             await expect(paused.get_by_role("button", name="Start")).to_have_count(0)
             for article in (card, other):
@@ -296,6 +334,11 @@ async def test_training_propagation(
             await guard(page.get_by_role("button", name="Archive Workout"))
             await visit(plan)
             await clock()
+            controls.append(
+                await page.get_by_title("Pause", exact=True).evaluate(
+                    "button => [button.offsetWidth, button.offsetHeight]"
+                )
+            )
             await guard(page.get_by_title("Pause", exact=True))
             for path in (
                 "/programs/mine",

@@ -8,6 +8,8 @@
 program actions on both views. The paused Program offers no Start. It expands
 Other Workouts, checks the scheduled and rotation choices separately, and
 finds the same suggested return on the Workout detail.
+`test_single_current_program_title` verifies that the shared title returns
+to 20 px on mobile and 26 px on desktop after a temporary edit in both themes.
 `test_dashboard_trains_across_two_programs` verifies that dismissing a start
 conflict restores focus to the requesting Workout.
 

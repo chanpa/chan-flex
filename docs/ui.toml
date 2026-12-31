@@ -82,7 +82,7 @@ status = "current"
 source = "base.css:114"
 consumer = "display"
 inputs = "Text, heading level and language"
-variants = "Barlow for body, tabular figures, .display and .tag. Anton for .headline and h1.display. Use data-size program for a wrapping training summary, or cover, compact-cover or section for responsive summaries. Publication review uses publication for its title, panel for approval headings and releases for the bundled Exercise group. Use empty and effort for missing or past results, match and selected for Exercise search, and editor for the responsive form heading."
+variants = "Barlow for body, tabular figures, .display and .tag. Anton for .headline and h1.display. Use data-size program for a wrapping training summary with optional grid or solo data-layout in Current, or cover, compact-cover or section for responsive summaries. Publication review uses publication for its title, panel for approval headings and releases for the bundled Exercise group. Use empty and effort for missing or past results, match and selected for Exercise search, and editor for the responsive form heading."
 states = "Font loading, fallback and enlarged text"
 constraints = "Let long headings wrap. Leave measured chart dimensions with the chart."
 alternatives = "Use theme for label colors and page-frame for alignment."
@@ -323,7 +323,7 @@ verify = "e2e/test_ui_regressions.py::test_shared_input_dialog_change"
 
 [ledger."templates/home/_program.html"]
 "1-11" = "@completed-today"
-"12-30" = "@program-header"
+"12-31" = "@program-header"
 
 [ledger."templates/home/_recent.html"]
 "1-19" = "@recent-sessions"
@@ -467,7 +467,7 @@ verify = "e2e/test_ui_regressions.py::test_shared_input_dialog_change"
 "1-12" = "@library-navigation"
 
 [ledger."templates/programs/_pause.html"]
-"1-20" = "@run-pause"
+"1-21" = "@run-pause"
 
 [ledger."templates/programs/_preferences.html"]
 "1-8" = "@preference-save"
@@ -1199,7 +1199,8 @@ verify = "e2e/test_ui_regressions.py::test_shared_input_dialog_change"
 "1026-1030" = "@typography"
 "1031-1037" = "@secondary-action"
 "1038-1063" = "@primary-action"
-"1064-1064" = "@typography"
+"1064-1074" = "@typography"
+"1075-1085" = "@secondary-action"
 
 [ledger."catalog.css"]
 "1-11" = "@preview-sheet"
@@ -1771,7 +1772,7 @@ status = "current"
 source = "base.css:178"
 consumer = "btn-ghost"
 inputs = "Native link or button and text"
-variants = "Quiet .btn-ghost, data-target-action with optional data-nudge for next targets, compact data-order links or movement controls with add emphasis, compact preview return, rounded data-pill for paired archive and restore, data-wrap for long action names, data-report for a full-width phone submission, data-replacement for an inline swap icon or emphasized .btn-ghost-accent"
+variants = "Quiet .btn-ghost, data-run-action compact for icon-only Pause and Resume, data-target-action with optional data-nudge for next targets, compact data-order links or movement controls with add emphasis, compact preview return, rounded data-pill for paired archive and restore, data-wrap for long action names, data-report for a full-width phone submission, data-replacement for an inline swap icon or emphasized .btn-ghost-accent"
 states = "Focus, hover, pressed, disabled, destructive"
 constraints = "Use data-destructive only on explicit destructive submits."
 alternatives = "Primary action for save"
@@ -2791,7 +2792,7 @@ variants = "Official guidance or personal duration"
 states = "Available or archived"
 constraints = "Count the Workouts in this copy."
 alternatives = "Program facts describe a public snapshot."
-example = "home/_program.html:29"
+example = "home/_program.html:30"
 verify = "e2e/test_collection_cards.py::test_collection_card_propagation"
 
 [component.catalog-cover]

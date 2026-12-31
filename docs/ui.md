@@ -2802,9 +2802,9 @@ Summarize workload on a personal Program copy
 - **States** Available or archived
 - **Constraints** Count the Workouts in this copy.
 - **Alternatives** Program facts describe a public snapshot.
-- **Example** [home/_program.html:29](../app/frontend/templates/home/_program.html#L29)
+- **Example** [home/_program.html:30](../app/frontend/templates/home/_program.html#L30)
 - No live example
-- **Consumers** [home/_program.html:29](../app/frontend/templates/home/_program.html#L29)
+- **Consumers** [home/_program.html:30](../app/frontend/templates/home/_program.html#L30)
 - **Verify** `e2e/test_collection_cards.py::test_collection_card_propagation`
 
 ### picker-heading
@@ -4454,7 +4454,7 @@ Show Program week and availability
 - **Alternatives** Run-history links past attempts.
 - **Example** [programs/_details.html:49](../app/frontend/templates/programs/_details.html#L49)
 - No live example
-- **Consumers** [home/_program.html:25](../app/frontend/templates/home/_program.html#L25), [programs/_details.html:49](../app/frontend/templates/programs/_details.html#L49), [workouts/_details.html:53](../app/frontend/templates/workouts/_details.html#L53)
+- **Consumers** [home/_program.html:26](../app/frontend/templates/home/_program.html#L26), [programs/_details.html:49](../app/frontend/templates/programs/_details.html#L49), [workouts/_details.html:53](../app/frontend/templates/workouts/_details.html#L53)
 - **Verify** `e2e/test_program_controls.py::test_program_propagation`
 
 ### saved-grid
@@ -4508,7 +4508,7 @@ Offer a secondary or cancel action
 
 - Shared controls · current · [base.css:178](../app/frontend/base.css#L178)
 - **Inputs** Native link or button and text
-- **Variants** Quiet .btn-ghost, data-target-action with optional data-nudge for next targets, compact data-order links or movement controls with add emphasis, compact preview return, rounded data-pill for paired archive and restore, data-wrap for long action names, data-report for a full-width phone submission, data-replacement for an inline swap icon or emphasized .btn-ghost-accent
+- **Variants** Quiet .btn-ghost, data-run-action compact for icon-only Pause and Resume, data-target-action with optional data-nudge for next targets, compact data-order links or movement controls with add emphasis, compact preview return, rounded data-pill for paired archive and restore, data-wrap for long action names, data-report for a full-width phone submission, data-replacement for an inline swap icon or emphasized .btn-ghost-accent
 - **States** Focus, hover, pressed, disabled, destructive
 - **Constraints** Use data-destructive only on explicit destructive submits.
 - **Alternatives** Primary action for save
@@ -5243,7 +5243,7 @@ Set body copy, headings and compact tags
 
 - Shared foundation · current · [base.css:114](../app/frontend/base.css#L114)
 - **Inputs** Text, heading level and language
-- **Variants** Barlow for body, tabular figures, .display and .tag. Anton for .headline and h1.display. Use data-size program for a wrapping training summary, or cover, compact-cover or section for responsive summaries. Publication review uses publication for its title, panel for approval headings and releases for the bundled Exercise group. Use empty and effort for missing or past results, match and selected for Exercise search, and editor for the responsive form heading.
+- **Variants** Barlow for body, tabular figures, .display and .tag. Anton for .headline and h1.display. Use data-size program for a wrapping training summary with optional grid or solo data-layout in Current, or cover, compact-cover or section for responsive summaries. Publication review uses publication for its title, panel for approval headings and releases for the bundled Exercise group. Use empty and effort for missing or past results, match and selected for Exercise search, and editor for the responsive form heading.
 - **States** Font loading, fallback and enlarged text
 - **Constraints** Let long headings wrap. Leave measured chart dimensions with the chart.
 - **Alternatives** Use theme for label colors and page-frame for alignment.
@@ -6038,7 +6038,8 @@ Legacy ranges marked with issue numbers have no live example.
 - [1026-1030](../app/frontend/base.css#L1026-L1030) [typography](#typography)
 - [1031-1037](../app/frontend/base.css#L1031-L1037) [secondary-action](#secondary-action)
 - [1038-1063](../app/frontend/base.css#L1038-L1063) [primary-action](#primary-action)
-- [1064-1064](../app/frontend/base.css#L1064-L1064) [typography](#typography)
+- [1064-1074](../app/frontend/base.css#L1064-L1074) [typography](#typography)
+- [1075-1085](../app/frontend/base.css#L1075-L1085) [secondary-action](#secondary-action)
 
 ### `catalog.css`
 
@@ -7227,7 +7228,7 @@ Referenced by [home/dashboard.html:5](../app/frontend/templates/home/dashboard.h
 Referenced by [home/_choices.html:1](../app/frontend/templates/home/_choices.html#L1), [home/_training.html:45](../app/frontend/templates/home/_training.html#L45)
 
 - [1-11](../app/frontend/templates/home/_program.html#L1-L11) [completed-today](#completed-today)
-- [12-30](../app/frontend/templates/home/_program.html#L12-L30) [program-header](#program-header)
+- [12-31](../app/frontend/templates/home/_program.html#L12-L31) [program-header](#program-header)
 
 ### `templates/home/_recent.html`
 
@@ -7352,7 +7353,7 @@ Referenced by [programs/_preferences.html:23](../app/frontend/templates/programs
 
 ### `templates/programs/_facts.html`
 
-Referenced by [components/library_cards.html:54](../app/frontend/templates/components/library_cards.html#L54), [home/_program.html:28](../app/frontend/templates/home/_program.html#L28)
+Referenced by [components/library_cards.html:54](../app/frontend/templates/components/library_cards.html#L54), [home/_program.html:29](../app/frontend/templates/home/_program.html#L29)
 
 - [1-25](../app/frontend/templates/programs/_facts.html#L1-L25) [personal-program-facts](#personal-program-facts)
 
@@ -7372,7 +7373,7 @@ Referenced by [exercises/collection.html:6](../app/frontend/templates/exercises/
 
 Referenced by [programs/_details.html:61](../app/frontend/templates/programs/_details.html#L61), [programs/_run.html:46](../app/frontend/templates/programs/_run.html#L46)
 
-- [1-20](../app/frontend/templates/programs/_pause.html#L1-L20) [run-pause](#run-pause)
+- [1-21](../app/frontend/templates/programs/_pause.html#L1-L21) [run-pause](#run-pause)
 
 ### `templates/programs/_preferences.html`
 
@@ -7438,7 +7439,7 @@ Referenced by [programs/_preview.html:18](../app/frontend/templates/programs/_pr
 
 ### `templates/programs/_run.html`
 
-Referenced by [home/_program.html:25](../app/frontend/templates/home/_program.html#L25), [programs/_details.html:49](../app/frontend/templates/programs/_details.html#L49), [workouts/_details.html:53](../app/frontend/templates/workouts/_details.html#L53)
+Referenced by [home/_program.html:26](../app/frontend/templates/home/_program.html#L26), [programs/_details.html:49](../app/frontend/templates/programs/_details.html#L49), [workouts/_details.html:53](../app/frontend/templates/workouts/_details.html#L53)
 
 - [1-49](../app/frontend/templates/programs/_run.html#L1-L49) [run-status](#run-status)
 

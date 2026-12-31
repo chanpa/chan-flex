@@ -6,7 +6,9 @@
 
 `test_resume_from_training_pages` advances the Current clock from 59:59 to
 01:00:00 and follows the original attempt across Library, Discover, Sessions
-and Progress. New Program, Workout and Exercise omit the strip.
+and Progress. At 390 and 1280 px it verifies the New Program and New Workout
+breadcrumbs and the Exercise editor’s My exercise heading before checking
+that each omits the strip.
 `test_training_propagation` dismisses Create by keyboard on Dashboard and
 Current and verifies that focus returns to its trigger.
 

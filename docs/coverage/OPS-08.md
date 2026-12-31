@@ -8,7 +8,9 @@
 and CSS at 390 and 1280 px in both themes. Fourteen text markers and three
 distinct outlines reach the [training
 consumers](../ui-guide.md#dashboard-and-current), including expanded options
-and availability dialogs. Main navigation and unrelated starts stay unchanged.
+and availability dialogs. Changing the shared title to 29 px and compact
+Pause and Resume to 48 px reaches both lists. Main navigation, unrelated
+starts and the Program detail Pause button stay unchanged.
 `test_ui_screenshots_training` checks the restored Dashboard without updating
 baselines.
 
@@ -482,6 +484,9 @@ reuse spacing check. The hosted spacing failure did not reproduce locally.
 `make test-e2e` ran all 27 browser tests after `make test`, confirming the production import check leaves the browser environment usable.
 
 ## Other evidence and remaining checks
+
+`test_training_layout_cannot_keep_control_overrides` rejects the old heading
+and button rules even when a different layout claims the Run button.
 
 ### Dashboard and Current (#438)
 

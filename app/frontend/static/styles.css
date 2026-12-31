@@ -2980,15 +2980,30 @@ body.training {
   gap: calc(var(--spacing) * 2);
 }
 .display[data-size="program"] {
-  font-size: var(--text-xl);
-  line-height: var(--tw-leading, var(--text-xl--line-height));
-  --tw-font-weight: var(--font-weight-bold);
-  font-weight: var(--font-weight-bold);
   overflow-wrap: break-word;
-  @media (width >= 40rem) {
-    font-size: var(--text-2xl);
-    line-height: var(--tw-leading, var(--text-2xl--line-height));
+  font: 700 var(--program-title-size, 21px)/1.2 Barlow, sans-serif;
+  text-transform: none;
+}
+@media (width <= 780px) {
+  .display[data-size="program"][data-layout] {
+    --program-title-size: 20px;
   }
+}
+@media (width >= 1000px) {
+  .display[data-size="program"][data-layout="solo"] {
+    --program-title-size: 26px;
+  }
+}
+.btn-ghost[data-run-action="compact"] {
+  --run-action-size: 42px;
+  display: grid;
+  place-items: center;
+  width: var(--run-action-size);
+  height: var(--run-action-size);
+  min-height: var(--run-action-size);
+  padding: 0;
+  border-radius: 50%;
+  background: var(--soft);
 }
 .home-heading, .home-counts, .home-links > a, .training-totals {
   display: flex;
@@ -3424,10 +3439,6 @@ main article.training-card:has(.paused-run) {
 .training-card .dashboard-program-header a::before {
   background-image: var(--art);
 }
-.training-card .dashboard-program-header h2 {
-  font: 700 21px/1.2 Barlow, sans-serif;
-  text-transform: none;
-}
 .training-card .dashboard-program-header .tag {
   font-size: 13px;
   letter-spacing: normal;
@@ -3614,16 +3625,6 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
 .training-card .run-status > div {
   grid-row: 1;
   padding-left: 87px;
-}
-.training-card .run-status form button {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  min-height: 42px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--soft);
 }
 .training-card .training-totals {
   gap: 4px;
@@ -3981,9 +3982,6 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
     width: 72px;
     height: 54px;
   }
-  .program-grid .dashboard-program-header h2 {
-    font-size: 20px;
-  }
 }
 @media (width <= 370px) {
   .supplementary .tag {
@@ -4003,9 +4001,6 @@ main:has(.program-grid) :is(.supplementary,#on-demand) {
   }
 }
 @media (width >= 1000px) {
-  .program-grid .training-card:only-child .dashboard-program-header h2 {
-    font-size: 26px;
-  }
   .program-grid .training-card:only-child:has(.training-week) {
     grid-template-rows: auto auto auto;
     grid-template-columns: 43% minmax(0,1fr);

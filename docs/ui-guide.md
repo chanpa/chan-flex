@@ -602,7 +602,13 @@ Run `UPDATE_UI_SCREENSHOTS=0 uv run --locked pytest -q e2e/test_training_propaga
 At 390 and 1280 px in light and dark themes, the test adds fourteen visible
 markers in an isolated template loader. In a disposable Tailwind build,
 three dotted outlines distinguish the shared cover, cover action and compact
-row action. It checks empty, ready, active and paused plans, including
+row action. The program size in [typography](ui.md#typography) lets a
+single title expand on desktop while the grid stays compact. The probe
+sets all Program titles to 29 px, including the single Current result.
+The [secondary action](ui.md#secondary-action) uses a compact Run variant
+for icon-only Pause and Resume. Both grow from 42 to 48 px while the
+labeled Program detail button keeps its size.
+The test checks empty, ready, active and paused plans, including
 expanded choices and dialogs, and repeats after restoring both sources.
 Main navigation and secondary starts keep their baseline. These are
 production routes with synthetic accounts and no local gallery examples.

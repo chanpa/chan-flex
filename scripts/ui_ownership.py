@@ -530,6 +530,11 @@ PROGRAM_STYLES = {
 }
 
 
+PROGRAM_CONTROL = re.compile(
+    r"\.(?:dashboard-program-header|run-status)\b.*[ >](?:h2|button)\b"
+)
+
+
 def component_selectors(regions, path, first, lines, key):
     transfers = (
         EDITOR_STYLES
@@ -543,7 +548,14 @@ def component_selectors(regions, path, first, lines, key):
             continue
         if key in PROGRAM_STYLES.get(owner, transfers.get(owner, "")).split():
             offset = first - start
-            if lines == block[offset : offset + len(lines)]:
+            original = block[offset : offset + len(lines)]
+            if owner.startswith("#438 "):
+                # The shared title and Run action replace these indirect
+                # overrides. Keep the surrounding layout at its exact lines.
+                original = [
+                    "" if PROGRAM_CONTROL.search(line) else line for line in original
+                ]
+            if lines == original:
                 for selector in css_selectors("\n".join(lines)):
                     # A layout may inherit its old structure, never a mask
                     # on shared fields, even inside :is().

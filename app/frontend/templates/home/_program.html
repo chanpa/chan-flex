@@ -17,6 +17,7 @@
                 id="{{ 'expanded-program' if lead else 'dashboard-program' }}-{{ program.id }}"
                 class="display"
                 data-size="program"
+                {% if current %}data-layout="{{ 'solo' if followed_programs|length == 1 else 'grid' }}"{% endif %}
             >
                 {{ program.name }} {{ glyph("up",15) }}
             </h2>
