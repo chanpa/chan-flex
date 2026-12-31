@@ -10,6 +10,10 @@ import ui_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "app/frontend"
+VENDOR_SCRIPTS = {
+    "static/vendor/htmx-2.0.4.min.js",
+    "static/vendor/sortable-1.15.2.min.js",
+}
 
 
 def link(location):
@@ -23,7 +27,7 @@ def caller_sources():
     for pattern in ("templates/**/*.html", "static/**/*.js", "static/**/*.mjs"):
         for path in sorted(FRONTEND.glob(pattern)):
             caller = path.relative_to(FRONTEND).as_posix()
-            if caller.startswith("static/vendor/"):
+            if caller in VENDOR_SCRIPTS:
                 continue
             lines = path.read_text().splitlines()
             calls = ui_registry.example_source(caller, lines, False).split("\n")
@@ -67,8 +71,8 @@ def inventory_summary(registry):
     )
 
 
-def template_references():
-    """Trace literal template references from response handlers and Jinja composition."""
+def source_references():
+    """Trace response templates, composition, script loads and style imports."""
     refs = defaultdict(list)
     app = FRONTEND.parent
     for path in [app / "application.py", *sorted((app / "routes").rglob("*.py"))]:
@@ -80,25 +84,40 @@ def template_references():
             ):
                 name = path.relative_to(app)
                 refs["templates/" + node.value].append(
-                    f"[{name}:{node.lineno}](../app/{name}#L{node.lineno})"
+                    (None, f"[{name}:{node.lineno}](../app/{name}#L{node.lineno})")
                 )
-    for path in sorted((FRONTEND / "templates").rglob("*.html")):
-        name = path.relative_to(FRONTEND / "templates")
-        for line, text in enumerate(path.read_text().splitlines(), 1):
+    for caller, _, calls in caller_sources():
+        if not caller.startswith("templates/"):
+            continue
+        name = caller.removeprefix("templates/")
+        for line, text in enumerate(calls, 1):
             for target in re.findall(
                 r"""\b(?:extends|include|from|import)\s+["']([^"']+\.html)["']""", text
             ):
-                refs["templates/" + target].append(link(f"{name}:{line}"))
+                refs["templates/" + target].append((caller, link(f"{name}:{line}")))
+            for target in re.findall(
+                r"""(?:src\s*=|from\s+|import\s+)\s*["']/(static/[^?"']+\.m?js)""", text
+            ):
+                if target not in VENDOR_SCRIPTS:
+                    refs[target].append((caller, link(f"{name}:{line}")))
+    for path in sorted(FRONTEND.glob("*.css")):
+        for line, text in enumerate(path.read_text().splitlines(), 1):
+            for target in re.findall(r"""@import\s+["']\./([^"']+\.css)["']""", text):
+                refs[target].append((path.name, link(f"{path.name}:{line}")))
     return refs
 
 
 def ledger(registry):
     print("\n## Source ledger\n")
-    refs = template_references()
+    refs = source_references()
     for path, regions in sorted(registry["ledger"].items()):
         print(f"\n### `{path}`\n")
         if path in refs:
-            print("Referenced by " + ", ".join(refs[path]) + "\n")
+            print(
+                "Referenced by "
+                + ", ".join(reference for _, reference in refs[path])
+                + "\n"
+            )
         for span, label in regions.items():
             first, last = span.split("-")
             if label.startswith("@"):

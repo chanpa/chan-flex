@@ -746,3 +746,41 @@ def test_find_training_review_and_decisions():
             assert term in entry
     assert "#446 " not in index
     assert "owned ranges" in index
+
+
+def test_follow_renamed_imports_to_production_calls():
+    index = generate()
+    for component, caller in (
+        ("icon", "home/_week.html#L67"),
+        ("icon", "components/ui.html#L10"),
+        ("personal-program-facts", "components/library_cards.html#L77"),
+    ):
+        section = index.split(f"### {component}\n")[1].split("\n###")[0]
+        consumers = section.split("**Consumers**")[1]
+        assert caller in consumers
+
+
+def test_follow_each_source_to_a_production_entry_point():
+    import re
+
+    inventory = generate().split("## Source ledger")[1]
+    paths = {}
+    for section in inventory.split("### `")[1:]:
+        name, _, body = section.partition("`\n")
+        references = body.split("\n- [")[0]
+        paths[name] = re.findall(r"\]\(\.\./app/([^#]+)#", references)
+    reachable = {"frontend/input_styles.css", "application.py"}
+    reachable.update(
+        ref for refs in paths.values() for ref in refs if ref.startswith("routes/")
+    )
+    # Follow the links outwards from entry points, excluding isolated cycles.
+    while (
+        targets := {
+            "frontend/" + name
+            for name, refs in paths.items()
+            if reachable.intersection(refs)
+        }
+        - reachable
+    ):
+        reachable.update(targets)
+    assert not [name for name in paths if "frontend/" + name not in reachable]

@@ -38,7 +38,7 @@ def repository(tmp_path, monkeypatch):
         shutil.copy(ROOT / path, path)
     PAGE.parent.mkdir(parents=True)
     PAGE.write_text('{{ badge(42) }}\n{{ badge("Draft") }}\n')
-    Path("app/application.py").write_text('render("page.html")')
+    Path("app/application.py").write_text('render("page.html")\nrender("badge.html")\n')
     Path("test_badge.py").write_text("def test_label(): pass")
     Path("app/frontend/templates/badge.html").write_text(
         '{% macro badge(label) %}\n<b class="badge">{{ label }}</b>\n{% endmacro %}\n'
@@ -217,7 +217,14 @@ def test_page_sized_owner():
     assert "page.html" in result.stderr
 
 
+def add_response(path):
+    with Path("app/application.py").open("a") as out:
+        print(f'render("{path}")', file=out)
+
+
 def add_source(path, text):
+    if path.startswith("templates/"):
+        add_response(path.removeprefix("templates/"))
     (Path("app/frontend") / path).write_text(text)
     with REGISTRY.open("a") as out:
         print(f'[ledger."{path}"]\n"1-1" = "@badge"', file=out)
@@ -351,6 +358,7 @@ def test_obsolete_example_in_multiline_comment(start, end):
 
 
 def test_composition():
+    add_response("state.html")
     Path("app/frontend/templates/state.html").write_text(
         '{% macro state() %}{{ badge("New") }}{% endmacro %}\n'
     )
@@ -706,6 +714,7 @@ def test_theme_cannot_expand_startup_markup():
 
 
 def test_icon_paths_are_data_only():
+    add_response("components/icon.html")
     register("icon", "components/icon.html:2", "page.html:1", "icon(")
     replace(PAGE, "{{ badge(42) }}", '{{ icon("sun") }}')
     icons = Path("app/frontend/templates/components/icon.html")
@@ -1324,3 +1333,44 @@ def test_removing_an_unused_parent_cannot_enable_a_different_one():
     assert check().returncode == 0
     replace(css, ".kept", ".other")
     assert "override" in check().stderr
+
+
+def test_renaming_a_macro_does_not_make_its_body_a_new_design():
+    add_response("state.html")
+    register("state", "state.html:1", "page.html:2", "state(")
+    replace(PAGE, '{{ badge("Draft") }}', '{{ badge("Draft") }}{{ state("New") }}')
+    (PAGE.parent / "state.html").write_text(
+        BADGE.read_text().replace("macro badge", "macro state")
+    )
+    with REGISTRY.open("a") as out:
+        print('[ledger."templates/state.html"]\n"1-3" = "@state"', file=out)
+    generate()
+    result = check()
+    assert (
+        result.returncode and "duplicate" in result.stderr and "badge" in result.stderr
+    )
+
+
+def test_detaching_a_route_leaves_its_registrations_orphaned():
+    Path("app/application.py").write_text("")
+    generate()
+    result = check()
+    assert (
+        result.returncode and "page.html" in result.stderr and "orphan" in result.stderr
+    )
+
+
+def test_class_owner_cannot_be_repeated_in_a_caller_stylesheet():
+    register_chip("page.html:1")
+    replace(PAGE, "{{ badge(42) }}", '<span class="chip">Ready</span>')
+    generate()
+    assert check().returncode == 0
+    add_source("page.css", ".chip { color: blue }")
+    replace(REGISTRY, '"1-1" = "@badge"', '"1-1" = "@chip"')
+    generate()
+    result = check()
+    assert (
+        result.returncode
+        and "page.css:1" in result.stderr
+        and "override" in result.stderr
+    )

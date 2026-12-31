@@ -5,7 +5,7 @@ When an interaction or visual convention changes, compare sibling views and an e
 Before UI design, search the [component index](docs/ui.md) by purpose.
 Review the closest alternatives for overlap. Require a reason for each new
 component or named variant and an explanation of every deliberate behavior
-difference. Check first callers, private boundaries and changed migration
+difference. Check first callers, private boundaries and changed ownership
 ranges against the base. Follow the [UI guide](docs/ui-guide.md) and run
 `make check-ui BASE=origin/main` on the integrated branch.
 

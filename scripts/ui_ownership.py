@@ -642,6 +642,7 @@ def validate_regions(registry, files, regions, original_regions):
     boundaries = {key: list(values) for key, values in TRAINING_BOUNDARIES.items()}
     renderer_definitions = set()
     macro_definitions = set()
+    macro_bodies = {}
     for path, first, label, lines in regions:
         key = label[1:]
         entry = components[key]
@@ -664,6 +665,10 @@ def validate_regions(registry, files, regions, original_regions):
                 if key in macro_definitions:
                     problem = "remove duplicate macro and use its registered definition"
                 macro_definitions.add(key)
+                body = " ".join(text.partition("%}")[2].split())
+                owner = macro_bodies.setdefault(body, key)
+                if owner != key:
+                    problem = f"remove duplicate markup and reuse {owner}"
         elif path.endswith(".css"):
             # A second file can override a private component even with the
             # same selector and ledger label as the shared implementation.
@@ -685,7 +690,12 @@ def validate_regions(registry, files, regions, original_regions):
                     for selector in css_selectors("\n".join(block))
                 ]
             existing = known_selectors[path, label]
-            problem = stylesheet(entry, text, existing)
+            problem = stylesheet(
+                entry,
+                text,
+                existing,
+                source if source.endswith(".css") and source != path else None,
+            )
         elif path != source:
             token = entry["consumer"]
             if not token.endswith("(") or not re.fullmatch(
@@ -751,7 +761,7 @@ def has_sibling_combinator(selector):
     return False
 
 
-def stylesheet(entry, text, existing):
+def stylesheet(entry, text, existing, other_source):
     root = entry.get("selector", "." + entry["consumer"].removesuffix("("))
     selectors = list(css_selectors(text))
     if not selectors:
@@ -760,6 +770,8 @@ def stylesheet(entry, text, existing):
         if selector in existing:
             existing.remove(selector)
             continue
+        if other_source:
+            return f"remove caller override {selector!r} and style {root} in {other_source}"
         if has_sibling_combinator(selector) or not re.fullmatch(
             re.escape(root) + r"(?:[\s:>\[].*)?", selector
         ):

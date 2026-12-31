@@ -31,11 +31,7 @@ def base_sources(base):
     return registry, files
 
 
-EXCLUDED = {
-    "static/styles.css",
-    "static/vendor/htmx-2.0.4.min.js",
-    "static/vendor/sortable-1.15.2.min.js",
-}
+EXCLUDED = {"static/styles.css", *ui_index.VENDOR_SCRIPTS}
 
 
 def authored_files():
@@ -91,7 +87,7 @@ def validate(base):
             raise ValueError(f"{path}:{first}: register a component ID")
         for number in range(first, first + len(lines)):
             owners[path, number] = label[1:]
-    ui_registry.registrations(registry, files, owners, ui_index.template_references())
+    ui_registry.registrations(registry, files, owners)
     if any("gallery" in entry for entry in registry["component"].values()):
         result = subprocess.run(
             ["uv", "run", "--locked", "python", "scripts/gallery.py", "--check"]
@@ -102,6 +98,7 @@ def validate(base):
     ui_ownership.validate_regions(
         registry, files, ranges(registry, files), original_regions
     )
+    ui_registry.check_reachable(files, ui_index.source_references())
     with contextlib.redirect_stdout(io.StringIO()) as output:
         ui_index.main()
     if (
