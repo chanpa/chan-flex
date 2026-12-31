@@ -2,6 +2,11 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_empty_collection_propagation` checks the search prompt, zero count,
+No matches heading and Clear filters on Discover Programs in both themes.
+
 ### Active Session entry and navigation (#443)
 
 `test_catalog_workout_actions` exercises catalog starts at both widths.

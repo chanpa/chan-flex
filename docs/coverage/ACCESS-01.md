@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_main_navigation_propagation` verifies that the visitor still sees
+Google sign-in and no private navigation while signed-in labels change and revert.
+`test_sign_in_propagation` follows a temporary mark through the header, landing
+hero and login-required action while Go Home and Browse Exercises keep their links.
+
 ### Site shell and account controls (#428)
 
 `test_landing_and_shell_layout` checks both sign-in links stay in view

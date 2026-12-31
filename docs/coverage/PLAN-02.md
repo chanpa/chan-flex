@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_shared_input_dialog_change` checks invalid rest days, cancellation,
+save and reload in all three phases. `test_input_dialog_dismissal` changes
+outside dismissal while Progression retains its own behavior.
+
 ### Schedules and visits (#439)
 
 At 390 and 1280 px in both themes, `test_schedule_propagation` assigns,

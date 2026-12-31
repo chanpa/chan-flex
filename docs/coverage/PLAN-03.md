@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_gallery_empty_drafts` compares the first Exercise prompt in standalone,
+embedded and existing Program Workout creation against the Workout example.
+`test_missed_draft_caller` rejects a frozen copy even with its 18 px title.
+
 ### Workout details and next targets (#437)
 
 `test_exercise_search_keyboard` tabs to the inserted result, selects it with

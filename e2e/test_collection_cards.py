@@ -5,7 +5,8 @@ from playwright.async_api import expect
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from test_published_cards import publish
-from ui_probe import check_credits, credit_probe as credit_probe
+from ui_probe import build_probe, check_credits
+from ui_probe import credit_probe as credit_probe
 
 from app.db.models import Exercise, User
 from app.frontend import templates
@@ -209,3 +210,92 @@ async def test_collection_card_propagation(
         await expect(retired).to_have_count(0)
         await reader.reload()
         await expect(retired).to_have_count(0)
+
+
+@pytest.fixture(scope="module")
+def larger_empty_heading(tmp_path_factory):
+    return build_probe(
+        tmp_path_factory,
+        ".library-empty h2 { font: 700 23px",
+        ".library-empty h2 { font: 700 29px",
+        "catalog.css",
+    )
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_empty_collection_propagation(
+    browser, browser_app, theme, width, monkeypatch, larger_empty_heading
+):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
+    base = browser_app["base_url"]
+    env = templates.env
+    owner = "components/collections.html"
+    source, _, _ = env.loader.get_source(env, owner)
+    edits = {
+        "search": ('placeholder="Search ', 'placeholder="Find '),
+        "count": ("<strong>{{ count }}", "<strong>◆ {{ count }}"),
+    }
+    pattern = "**/static/styles.css*"
+    for phase in ("baseline", "search", "count", "empty", "restore"):
+        if phase in edits:
+            before, after = edits[phase]
+            assert source.count(before) == 1
+            loader = ChoiceLoader(
+                [DictLoader({owner: source.replace(before, after)}), env.loader]
+            )
+            monkeypatch.setattr(templates, "env", env.overlay(loader=loader))
+        else:
+            monkeypatch.setattr(templates, "env", env)
+        if phase == "empty":
+            await page.route(
+                pattern, lambda route: route.fulfill(path=larger_empty_heading)
+            )
+        elif phase == "restore":
+            await page.unroute(pattern)
+        for collection in ("Programs", "Workouts", "Exercises"):
+            path = "/" + collection.lower()
+            mine = path + "/mine" if collection == "Programs" else path
+            for view in (
+                mine,
+                path + "/saved",
+                path + "/published",
+                path + "/archived",
+                "/discover" + path,
+            ):
+                discover = view.startswith("/discover")
+                key = "q" if discover and collection == "Workouts" else "search"
+                await page.goto(f"{base}{view}?{key}=absent-item")
+                await expect(page.locator("html")).to_have_css("color-scheme", theme)
+                await expect(page.get_by_role("heading", level=1)).to_have_text(
+                    "Discover" if discover else "Library"
+                )
+                search = page.get_by_role("searchbox")
+                await expect(search).to_have_value("absent-item")
+                await search.fill("")
+                await expect(search).to_be_visible()
+                verb = "Find" if phase == "search" else "Search"
+                await expect(search).to_have_attribute(
+                    "placeholder", f"{verb} {collection.lower()}…"
+                )
+                total = "◆ 0" if phase == "count" else "0"
+                await expect(page.get_by_role("status")).to_have_text(
+                    f"{total} {collection.lower()}"
+                )
+                heading = page.get_by_role("heading", name="No matches")
+                await expect(heading).to_have_css(
+                    "font-size", "29px" if phase == "empty" else "23px"
+                )
+                reset = "Clear filters" if discover else "Clear search"
+                await expect(
+                    page.get_by_role("button", name=reset, exact=True)
+                ).to_be_visible()
+            await page.goto(base + path + "/saved")
+            empty = page.get_by_role("heading", name=f"No saved {collection} yet.")
+            await expect(empty).to_have_css(
+                "font-size", "29px" if phase == "empty" else "23px"
+            )
+            await expect(
+                page.get_by_role("link", name=f"Discover {collection}", exact=True)
+            ).to_be_visible()

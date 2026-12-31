@@ -104,6 +104,11 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
     day = browser_app["current_session_local_date"]
     original = templates.env
     headings = {}
+    requests = []
+    page.on(
+        "request",
+        lambda r: requests.append(r.url) if "hx-request" in r.headers else None,
+    )
     for phase in ("baseline", "edit", "restore"):
         edited = phase == "edit"
         monkeypatch.setattr(
@@ -119,7 +124,8 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
                 path += f"focus_start={day}&focus_end={day}&"
             response = await page.goto(base + path + "range=1y")
             await expect(page.locator("html")).to_have_css("color-scheme", theme)
-            for period in ("1Y", "Custom", "4W"):
+            requests.clear()
+            for index, period in enumerate(("1Y", "Custom", "4W")):
                 assert response.ok
                 body = await response.text()
                 assert body.count("Apply dates") == int(edited)
@@ -132,6 +138,16 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
                 await expect(switch.get_by_role("button", pressed=True)).to_have_text(
                     period
                 )
+                await expect(page.locator("#progress-view")).to_have_count(1)
+                await expect(
+                    page.get_by_role(
+                        "heading", name=re.compile("No results in this range")
+                    )
+                ).to_have_count(int(period == "Custom"))
+                assert body.count("No results in this range") == int(period == "Custom")
+                assert len(requests) == index, (phase, kind, period, requests)
+                if index:
+                    await expect(page).to_have_url(requests[-1])
                 await check_switch(switch, edited)
                 heading = await page.get_by_role(
                     "heading", level=1, name="Progress"
@@ -171,6 +187,21 @@ async def test_progress_propagation(browser, browser_app, theme, width, monkeypa
                 ) as swap:
                     await action.click()
                 response = await swap.value
+
+            # Back must fetch fresh server HTML for the exact custom selection.
+            assert len(requests) == 2, (phase, kind, requests)
+            async with page.expect_response(requests[0]) as back:
+                await page.go_back()
+            restored = await back.value
+            assert restored.ok and "<h1" in await restored.text()
+            await expect(page).to_have_url(requests[0])
+            await expect(switch.get_by_role("button", pressed=True)).to_have_text(
+                "Custom"
+            )
+            await expect(
+                page.get_by_role("heading", name=re.compile("No results in this range"))
+            ).to_have_text(("•" if edited else "") + "No results in this range")
+            await check_switch(switch, edited)
 
 
 def result_templates(env, phase):

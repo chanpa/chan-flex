@@ -2,6 +2,12 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_settings_and_publication_feedback` submits an invalid time zone,
+checks the 422 response retains the saved choice and follows the shared
+underline through rejection and restoration.
+
 ### Progress filters and calendar (#441)
 
 `test_calendar_returns_to_chosen_finish` puts both qualifying finishes on

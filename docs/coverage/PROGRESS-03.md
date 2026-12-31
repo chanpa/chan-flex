@@ -2,6 +2,13 @@
 
 ## Current browser evidence
 
+### Integrated verification (#447)
+
+`test_progress_propagation` compares Exercise full HTML, Custom and 4W
+fragments with the rendered view. Each swap sends one request, updates
+the URL and removes stale content before and after the shared edit. Back
+fetches the previous selection as a full page and restores Custom.
+
 ### Progress charts and attempts (#442)
 
 `test_repeated_hold_attempt_keeps_positions_sides_and_notes` checks the recorded
