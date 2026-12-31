@@ -1,0 +1,330 @@
+{% macro exercise_search() %}
+    {% from "components/forms.html" import feedback %}
+    <div class="exercise-search-wrapper mb-3 sm:mb-4">
+        <input
+            type="text"
+            id="exercise-search"
+            class="input-field"
+            aria-label="Search exercises"
+            placeholder="Search exercises..."
+            autocomplete="off"
+        />
+        <div
+            id="exercise-results"
+            aria-live="polite"
+            class="exercise-results-dropdown mb-4 sm:mb-6 border border-subtle divide-y divide-[var(--border-subtle)] hidden"
+        ></div>
+        <template id="empty-matches">
+            <p class="tag text-faint text-center py-5 bg-surface">No results</p>
+        </template>
+        <template id="failed-matches">
+            {{ feedback("search-failure", "Search unavailable. Try typing again.") }}
+        </template>
+        <template id="exercise-match">
+            <button
+                type="button"
+                class="w-full flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-surface hover:bg-elevated transition-colors text-left cursor-pointer border-0 wrap-anywhere"
+            >
+                <span class="min-w-0">
+                    <span data-name class="display" data-size="match"></span>
+                    <span data-source class="tag text-muted"></span>
+                </span>
+                <span class="flex flex-wrap gap-1.5">
+                    <span
+                        data-equipment
+                        class="tag text-muted border border-theme px-2 py-0.5"
+                    ></span>
+                    <span
+                        data-kind
+                        class="tag accent-text border accent-border px-2 py-0.5"
+                    ></span>
+                </span>
+            </button>
+        </template>
+    </div>
+{% endmacro %}
+
+{% macro prescription_editor() %}
+    {% from "components/icon.html" import icon %}
+    {% from "components/forms.html" import feedback %}
+    {% if available %}
+        <!-- Add exercise -->
+        <div
+            id="exercise-editor"
+            data-selected="{{ (add_form.selected_json if add_form and add_form.selected_json else none) | tojson | forceescape }}"
+            class="scroll-mt-20 border border-theme p-4 sm:p-6"
+        >
+            <div
+                class="flex flex-wrap items-center justify-between gap-4 mb-4 sm:mb-5"
+            >
+                <h2 class="display" data-size="editor">
+                    {{ "Edit Exercise" if add_form and add_form.edit_id else "Add alternative" if add_form and add_form.alternative_to else "Add Exercise" }}
+                </h2>
+                <form method="get" action="/exercises/new" data-new-exercise>
+                    {% if program %}
+                        <input
+                            type="hidden"
+                            name="program_id"
+                            value="{{ program.id }}"
+                        />
+                    {% endif %}
+                    <input
+                        type="hidden"
+                        name="workout_id"
+                        value="{{ workout.id }}"
+                    />
+                    {% if add_form and add_form.alternative_to %}
+                        <input
+                            type="hidden"
+                            name="alternative_to"
+                            value="{{ add_form.alternative_to }}"
+                        />
+                    {% elif add_form and add_form.edit_id %}
+                        <input
+                            type="hidden"
+                            name="edit_id"
+                            value="{{ add_form.edit_id }}"
+                        />
+                    {% endif %}
+                    <button class="btn-ghost" type="submit">
+                        {{ icon("plus",16) }} New private Exercise
+                    </button>
+                </form>
+                {% from "exercises/_picker.html" import private_editor with context %}
+                {{ private_editor() }}
+                {% if add_form %}
+                    <a class="btn-ghost" href="{{ request.url.path }}"
+                        >Cancel</a
+                    >
+                {% endif %}
+            </div>
+            <p class="text-sm text-muted mb-2">
+                {% if add_form and add_form.timed_plank %}
+                    Review {{ add_form.timed_plank.name }} target. Keep
+                    {{ add_form['values']['reps'] }} reps or enter new seconds
+                    for future sessions. Earlier results stay in reps.
+                    <button
+                        type="button"
+                        class="btn-ghost"
+                        data-plank="{{ add_form.timed_plank | tojson | forceescape }}"
+                    >
+                        {{ icon("timer",17) }} Use seconds
+                    </button>
+                {% endif %}
+                Search by Exercise name or public author.
+            </p>
+            {{ exercise_search() }}
+            {% if errors.targets %}
+                {{ feedback("target-errors", errors.targets) }}
+            {% endif %}
+            <form
+                method="post"
+                action="{{ collection }}/{{ workout.id }}/exercises"
+                id="add-exercise-form"
+                class="hidden"
+            >
+                {% if add_form and add_form.edit_id %}
+                    <input
+                        type="hidden"
+                        name="edit_id"
+                        value="{{ add_form.edit_id }}"
+                    />
+                {% elif add_form and add_form.alternative_to %}
+                    <input
+                        type="hidden"
+                        name="alternative_to"
+                        value="{{ add_form.alternative_to }}"
+                    />
+                {% endif %}
+                {{ selected_movement() }}
+                {{ strength_fields() }}
+                {{ cardio_fields_form() }}
+                <div class="mb-4 sm:mb-5">
+                    <label
+                        for="target-notes"
+                        class="tag text-muted block mb-1.5 text-xs"
+                        >Notes
+                        <span class="text-faint normal-case font-normal"
+                            >(optional)</span
+                        ></label
+                    >
+                    <input
+                        type="text"
+                        id="target-notes"
+                        name="notes"
+                        value="{{ add_form['values']['notes'] if add_form else '' }}"
+                        class="input-field"
+                        placeholder='e.g. "RPE 8" or "go to failure"'
+                    />
+                </div>
+                <button
+                    type="submit"
+                    class="btn-primary"
+                    data-prescribe
+                    data-save-once
+                >
+                    {{ icon("check" if add_form and add_form.edit_id else "plus",17) }}
+                    {{ "Save changes" if add_form and add_form.edit_id else "Add to Workout" }}
+                </button>
+                {{ feedback(none,kind="saving") }}
+            </form>
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{% macro selected_movement() %}
+    {% from "components/icon.html" import icon %}
+    <input type="hidden" name="exercise_id" id="selected-exercise-id" />
+    <input
+        type="hidden"
+        name="exercise_revision"
+        id="selected-exercise-revision"
+    />
+    <div
+        class="flex flex-wrap items-center gap-3 mb-4 p-3 bg-elevated border border-theme"
+    >
+        <span class="tag accent-text shrink-0">Selected:</span>
+        <span
+            id="selected-exercise-name"
+            class="display"
+            data-size="selected"
+        ></span>
+        <span id="selected-private" class="tag text-muted shrink-0" hidden
+            >Private</span
+        >
+        <button
+            type="button"
+            data-clear-selection
+            aria-label="Clear selected exercise"
+            class="tag text-faint hover:text-[var(--color-red-400)] transition-colors ml-auto bg-transparent border-0 cursor-pointer shrink-0"
+        >
+            {{ icon("close",18) }}
+        </button>
+    </div>
+{% endmacro %}
+
+{% macro strength_fields() %}
+    <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-4" id="strength-targets">
+        <div>
+            <label for="target-sets" class="tag text-muted block mb-1.5 text-xs"
+                >Sets</label
+            ><input
+                type="number"
+                id="target-sets"
+                name="sets"
+                value="{{ add_form['values']['sets'] if add_form else strength_defaults.sets }}"
+                data-default="{{ strength_defaults.sets }}"
+                min="1"
+                max="20"
+                class="input-field"
+                data-centered
+            />
+        </div>
+        <div>
+            <label for="target-reps" class="tag text-muted block mb-1.5 text-xs"
+                >Reps</label
+            ><input
+                type="number"
+                id="target-reps"
+                name="reps"
+                value="{{ add_form['values']['reps'] if add_form else strength_defaults.reps }}"
+                data-default="{{ strength_defaults.reps }}"
+                min="1"
+                max="100"
+                class="input-field"
+                data-centered
+            />
+        </div>
+        <div>
+            <label for="target-seconds" class="tag text-muted">Seconds</label
+            ><input
+                id="target-seconds"
+                type="number"
+                min="1"
+                required
+                name="seconds"
+                class="input-field"
+                value="{{ add_form['values']['seconds'] if add_form else '' }}"
+                data-default=""
+            />
+        </div>
+        <div>
+            <label for="target-load" class="tag text-muted">Load (kg)</label
+            ><input
+                id="target-load"
+                type="number"
+                min="0"
+                step="any"
+                name="load_kg"
+                class="input-field"
+                value="{{ add_form['values']['load_kg'] if add_form else '' }}"
+                data-default=""
+            />
+        </div>
+        <div>
+            <label for="target-side" class="tag text-muted">Sides</label
+            ><select
+                class="select-field"
+                name="side"
+                id="target-side"
+                data-default="together"
+            >
+                {% for side in ['together','left','right','separate'] %}
+                    <option
+                        value="{{ side }}"
+                        {% if add_form and add_form['values']['side']==side %}selected{% endif %}
+                    >
+                        {{ side | title }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="target-rest" class="tag text-muted block mb-1.5 text-xs"
+                >Rest (s)</label
+            ><input
+                type="number"
+                id="target-rest"
+                name="rest_seconds"
+                value="{{ add_form['values']['rest_seconds'] if add_form else strength_defaults.rest_seconds }}"
+                data-default="{{ strength_defaults.rest_seconds }}"
+                min="0"
+                step="1"
+                class="input-field"
+                data-centered
+            />
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro cardio_fields_form() %}
+    <div id="cardio-targets" class="hidden mb-4">
+        <p class="text-muted text-sm mb-3">
+            Enter a duration or applicable distance. Other targets are optional.
+        </p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {% for name, label in cardio_fields %}
+                <div hidden>
+                    <label
+                        for="target-{{ name }}"
+                        class="tag text-muted block mb-1.5 text-xs"
+                        >{{ label }}</label
+                    >
+                    <input
+                        id="target-{{ name }}"
+                        name="{{ name }}"
+                        value="{{ add_form['values'][name] if add_form else '' }}"
+                        class="input-field"
+                        {% if name == "duration" %}
+                            type="text" placeholder="00:30:00"
+                        {% else %}
+                            type="number" min="0"
+                            step="{{ 1 if name in ('floors', 'jumps') else 'any' }}"
+                        {% endif %}
+                        disabled
+                    />
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endmacro %}

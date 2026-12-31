@@ -1,10 +1,21 @@
-<section
-    class="settings-list workout-settings border border-theme mb-6 sm:mb-8"
-    aria-label="Workout settings"
->
-    {% if workout.role == "supplementary" %}
-        {% include "workouts/_reminder.html" %}
+{% macro workout_settings() %}
+    {% if available %}
+        <section
+            class="settings-list"
+            data-workout
+            aria-label="Workout settings"
+        >
+            {% if workout.role == "supplementary" %}
+                {% include "workouts/_reminder.html" %}
+            {% endif %}
+            {{ workout_metadata() }}
+        </section>
     {% endif %}
+{% endmacro %}
+
+{% macro workout_metadata() %}
+    {% from "components/forms.html" import feedback %}
+    {% from "components/icon.html" import icon %}
     <details>
         <summary>
             {{ icon("pen",20) }}
@@ -25,6 +36,7 @@
                     >Workout Name
                     <input
                         class="input-field"
+                        data-aligned
                         required
                         maxlength="100"
                         name="name"
@@ -34,7 +46,7 @@
                 {% if program %}
                     <label
                         >Program role
-                        <select class="select-field" name="role">
+                        <select class="input-field" data-aligned name="role">
                             <option
                                 value="regular"
                                 {% if workout.role == "regular" %}selected{% endif %}
@@ -53,7 +65,8 @@
                 <label class="full-row"
                     >Workout notes
                     <textarea
-                        class="input-field resize-y"
+                        class="input-field"
+                        data-aligned
                         name="notes"
                         rows="3"
                     >
@@ -67,9 +80,10 @@
                     sessions stay out of rotation and rest advice.
                 </p>
             {% endif %}
-            <button class="btn-primary sm:justify-self-start">
+            <button class="btn-primary" data-save-once>
                 {{ icon("check",17) }} Save Workout
             </button>
+            {{ feedback(none,kind="saving") }}
         </form>
     </details>
-</section>
+{% endmacro %}

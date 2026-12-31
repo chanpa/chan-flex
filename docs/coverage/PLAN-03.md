@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Workout details and next targets (#437)
+
+`test_exercise_search_keyboard` tabs to the inserted result, selects it with
+Enter, checks focus on Sets and clears it back to search.
+`test_follow_choose_resume_and_switch_options` checks alternatives move
+together and focus returns to the available direction unless the person moved
+it elsewhere.
+
 ### Program editor (#435)
 
 `test_draft_feedback` opens the child by keyboard, checks initial name

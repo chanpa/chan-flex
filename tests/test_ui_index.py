@@ -145,8 +145,8 @@ def test_find_styles_by_rollout():
 
     inventory = generate().split("## Source ledger")[-1]
     for filename, selector, issue in (
-        ("base.css", ".exercise-search-wrapper", "#437"),
-        ("base.css", ".exercise-results-dropdown", "#437"),
+        ("base.css", ".exercise-search-wrapper", "[exercise-search]"),
+        ("base.css", ".exercise-results-dropdown", "[exercise-search]"),
         ("base.css", ".progress-stat", "#442"),
         ("base.css", ".workout-badge", "[workout-badge]"),
         ("base.css", ".dashboard-program-header", "#438"),
@@ -204,7 +204,7 @@ def test_foundation_consumers_use_classes():
         index.split("### surfaces\n")[1].split("**Consumers**")[1].splitlines()[0]
     )
     assert "home/_recent.html#L2" in surfaces
-    assert "session-dialogs.js#L155" in surfaces
+    assert "session-dialogs.js#L158" in surfaces
     assert "account.js" not in surfaces
     assert "active-session.js" not in surfaces
 
@@ -421,7 +421,7 @@ def test_find_private_exercise_creation():
     editor = index.split("### exercise-builder\n")[1].split("\n###")[0]
     assert "private Exercise" in editor and "exercises/new.html" in editor
     host = index.split("### private-editor\n")[1].split("\n###")[0]
-    assert "workouts/new.html" in host and "workouts/detail.html" in host
+    assert "workouts/new.html" in host and "workouts/_prescribe.html" in host
     for purpose in (
         "exercise-role-guide",
         "muscle-assignment",
@@ -480,7 +480,7 @@ def test_find_personal_program_controls():
         "run-status": [
             "home/_program.html",
             "programs/_details.html",
-            "workouts/detail.html",
+            "workouts/_details.html",
         ],
         "plan-link": ["static/workout-draft.js", "Add alternative"],
         "program-placement": ["Archived", "Supplementary"],
@@ -491,3 +491,19 @@ def test_find_personal_program_controls():
         for destination in destinations:
             assert destination in owner
     assert "#436" not in index
+
+
+def test_find_workout_details_and_exercise_search():
+    index = generate()
+    for purpose, destinations in {
+        "routine-cover": ["workouts/detail.html", "Supplementary"],
+        "exercise-match": ["static/workout-details.js", "equipment"],
+        "workout-anatomy": ["workouts/_summary.html", "workouts/_positions.html"],
+        "next-targets": ["workouts/next_targets.html", "confirmation"],
+        "exercise-link": ["workouts/_positions.html", "exercises/_source.html"],
+        "target-label": ["workouts/review.html", "sessions/detail.html"],
+    }.items():
+        owner = index.split(f"### {purpose}\n")[1].split("\n###")[0]
+        for destination in destinations:
+            assert destination in owner
+    assert "#437 " not in index

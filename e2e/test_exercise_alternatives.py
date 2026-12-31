@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from workout_helpers import expect_prescription, prepare_workout
 
 from app.db.models import Exercise, User
+from app.db.models.exercise import Equipment
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -1083,7 +1084,7 @@ async def test_choose_official_and_legacy_contribution_by_attribution(
                 name=name,
                 created_by=owner.id,
                 category=official.category,
-                equipment=official.equipment,
+                equipment=Equipment.DUMBBELL,
             )
             draft = Exercise(
                 name=name,
@@ -1124,9 +1125,10 @@ async def test_choose_official_and_legacy_contribution_by_attribution(
         await page.goto(workout)
         for label, identity in ids.items():
             await page.locator("#exercise-search").fill(name)
-            await (
-                page.locator("#exercise-results button").filter(has_text=label).click()
-            )
+            match = page.locator("#exercise-results button").filter(has_text=label)
+            equipment = "bodyweight" if label == "Official" else "dumbbell"
+            await expect(match.get_by_text(equipment, exact=True)).to_be_visible()
+            await match.press("Enter")
             await page.locator("#target-sets").fill("1")
             await page.locator(
                 "#target-seconds" if label == "Official" else "#target-reps"

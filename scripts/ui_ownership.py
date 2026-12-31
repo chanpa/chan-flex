@@ -115,6 +115,10 @@ def template(path, key, entry, text, source, components):
             )
     # Only the owning macro can load its versioned external renderer.
     asset = {
+        ("templates/workouts/_positions.html", "routine-layout"): (
+            "workout-details.js",
+            "workout-dialogs",
+        ),
         ("templates/programs/_details.html", "program-settings"): (
             "program-detail.js",
             "program-preferences",
@@ -192,6 +196,15 @@ def template(path, key, entry, text, source, components):
     if (path, key) == ("templates/programs/detail.html", "collection-heading"):
         text = text.replace("{% set guard_availability = true %}", "", 1)
         text = text.replace("{{ program.name }} — ChanFlex", "Program", 1)
+    if (path, key) == ("templates/workouts/detail.html", "collection-heading"):
+        text = text.replace("{% set guard_availability = true %}", "", 1)
+        text = text.replace(
+            '{{ workout.name }}\n    — {{ program.name if program else "Workouts" }}',
+            "Workout",
+            1,
+        )
+    if (path, key) == ("templates/workouts/next_targets.html", "next-targets"):
+        text = text.replace("Next targets — {{ workout.name }}", "Next targets", 1)
     # Inheriting pages supply title data and direct component calls only.
     text = re.sub(
         r'^\s*{% extends "base\.html" %}\s*{% block title %}'
@@ -452,6 +465,23 @@ EDITOR_STYLES = {
 
 
 PROGRAM_STYLES = {
+    "#437 Workout choice divider": "routine-position",
+    "#437 Exercise search wrapper and result dropdown": "exercise-search",
+    "#437 Workout fields shared with reminders #439": "workout-fields",
+    "#437 Workout action layout": "workout-action",
+    "#437 Personal Exercise sheet and actions": "preview-sheet",
+    "#437 Workout cover and anatomy": "workout-cover workout-anatomy",
+    "#437 Workout anatomy disclosures": "workout-anatomy",
+    "#437 Routine positions and dose": "routine-layout routine-latest routine-position routine-option",
+    "#437 Options, advice and assignment modal": "routine-option routine-targets routine-layout assign-workout",
+    "#437 Responsive routine layout": "routine-layout",
+    "#437 Compact anatomy and latest Session": "routine-layout routine-latest",
+    "#437 Narrow routine options": "routine-option routine-layout",
+    "#437 Routine name motion": "routine-option",
+    "#437 Exercise sheet and measurements": "exercise-anatomy exercise-factsheet exercise-author workout-anatomy target-review",
+    "#437 Session sheet and next targets": "target-review next-targets",
+    "#437 Proposal, results and status": "next-targets target-entry last-result",
+    "#437 Nudge controls and responsive actions": "target-fields resistance-steps target-actions target-diff next-targets",
     "#436 Setup meter": "preference-sheet",
     "#436 Program cover shared with Workout details #437": "plan-add plan-link program-cover",
     "#436 Run status, facts, counts and cover actions": "program-cover program-totals",
@@ -488,6 +518,10 @@ def component_selectors(regions, path, first, lines, key):
             offset = first - start
             if lines == block[offset : offset + len(lines)]:
                 for selector in css_selectors("\n".join(lines)):
+                    # A layout may inherit its old structure, never a mask
+                    # on shared fields, even inside :is().
+                    if re.search(r"\.(?:input|select)-field\b", selector):
+                        continue
                     if path == "program-editor.css":
                         # Only the viewport clearance belongs to the form.
                         # The tablet artwork and title stay with the hero.

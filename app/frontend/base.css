@@ -326,24 +326,24 @@ main:focus { outline:none; }
         border-color: var(--accent-border);
         background: var(--accent-dim);
     }
-    .workout-settings {
-        @apply px-4 sm:px-6;
-        color-scheme: dark;
+    .settings-list[data-workout] {
+        @apply border mb-6 sm:mb-8 px-4 sm:px-6;
+        border-color: var(--border);
     }
-    .light .workout-settings { color-scheme: light; }
-    .workout-settings > details > summary {
+
+    .settings-list[data-workout] > details > summary {
         display: grid;
         grid-template-columns: auto minmax(max-content, 1fr) auto auto;
         gap: .25rem .75rem;
     }
-    .workout-settings > details > summary svg { color: var(--text-muted); }
-    .workout-settings > details > summary small { text-wrap: balance; text-align: end; }
-    .workout-settings > details[open] > summary svg { color: var(--accent); }
-    .workout-settings > details > summary::after { margin-left: .5rem; }
+    .settings-list[data-workout] > details > summary svg { color: var(--text-muted); }
+    .settings-list[data-workout] > details > summary small { text-wrap: balance; text-align: end; }
+    .settings-list[data-workout] > details[open] > summary svg { color: var(--accent); }
+    .settings-list[data-workout] > details > summary::after { margin-left: .5rem; }
     @media (width < 48rem) {
-        .workout-settings > details > summary { grid-template-columns: auto 1fr auto; }
-        .workout-settings > details > summary small { grid-column: 2; text-align: start; }
-        .workout-settings > details > summary::after { grid-area: 1 / 3 / 3; }
+        .settings-list[data-workout] > details > summary { grid-template-columns: auto 1fr auto; }
+        .settings-list[data-workout] > details > summary small { grid-column: 2; text-align: start; }
+        .settings-list[data-workout] > details > summary::after { grid-area: 1 / 3 / 3; }
     }
     .workout-fields {
         @apply flex flex-col gap-4 sm:flex-row sm:flex-wrap;
@@ -351,9 +351,9 @@ main:focus { outline:none; }
     .workout-fields > label { @apply grid min-w-0 items-end gap-2 text-sm font-semibold; }
     .workout-fields fieldset { @apply min-w-0; }
     .workout-fields legend { @apply mb-2 text-sm font-semibold; }
-    .workout-fields :is(.input-field, .select-field) {
-        @apply min-w-0 font-normal min-h-11;
-        background: var(--bg);
+    .input-field[data-aligned] {
+        @apply min-w-0 min-h-11;
+        font-weight: normal;
     }
     @media (width >= 40rem) {
         .workout-fields > label { flex: 1 1 12rem; }
@@ -1005,4 +1005,39 @@ body.training { background:radial-gradient(ellipse at 30% 0%,light-dark(#ffffffe
 }
 @media (max-width:365px) {
     .panel[data-density=draft] { padding:12px; }
+}
+
+.btn-primary[data-start] { @apply min-h-11 w-full sm:px-8; }
+.btn-primary[data-prescribe] { @apply w-full sm:w-auto py-3 px-8; }
+.btn-ghost[data-order] { @apply inline-flex items-center gap-1 text-xs px-3 py-2; }
+.btn-ghost[data-order=add] { color:var(--accent); border-color:var(--accent-border); }
+.input-field[data-centered] { text-align:center; }
+.input-field[data-density="review"] {
+    margin-top: 6px;
+    padding-inline: 12px;
+    min-height: 46px;
+    font: 700 20px Barlow, sans-serif;
+    scroll-margin-bottom: 125px;
+}
+.input-field[data-density="review"]::placeholder { font-size: 16px; font-weight: 500; }
+.panel[data-source-version] { min-width:0; overflow-wrap:anywhere; }
+.panel[data-review-panel] { padding:var(--target-pad) var(--target-pad) 0; }
+.panel[data-review-panel=sheet] { background:none; box-shadow:none; }
+.display[data-size="empty"] { @apply font-bold text-2xl uppercase mb-2; color:var(--text-faint); }
+.display[data-size="effort"] { @apply font-bold text-xs; color:var(--text-muted); }
+.display[data-size="match"] { @apply block font-bold uppercase text-sm sm:text-base; }
+.display[data-size="editor"] { @apply font-bold text-xl sm:text-2xl; }
+.display[data-size="selected"] { @apply font-bold uppercase text-sm wrap-anywhere; }
+.btn-ghost[data-target-action] { background: light-dark(#ffffffc7,#ffffff07); color: var(--ink); }
+.btn-ghost[data-target-action]:hover { color: var(--accent); }
+.btn-ghost[data-nudge] { font-size: 15px; min-height: 40px; padding: 0 14px; }
+.btn-ghost[data-target-action]:not([data-nudge]) { min-height: 46px; font-size: 16px; padding: 0 23px; }
+@media (max-width:600px) {
+    .btn-ghost[data-target-action]:not([data-nudge]) { padding-inline: 12px; gap: 6px; }
+}
+.btn-primary[data-target-action] { min-height: 46px; font-size: 16px; padding: 0 23px; gap: 18px; }
+.btn-primary[data-target-action]:enabled { box-shadow: inset 0 0 0 1px light-dark(#49790445,transparent); }
+.btn-primary[data-target-action]:disabled { color: var(--muted); background: light-dark(#e4e9e5,#313739); border-color: transparent; cursor: default; }
+@media (max-width:600px) {
+    .btn-primary[data-target-action] { padding-inline: 12px; flex: 1; gap: 6px; }
 }

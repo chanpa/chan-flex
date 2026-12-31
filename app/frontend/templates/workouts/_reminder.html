@@ -26,7 +26,7 @@
             <div class="workout-fields">
                 <label
                     >{{ "Frequency" if public else "Reminder cadence" }}
-                    <select class="select-field" name="mode">
+                    <select class="input-field" data-aligned name="mode">
                         {% for value,label in [('manual','Manual only'),('days','Calendar days'),('weeks','Calendar weeks'),('weekdays','Fixed weekdays'),('count','Regular workouts')] %}
                             <option
                                 value="{{ value }}"
@@ -44,6 +44,7 @@
                     </span>
                     <input
                         class="input-field"
+                        data-aligned
                         type="number"
                         min="1"
                         max="9999"
@@ -54,7 +55,7 @@
                 {% if not public %}
                     <label data-modes="count"
                         >Count Regular finishes from
-                        <select class="select-field" name="scope">
+                        <select class="input-field" data-aligned name="scope">
                             {% for value,label in [('same','This Program'),('all','All Followed Programs'),('selected','Selected Programs')] %}
                                 <option
                                     value="{{ value }}"
@@ -111,6 +112,7 @@
                             <input
                                 type="date"
                                 class="input-field"
+                                data-aligned
                                 name="first"
                                 max="9700-01-01"
                                 value="{{ state.first or '' }}"
@@ -119,7 +121,11 @@
                     {% endif %}
                     <label
                         >{{ "Placement" if public else "Preferred placement" }}
-                        <select name="placement" class="select-field">
+                        <select
+                            name="placement"
+                            class="input-field"
+                            data-aligned
+                        >
                             {% for value,label in [('either','No preference'),('before','Before Regular Workout'),('after','After Regular Workout')] %}
                                 <option
                                     value="{{ value }}"

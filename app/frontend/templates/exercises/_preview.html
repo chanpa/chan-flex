@@ -62,7 +62,7 @@
         >
     {% endif %}
     {% if not exercise.is_shared %}
-        {% include "exercises/_management.html" %}
+        {% from "exercises/_management.html" import manage_exercise with context %}{{ manage_exercise() }}
     {% endif %}
 {% endmacro %}
 

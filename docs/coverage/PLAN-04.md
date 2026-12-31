@@ -2,6 +2,14 @@
 
 ## Current browser evidence
 
+### Workout details and next targets (#437)
+
+`test_workout_propagation` opens a result from a Finished Session and checks
+missing results in a Library Workout and its Supplementary copy. In both it
+previews nine reps, dismisses with Escape and reopens the direct URL with
+eight reps. `test_review_next_targets` checks a previous 62 kg effort,
+validation focus, Back and confirmed increments.
+
 ### Workout editor (#434)
 
 `test_workout_editor_propagates_shared_designs` reopens two occurrences
@@ -35,6 +43,15 @@ Compared the Shoulder Press and Raises preview with the pinned Workout preview i
 For #373, `test_discover_and_train_with_setup` checks that the preferred Bench Press named on the placement matches the option selected on start for both setups. `test_placement_return_and_week` follows both breadcrumbs back to the filtered Program card. The placement keeps inline editing and per-Exercise results. The seeded comparison has no muscle assignments, so its summary omits the figure.
 
 ## Other evidence and remaining checks
+
+### Workout details and next targets (#437)
+
+`test_next_targets_compare_saved_cardio_per_occurrence` checks km, m, unknown
+units, bpm and target status.
+`test_review_future_hold_against_original_prescription` compares the saved
+left and right efforts.
+`test_next_targets_labels_alternatives_and_compacts_loads` checks Position 1
+on both alternatives.
 
 `test_workout_detail_loads_only_selected_workout_prescriptions` checks that the previous set on the Workout page retains the full 100.0625 kg for eight reps.
 
