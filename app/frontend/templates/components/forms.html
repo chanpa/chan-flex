@@ -25,13 +25,14 @@
 {% endmacro %}
 
 {% macro feedback(id, message="", kind="error") %}
-    {% if kind == "compact-status" %}
-        <p class="text-sm" role="status">{{ message }}</p>
-    {% else %}
-        <span
+    <span
+        {% if kind == "compact-status" %}
+            class="block text-sm" role="status"
+        {% else %}
             {% if kind == "saving" %}data-saving{% else %}id="{{ id }}"{% endif %}
             {% if kind == "retry" %}hidden data-save-error{% endif %}
-            class="form-feedback {% if kind == 'warning' %}
+            class="form-feedback
+            {% if kind == 'warning' %}
                 block rounded-xl p-4 bg-[var(--gold-soft)] text-[var(--gold)]
             {% elif kind == 'plain-error' %}
                 block text-inherit
@@ -41,9 +42,9 @@
                 block mt-6
             {% endif %}"
             role="{{ 'status' if kind in ('status', 'receipt', 'saving') else 'alert' }}"
-            >{{ message }}</span
-        >
-    {% endif %}
+        {% endif %}
+        >{{ message }}</span
+    >
 {% endmacro %}
 
 {% macro select_field(name, label, options, value, description="", error="", required=false, unit=none, compact=false, field_id=none) %}

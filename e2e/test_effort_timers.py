@@ -207,9 +207,9 @@ async def test_effort_timer_propagation(
     with monkeypatch.context() as patch:
         controls = "components/forms.html"
         forms, _, _ = loader.get_source(templates.env, controls)
-        forms = forms.replace(
-            'class="text-sm" role="status"', 'class="text-xl" role="status"'
-        )
+        token = 'class="block text-sm" role="status"'
+        assert forms.count(token) == 1
+        forms = forms.replace(token, 'class="block text-xl" role="status"')
         overlay = ChoiceLoader([DictLoader({name: edited, controls: forms}), loader])
         patch.setattr(templates, "env", templates.env.overlay(loader=overlay))
         await page.route(
