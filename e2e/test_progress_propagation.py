@@ -6,8 +6,19 @@ import pytest
 from browser_helpers import signed_in_page
 from jinja2 import ChoiceLoader, DictLoader
 from playwright.async_api import expect
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
 
+from app.db.models import (
+    CardioResult,
+    Exercise,
+    SessionSet,
+    WorkoutExercise,
+    WorkoutSession,
+)
+from app.db.models.exercise import Equipment
 from app.frontend import templates
+from app.services.workout_prescriptions import capture_prescription
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
@@ -219,25 +230,213 @@ async def check_result_edits(page, kind, body, changed):
             assert body.count(mark) == (len(texts) if changed else 0)
 
 
-async def check_metric_result(page, kind, session):
-    exercise = kind == "exercise"
+async def check_metric_result(page, kind, session, value, total):
     series = page.locator("[data-trend-panel] svg a").last
-    value = "62 kg" if exercise else "682 kg"
-    await expect(series).to_have_accessible_name(re.compile(value))
+    await expect(series).to_have_accessible_name(re.compile(re.escape(value)))
     selected = page.locator(".progress-metric button[aria-pressed=true]")
-    await expect(selected).to_have_text("62 kg" if exercise else "1,162 kg")
+    await expect(selected).to_have_text(total)
     table = "Show frequency table" if kind == "overview" else "Show table"
     await page.get_by_role("link", name=table, exact=True).click()
     row = page.get_by_role("table").get_by_role("row").filter(has_text=value)
     await expect(row).to_be_visible()
     if kind in ("exercise", "workout"):
-        await expect(row.locator(f'a[href="{session}"]')).to_be_visible()
+        await expect(row.locator(f'a[href="{session}"]').first).to_be_visible()
         assert await series.get_attribute("href") == "#" + await row.get_attribute("id")
     else:
         href = await row.get_by_role("link").get_attribute("href")
         assert href.split("#")[0] == await series.get_attribute("href")
     await page.get_by_role("link", name="Show chart", exact=True).click()
     await expect(series).to_be_visible()
+
+
+async def metric_responses(page, url, kind, theme, phase, baseline):
+    edited = phase == "edit"
+    group, choices = (
+        ("Frequency interval", ("Day", "Week", "Month"))
+        if kind == "empty"
+        else ("Period", ("1Y", "4W", "3M"))
+    )
+    periods = page.get_by_role("group", name=group)
+    for period in choices:
+        if period == choices[0]:
+            response = await page.goto(url)
+            await expect(page.locator("html")).to_have_css("color-scheme", theme)
+        else:
+            async with page.expect_response(
+                lambda r: r.request.headers.get("hx-request") == "true"
+            ) as request:
+                await periods.get_by_role("button", name=period).click()
+            response = await request.value
+        assert response.ok
+        body = await response.text()
+        assert ("<h1" in body) == (period == choices[0])
+        await expect(periods.get_by_role("button", pressed=True)).to_have_text(period)
+        more = page.get_by_text("More totals", exact=True)
+        if await more.count():
+            await more.click()
+        labels = page.locator(".metric-label")
+        count = await labels.count()
+        assert count >= 4, (kind, period)
+        assert body.count("<u>•") == (count if edited else 0)
+        heading = await page.get_by_role("heading", level=1).screenshot()
+        text = await labels.all_inner_texts()
+        if phase == "baseline":
+            baseline[kind, period] = heading, text
+        expected_heading, names = baseline[kind, period]
+        assert heading == expected_heading
+        assert text == [("•" if edited else "") + name for name in names]
+        if edited:
+            await expect(labels.locator("u")).to_have_count(count)
+            assert await labels.locator("u").evaluate_all(
+                """items => items.every(item => item.offsetWidth &&
+                   getComputedStyle(item).textDecorationLine === "underline")"""
+            )
+        yield body
+
+
+@pytest.fixture
+def mixed_results(browser_app):
+    engine = create_engine(browser_app["database_url"])
+    with Session(engine) as db:
+        session = db.get(WorkoutSession, browser_app["current_session_id"])
+        walk = db.scalar(
+            select(Exercise).where(Exercise.name == "Planning Outdoor Walk")
+        )
+        hold = Exercise(
+            name="Plank hold", strength_unit="seconds", equipment=Equipment.BODYWEIGHT
+        )
+        pullup = Exercise(name="Weighted pull-up", equipment=Equipment.BODYWEIGHT)
+        rows = [
+            WorkoutExercise(
+                exercise=walk,
+                position=3,
+                targets={"duration": 600},
+                sets=None,
+                reps=None,
+            ),
+            WorkoutExercise(exercise=hold, position=4, sets=1, seconds=30, reps=None),
+            WorkoutExercise(exercise=pullup, position=5, sets=1, reps=8),
+        ]
+        for row in rows:
+            row.workout_id = session.workout_id
+        db.add_all(rows)
+        walking, plank, pullups = rows
+        db.flush()
+        # Reading the earlier Exercises must not flush a partial prescription.
+        with db.no_autoflush:
+            capture_prescription(session, session.workout.exercises)
+        db.add_all(
+            [
+                CardioResult(
+                    session_id=session.id,
+                    workout_exercise=walking,
+                    duration_seconds=600,
+                    measurements={"distance": 1.25, "calories": 85},
+                    completed_at=session.finished_at,
+                ),
+                SessionSet(
+                    session_id=session.id,
+                    workout_exercise=plank,
+                    set_number=1,
+                    completed=True,
+                    duration_seconds=35,
+                ),
+                SessionSet(
+                    session_id=session.id,
+                    workout_exercise=pullups,
+                    set_number=1,
+                    completed=True,
+                    weight_kg=5.5,
+                    reps_completed=9,
+                ),
+            ]
+        )
+        ids = {"walk": walk.id, "hold": hold.id, "pullup": pullup.id}
+        db.commit()
+    engine.dispose()
+    return ids
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+async def test_conditional_metric_propagation(
+    browser, browser_app, theme, width, monkeypatch, mixed_results
+):
+    page = await signed_in_page(browser, browser_app, width)
+    await page.add_init_script(f"localStorage.setItem('theme','{theme}')")
+    original = templates.env
+    base = browser_app["base_url"] + "/progress"
+    baseline = {}
+    for phase in ("baseline", "edit", "restore"):
+        monkeypatch.setattr(templates, "env", result_templates(original, phase))
+        url = base + "?range=custom&start=2000-01-03&end=2000-01-09&bucket=daily"
+        async for _ in metric_responses(page, url, "empty", theme, phase, baseline):
+            prefix = "•" if phase == "edit" else ""
+            await expect(page.locator(".metric-label")).to_have_text(
+                [
+                    prefix + label
+                    for label in (
+                        "Sessions",
+                        "Training time",
+                        "Volume",
+                        "Personal records",
+                    )
+                ]
+            )
+            await expect(page.locator(".progress-metric button")).to_have_count(0)
+            await expect(page.locator(".progress-metric strong")).to_have_text(
+                ["0", "0s", "0 kg", "0"]
+            )
+            await expect(
+                page.get_by_role("heading", name="No results in this range")
+            ).to_be_visible()
+        session = f"/sessions/{browser_app['current_session_id']}"
+        for kind, metric, selected, cards in [
+            (
+                "hold",
+                "hold_time",
+                "35 seconds",
+                {"Total hold time": "35 seconds", "Completed sets": "1"},
+            ),
+            (
+                "pullup",
+                "weight",
+                "5.5 kg",
+                {"Max reps": "9", "Best added weight": "5.5 kg"},
+            ),
+            (
+                "walk",
+                "distance",
+                "1.25 km",
+                {"Best pace": "8:00 min/km", "Furthest": "1.25 km"},
+            ),
+            (
+                "overview",
+                "cardio_distance",
+                "1.25 km",
+                {"Cardio time": "10 min", "Distance": "1.25 km", "Calories": "85 kcal"},
+            ),
+        ]:
+            overview = kind == "overview"
+            path = "?" if overview else f"/exercises?exercise_id={mixed_results[kind]}&"
+            url = base + path + f"metric={metric}&range=1y"
+            async for _ in metric_responses(page, url, kind, theme, phase, baseline):
+                group = "Cardio statistics" if overview else "Exercise summary"
+                section = page.get_by_role("region", name=group)
+                for label, value in cards.items():
+                    await expect(
+                        section.get_by_role(
+                            "button", name=f"{label} · {value}", exact=True
+                        )
+                    ).to_have_text(value)
+                await check_metric_result(
+                    page,
+                    "overview" if overview else "exercise",
+                    session,
+                    selected,
+                    selected,
+                )
+    await page.close()
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -250,7 +449,6 @@ async def test_metric_propagation(browser, browser_app, theme, width, monkeypatc
     session = f"/sessions/{browser_app['current_session_id']}"
     baseline = {}
     for phase in ("baseline", "edit", "details", "restore"):
-        edited = phase == "edit"
         monkeypatch.setattr(templates, "env", result_templates(original, phase))
         for kind in ("overview", "exercise", "workout", "program"):
             path = (
@@ -259,49 +457,13 @@ async def test_metric_propagation(browser, browser_app, theme, width, monkeypatc
                 else f"/{kind}s?{kind}_id={browser_app[kind + '_id']}&"
             )
             metric = "weight" if kind == "exercise" else "volume"
-            periods = page.get_by_role("group", name="Period")
-            for period in ("1Y", "4W", "3M"):
-                if period == "1Y":
-                    response = await page.goto(
-                        base + path + f"metric={metric}&range=1y"
-                    )
-                    await expect(page.locator("html")).to_have_css(
-                        "color-scheme", theme
-                    )
-                else:
-                    async with page.expect_response(
-                        lambda r: r.request.headers.get("hx-request") == "true"
-                    ) as request:
-                        await periods.get_by_role("button", name=period).click()
-                    response = await request.value
-                assert response.ok
-                body = await response.text()
-                assert ("<h1" in body) == (period == "1Y")
-                await expect(periods.get_by_role("button", pressed=True)).to_have_text(
-                    period
-                )
-                more = page.get_by_text("More totals", exact=True)
-                if await more.count():
-                    await more.click()
-                labels = page.locator(".metric-label")
-                count = await labels.count()
-                assert count >= 4
-                assert body.count("<u>•") == (count if edited else 0)
-                heading = await page.get_by_role("heading", level=1).screenshot()
-                text = await labels.all_inner_texts()
-                if phase == "baseline":
-                    baseline[kind, period] = heading, text
-                expected_heading, names = baseline[kind, period]
-                assert heading == expected_heading
-                assert text == [("•" if edited else "") + name for name in names]
-                if edited:
-                    await expect(labels.locator("u")).to_have_count(count)
-                    assert await labels.locator("u").evaluate_all(
-                        """items => items.every(item => item.offsetWidth &&
-                           getComputedStyle(item).textDecorationLine === "underline")"""
-                    )
+            url = base + path + f"metric={metric}&range=1y"
+            async for body in metric_responses(page, url, kind, theme, phase, baseline):
                 await check_result_edits(page, kind, body, phase == "details")
-                await check_metric_result(page, kind, session)
+                value, total = (
+                    ("62 kg", "62 kg") if kind == "exercise" else ("682 kg", "1,162 kg")
+                )
+                await check_metric_result(page, kind, session, value, total)
         workout = f"/programs/{browser_app['program_id']}/workouts/{browser_app['workout_id']}"
         for path in (workout, session):
             await page.goto(browser_app["base_url"] + path)
@@ -360,7 +522,7 @@ async def test_attempt_without_javascript(browser, browser_app, kind):
     row = page.get_by_role("table").get_by_role("row").filter(has_text="682 kg")
     await expect(row).to_be_visible()
     session = f"/sessions/{browser_app['current_session_id']}"
-    await row.locator(f'a[href="{session}"]').press("Enter")
+    await row.locator(f'a[href="{session}"]').first.press("Enter")
     await expect(page).to_have_url(base + session)
     await page.go_back()
     await expect(row).to_be_visible()

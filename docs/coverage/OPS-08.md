@@ -10,6 +10,12 @@ maps the isolated metric label edit and additional result changes to each initia
 response and two HTMX replacements. Restoration checks the same labels,
 selections, destinations and unrelated headings.
 
+The same edit in `test_conditional_metric_propagation` reaches Cardio, timed
+hold and bodyweight Exercise summaries, optional Overview Cardio totals and
+read-only Overview totals. The test compares the response and rendered labels
+on direct load and two HTMX swaps in each phase. A rehearsal that omitted the
+edit for read-only cards failed with zero of four expected markers.
+
 ### Progress filters and calendar (#441)
 
 `test_progress_propagation` checks all four production views at 390 and
