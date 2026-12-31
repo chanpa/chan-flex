@@ -97,6 +97,12 @@ async def test_training_review_propagation(
         await page.keyboard.press("Escape")
         await expect(entry).to_be_focused()
 
+        await page.get_by_role("button", name="Order", exact=True).press("Enter")
+        await dialog.get_by_role("link", name="Jump to Goblet Squat").press("Enter")
+        await page.get_by_role("button", name="Back to review").press("Enter")
+        await expect(logged).to_be_focused()
+        assert ("✦" in await entry.inner_text()) == edited
+
         count = "1 saved result" + (" ✚" if edited else "")
         await options.press("Enter")
         await dialog.get_by_role("button", name="Discard workout").press("Enter")

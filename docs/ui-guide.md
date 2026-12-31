@@ -956,7 +956,7 @@ sources. Order keeps the same screenshot throughout.
 | Single source edit | Expected and observed result |
 | --- | --- |
 | Mark Duration in review_totals | Early Finish, All exercises logged and completed Finish show the star. The last two show 80 kg. |
-| Mark the logged entry template | The cloned Goblet Squat button gains the mark. Escape returns focus after inspecting 10 kg × 8. |
+| Mark the logged entry template | The cloned Goblet Squat button gains the mark. Escape returns focus after inspecting 10 kg × 8. Jump from Order, then Back to review focuses the summary and rebuilds the marked button. |
 | Prefix the Session notes label | Workout notes and both Finish openings change. The edited draft survives cancellation. |
 | Append a mark to the saved count in refreshTotals | Early Finish shows zero results. Discard and completed Finish show one. |
 | Prefix Keep training and outline the action row separately | Both Finish states and discard show both marks. Keyboard dismissal restores focus to the header, dock or options. |

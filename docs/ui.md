@@ -7591,7 +7591,7 @@ Restore the all logged review after navigation
 - **Example** [static/active-session.js:879](../app/frontend/static/active-session.js#L879)
 - No live example
 - **Consumers** [static/active-session.js:879](../app/frontend/static/active-session.js#L879)
-- **Verify** `e2e/test_focused_training.py::test_review_all_logged`
+- **Verify** `e2e/test_training_review.py::test_training_review_propagation`
 
 ### review-dialog
 
@@ -7651,7 +7651,7 @@ Go back to review after revisiting an Exercise
 - **Example** [sessions/_review.html:41](../app/frontend/templates/sessions/_review.html#L41)
 - No live example
 - **Consumers** [sessions/_review.html:41](../app/frontend/templates/sessions/_review.html#L41)
-- **Verify** `e2e/test_focused_training.py::test_review_all_logged`
+- **Verify** `e2e/test_training_review.py::test_training_review_propagation`
 
 ### review-totals
 

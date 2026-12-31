@@ -11719,7 +11719,7 @@ states = "Hidden or available"
 constraints = "Restore summary focus without scrolling past it."
 alternatives = "Keep training dismisses a dialog."
 example = "sessions/_review.html:41"
-verify = "e2e/test_focused_training.py::test_review_all_logged"
+verify = "e2e/test_training_review.py::test_training_review_propagation"
 
 [component.session-notes]
 purpose = "Edit optional Session notes before finishing"
@@ -11848,7 +11848,7 @@ states = "Correcting or reviewing"
 constraints = "Reset scroll and focus the summary."
 alternatives = "Dialog dismissal returns to its opener."
 example = "static/active-session.js:879"
-verify = "e2e/test_focused_training.py::test_review_all_logged"
+verify = "e2e/test_training_review.py::test_training_review_propagation"
 
 [component.review-dialog]
 purpose = "Open review or edit the retained draft"
